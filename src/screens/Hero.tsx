@@ -7,6 +7,7 @@ import { Sprite } from '../sprites'
 import { InjuryChips } from './Injuries'
 import { StoryPanel } from './Story'
 import { HouseholdPanel } from './Household'
+import { InstallButton } from '../install'
 import { AvatarPicker } from './Avatar'
 import { DEFAULT_AVATAR } from '../sprites'
 import { legacyInjuries } from '../engine/injuries'
@@ -273,6 +274,9 @@ function Settings() {
 
   return (
     <>
+      <Win title="📲 App">
+        <InstallButton />
+      </Win>
       <Win title="🧙 Avatar">
         <AvatarPicker sex={p.sex} value={p.avatar} onChange={(a) => save({ avatar: a })} />
       </Win>

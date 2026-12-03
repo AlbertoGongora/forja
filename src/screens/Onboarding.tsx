@@ -3,6 +3,7 @@ import { Win } from '../ui'
 import { db, importAll } from '../db'
 import { BACKUP_NAME, backupSupported, linkBackupFolder } from '../backup'
 import { InjuryList } from './Injuries'
+import { InstallButton } from '../install'
 import { AvatarPicker } from './Avatar'
 import { MemberForm } from './Household'
 import { memberDiet, memberKcal } from '../engine/household'
@@ -63,6 +64,8 @@ export function Onboarding() {
         <div className="sub small">Paso {step + 1} de {STEPS.length} · {STEPS[step]}</div>
         <div className="row mt" style={{ gap: 4 }}>{STEPS.map((_, i) => <div key={i} className="grow" style={{ height: 4, borderRadius: 2, background: i <= step ? 'var(--gold)' : '#3a4380' }} />)}</div>
       </Win>
+
+      {step === 0 && <InstallButton compact />}
 
       {step === 0 && (
         <Win title="¿Ya tenías Forja?">

@@ -12,6 +12,7 @@ import { LastWeekCard } from './Report'
 import { NewChapterCard } from './Story'
 import { BossBattle } from './Battle'
 import { className } from '../engine/battle'
+import { InstallButton } from '../install'
 import { DEFAULT_AVATAR, Sprite } from '../sprites'
 
 export function Today({ go }: { go: (tab: string, date?: string) => void }) {
@@ -71,6 +72,7 @@ export function Today({ go }: { go: (tab: string, date?: string) => void }) {
         <Bar kind="xp" value={lvlPct} max={lvlMax} label="EXP" right={`${lvlPct}/${lvlMax}`} />
       </Win>
 
+      <InstallButton compact />
       <LastWeekCard />
       <NewChapterCard />
 
