@@ -2,8 +2,10 @@ import { useRef, useState } from 'react'
 import { useApp } from '../store'
 import { Bar, Win } from '../ui'
 import { RARITY_ICON, BESTIARY_TIERS, WEEK_BOSSES } from '../engine/encounters'
+import { EPIC_UNLOCKS, TITLES } from '../engine/game'
 import { Sprite } from '../sprites'
 import { InjuryChips } from './Injuries'
+import { StoryPanel } from './Story'
 import { HouseholdPanel } from './Household'
 import { AvatarPicker } from './Avatar'
 import { DEFAULT_AVATAR } from '../sprites'
@@ -21,14 +23,14 @@ const STAT_INFO: Record<string, string> = {
   ESP: 'Días de dieta cumplida y comidas registradas',
 }
 
-export function Hero({ initialTab = 'hoja' }: { initialTab?: 'hoja' | 'trofeos' | 'ajustes' }) {
-  const { profile: p, game } = useApp()
-  const [tab, setTab] = useState<'hoja' | 'trofeos' | 'ajustes'>(initialTab)
+export function Hero({ initialTab = 'hoja' }: { initialTab?: 'hoja' | 'historia' | 'trofeos' | 'ajustes' }) {
+  const { profile: p, game, fights } = useApp()
+  const [tab, setTab] = useState<'hoja' | 'historia' | 'trofeos' | 'ajustes'>(initialTab)
   return (
     <>
       <div className="row" style={{ marginBottom: 12 }}>
-        {(['hoja', 'trofeos', 'ajustes'] as const).map((t) => (
-          <button key={t} className={`btn grow sm ${tab === t ? 'gold' : 'ghost'}`} onClick={() => setTab(t)}>{t === 'hoja' ? 'Ficha' : t === 'trofeos' ? 'Trofeos' : '⚙️ Ajustes'}</button>
+        {(['hoja', 'historia', 'trofeos', 'ajustes'] as const).map((t) => (
+          <button key={t} className={`btn grow sm ${tab === t ? 'gold' : 'ghost'}`} onClick={() => setTab(t)}>{t === 'hoja' ? 'Ficha' : t === 'historia' ? '📜 Historia' : t === 'trofeos' ? 'Trofeos' : '⚙️'}</button>
         ))}
       </div>
       {tab === 'hoja' && (
@@ -54,6 +56,21 @@ export function Hero({ initialTab = 'hoja' }: { initialTab?: 'hoja' | 'trofeos' 
               <div><b className="gold">{game.trophies.length}</b><div className="sub">jefes</div></div>
             </div>
           </Win>
+          <Win title="🗝️ Hitos épicos">
+            {EPIC_UNLOCKS.map((u) => {
+              const got = game.level >= u.level
+              return (
+                <div key={u.level} className="item row" style={{ opacity: got ? 1 : 0.55 }}>
+                  <span style={{ fontSize: 22 }}>{got ? u.icon : '🔒'}</span>
+                  <div className="grow">
+                    <b className="small">Nv {u.level} · {u.name}</b> {u.building && <span className="pill">🔨 En construcción</span>}
+                    <div className="sub small">{u.desc}</div>
+                  </div>
+                </div>
+              )
+            })}
+            <div className="sub small mt">Siguiente título: {(() => { const n = TITLES.find(([l]) => l > game.level); return n ? `${p.sex === 'm' ? n[2] : n[1]} (nivel ${n[0]})` : 'ninguno: has llegado a la cima' })()}</div>
+          </Win>
           <Win title="Clases">
             {game.jobs.map((j) => (
               <div key={j.id} className="item row" style={{ opacity: j.unlocked ? 1 : 0.4 }}>
@@ -74,6 +91,7 @@ export function Hero({ initialTab = 'hoja' }: { initialTab?: 'hoja' | 'trofeos' 
                     <div className="row" style={{ justifyContent: 'center' }}><Sprite name={t.name.replace('Trofeo: ', '')} size={56} /><span style={{ fontSize: 26 }}>{RARITY_ICON[t.rarity]}</span></div>
                     <b className="small">{t.name.replace('Trofeo: ', '')}</b>
                     <div className="sub small">Semana {fmt(t.weekStart)} · {t.pct}%</div>
+                    {fights[t.weekStart] && <div className="small gold">con {fights[t.weekStart].action}</div>}
                   </div>
                 ))}
               </div>
@@ -123,6 +141,7 @@ export function Hero({ initialTab = 'hoja' }: { initialTab?: 'hoja' | 'trofeos' 
           </Win>
         </>
       )}
+      {tab === 'historia' && <StoryPanel />}
       {tab === 'ajustes' && <Settings />}
     </>
   )

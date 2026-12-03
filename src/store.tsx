@@ -18,7 +18,10 @@ interface Ctx {
   backup: { status: BackupStatus; last?: string; folder?: string }
   refreshBackup: () => Promise<void>
   checkpoint: () => void
+  fights: Record<string, { action: string; dmg: number }> // golpe final por semana
+  story: StoryState
 }
+export interface StoryState { done: string[]; flags: Record<string, boolean>; log: { chapter: string; choice: string }[] }
 const C = createContext<Ctx | null>(null)
 export const useApp = () => useContext(C)!
 
@@ -31,6 +34,9 @@ export function Provider({ profile, children }: { profile: Profile; children: Re
   const body = useLiveQuery(() => db.body.toArray(), [], [])
   const meals = useLiveQuery(() => db.meals.toArray(), [], [])
   const plans = useLiveQuery(() => db.plans.toArray(), [], [])
+  const metaRows = useLiveQuery(() => db.meta.toArray(), [], [])
+  const fights = useMemo(() => Object.fromEntries(metaRows.filter((r) => r.key.startsWith('fight:')).map((r) => [r.key.slice(6), r.value])), [metaRows])
+  const story: StoryState = useMemo(() => metaRows.find((r) => r.key === 'story')?.value ?? { done: [], flags: {}, log: [] }, [metaRows])
   const t = useMemo(() => targets(profile, body), [profile, body])
   const game = useMemo(() => computeGame(profile, sessions, body, meals, plans, t), [profile, sessions, body, meals, plans, t])
 
@@ -76,7 +82,7 @@ export function Provider({ profile, children }: { profile: Profile; children: Re
   }, [game.xp, game.level])
 
   return (
-    <C.Provider value={{ profile, sessions, body, meals, plans, t, game, toast, backup, refreshBackup, checkpoint }}>
+    <C.Provider value={{ profile, sessions, body, meals, plans, t, game, toast, backup, refreshBackup, checkpoint, fights, story }}>
       {children}
       {msg && <div className="toast"><div className="win">{msg}</div></div>}
       {lvlUp && (

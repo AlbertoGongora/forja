@@ -14,9 +14,10 @@ export function xpToReach(level: number) {
   // XP acumulada necesaria para llegar a "level"
   return Math.round(120 * Math.pow(level - 1, 1.6))
 }
+export const MAX_LEVEL = 99
 export function levelFrom(xp: number) {
   let l = 1
-  while (xpToReach(l + 1) <= xp) l++
+  while (l < MAX_LEVEL && xpToReach(l + 1) <= xp) l++
   return l
 }
 
@@ -44,8 +45,23 @@ export interface GameState {
   dietDays: Record<string, DayDiet>
 }
 
-const TITLES_M = ['Aprendiz', 'Escudero', 'Aventurero', 'Veterano', 'Caballero', 'Campeón', 'Héroe', 'Leyenda', 'Mítico']
-const TITLES_F = ['Aprendiz', 'Escudera', 'Aventurera', 'Veterana', 'Dama caballero', 'Campeona', 'Heroína', 'Leyenda', 'Mítica']
+// [nivel mínimo, masculino, femenino]
+export const TITLES: [number, string, string][] = [
+  [1, 'Aprendiz', 'Aprendiz'], [6, 'Escudero', 'Escudera'], [11, 'Aventurero', 'Aventurera'], [16, 'Veterano', 'Veterana'],
+  [21, 'Caballero', 'Dama caballero'], [26, 'Campeón', 'Campeona'], [31, 'Héroe', 'Heroína'], [36, 'Leyenda', 'Leyenda'],
+  [41, 'Mítico', 'Mítica'], [50, 'Paladín de Hierro', 'Paladina de Hierro'], [60, 'Señor de la Forja', 'Señora de la Forja'],
+  [70, 'Avatar de las Llamas', 'Avatar de las Llamas'], [80, 'Inmortal', 'Inmortal'], [90, 'Leyenda Viva', 'Leyenda Viva'], [99, 'Forjado', 'Forjada'],
+]
+
+// Desbloqueos épicos (a partir del 50). Los marcados como building aún están en construcción.
+export const EPIC_UNLOCKS: { level: number; icon: string; name: string; desc: string; building: boolean }[] = [
+  { level: 50, icon: '🛡️', name: 'Equipo dorado', desc: 'Variantes doradas de todos los avatares.', building: true },
+  { level: 60, icon: '⚔️', name: 'Segunda clase', desc: 'Combina dos clases y sus técnicas en combate.', building: true },
+  { level: 70, icon: '🐉', name: 'Montura', desc: 'Una montura que te acompaña en el mapa y en los combates.', building: true },
+  { level: 80, icon: '🗺️', name: 'Arco final de la historia', desc: 'Los últimos capítulos del modo historia.', building: true },
+  { level: 90, icon: '👑', name: 'Jefes legendarios', desc: 'Jefes mensuales con retos de varias semanas.', building: true },
+  { level: 99, icon: '⭐', name: 'Renacer', desc: 'Vuelve al nivel 1 con una estrella, conservando avatar, trofeos y bestiario.', building: true },
+]
 const gx = (p: Profile, m: string, f: string) => (p.sex === 'm' ? f : m)
 
 export function dietDays(meals: MealLog[], t: Targets): Record<string, DayDiet> {
@@ -163,10 +179,10 @@ export function computeGame(p: Profile, sessions: Session[], body: BodyLog[], me
     ach('def20', 'Armadura articular', '20 sesiones de fuerza sin molestias', '🧱', painFree >= 20),
   ]
 
-  const TITLES = p.sex === 'm' ? TITLES_F : TITLES_M
-  const ti = Math.min(TITLES.length - 1, Math.floor((level - 1) / 5))
+  const tt = [...TITLES].reverse().find(([l]) => level >= l)!
+  const title = p.sex === 'm' ? tt[2] : tt[1]
   return {
-    xp, level, title: TITLES[ti], nextXp: xpToReach(level + 1), prevXp: xpToReach(level), stats, jobs, achievements,
+    xp, level, title, nextXp: level >= MAX_LEVEL ? xp : xpToReach(level + 1), prevXp: xpToReach(level), stats, jobs, achievements,
     boss, encounter, trophies: trophies.reverse(), clearedDays, defeatedNames: [...defeated, ...trophies.map((t) => t.name.replace('Trofeo: ', ''))], streak, wildcardsUsed: wildcards, prs: prs.reverse(), dietDays: dd,
   }
 }

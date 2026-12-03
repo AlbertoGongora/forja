@@ -31,6 +31,7 @@ export async function exportAll() {
     body: await db.body.toArray(),
     plans: await db.plans.toArray(),
     meals: await db.meals.toArray(),
+    meta: (await db.meta.toArray()).filter((r) => r.key.startsWith('fight:') || r.key === 'story'),
   }
 }
 
@@ -44,6 +45,7 @@ export async function importAll(data: any) {
     await db.plans.bulkPut(data.plans ?? [])
     await db.meals.bulkPut(data.meals ?? [])
   })
+  if (data.meta?.length) await db.meta.bulkPut(data.meta)
 }
 
 // Borra TODO (perfil, entrenos, medidas, menús) y deja la app como recién instalada

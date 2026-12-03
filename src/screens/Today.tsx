@@ -9,10 +9,14 @@ import type { PlannedMeal } from '../types'
 import { RARITY_ICON } from '../engine/encounters'
 import { reconnectBackup } from '../backup'
 import { LastWeekCard } from './Report'
+import { NewChapterCard } from './Story'
+import { BossBattle } from './Battle'
+import { className } from '../engine/battle'
 import { DEFAULT_AVATAR, Sprite } from '../sprites'
 
 export function Today({ go }: { go: (tab: string, date?: string) => void }) {
-  const { profile: p, game, sessions, plans, meals, t, body, toast, backup, refreshBackup, checkpoint } = useApp()
+  const { profile: p, game, sessions, plans, meals, t, body, toast, backup, refreshBackup, checkpoint, fights } = useApp()
+  const [battle, setBattle] = useState(false)
   const d = today()
   const dt = dayType(p, d)
   const saved = sessions.find((s) => s.date === d)
@@ -52,7 +56,7 @@ export function Today({ go }: { go: (tab: string, date?: string) => void }) {
           <Sprite name={p.avatar ?? DEFAULT_AVATAR} size={52} />
           <div className="grow">
             <div style={{ fontSize: 18, fontWeight: 800 }}>{p.name}</div>
-            <div className="sub">{game.title} · {game.jobs[0].name} Nv {game.jobs[0].level}</div>
+            <div className="sub">{game.title} · {className(p)}</div>
           </div>
           <div className="center row" style={{ gap: 10 }}>
             <div>
@@ -68,6 +72,7 @@ export function Today({ go }: { go: (tab: string, date?: string) => void }) {
       </Win>
 
       <LastWeekCard />
+      <NewChapterCard />
 
       <Win title="⚔️ Encuentro de hoy" right={<span className="mono small">{game.encounter.defeated}/{game.encounter.enemies.length}</span>}>
         {game.encounter.cleared && <div className="pill gold" style={{ marginBottom: 8 }}>✨ ¡Campo limpio! +50 XP</div>}
@@ -100,7 +105,13 @@ export function Today({ go }: { go: (tab: string, date?: string) => void }) {
           Cada enemigo derrotado de lunes a viernes le quita 10 HP. Si el viernes llevas un 80 % o más, cae.
           Botín: 🥉 80 % · 🥈 90 % · 🥇 100 % + trofeo{p.rewardText ? <> + <span className="gold">{p.rewardText}</span></> : ''}.
         </div>
-        {game.boss.defeated && p.rewardText && <div className="pill gold mt">🎁 Has ganado tu premio: {p.rewardText}</div>}
+        {game.boss.defeated && !fights[game.boss.weekStart] && (
+          <button className="btn gold block mt" onClick={() => setBattle(true)}>⚔️ ¡Asestar el golpe final!</button>
+        )}
+        {game.boss.defeated && fights[game.boss.weekStart] && (
+          <div className="small gold mt center">Derrotado con <b>{fights[game.boss.weekStart].action}</b> · {fights[game.boss.weekStart].dmg} de daño</div>
+        )}
+        {game.boss.defeated && p.rewardText && fights[game.boss.weekStart] && <div className="pill gold mt">🎁 Has ganado tu premio: {p.rewardText}</div>}
       </Win>
 
       <Win title={`${KIND_ICON[dt.type]} Misión de hoy`} right={<span className="sub small">{dayLong(d)} {fmt(d)}</span>}>
@@ -167,6 +178,7 @@ export function Today({ go }: { go: (tab: string, date?: string) => void }) {
         )}
       </Win>
 
+      {battle && <BossBattle onClose={() => setBattle(false)} />}
       {edit && <SwapMeal meal={edit} date={d} onClose={() => { setEdit(null); checkpoint() }} />}
     </>
   )

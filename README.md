@@ -9,6 +9,9 @@ PWA para el móvil que programa el entrenamiento de gimnasio, genera menús keto
 - **Nutrición:** cálculo Mifflin-St Jeor, objetivo con ajuste automático según la tendencia de peso de 14 días, modos keto / low-carb / normal.
 - **Menús automáticos:** optimizador por día (kcal, proteína, carbos), cocina por lotes, raciones escaladas y lista de la compra por pasillos.
 - **Lesiones:** catálogo de 19 lesiones habituales (hombro, codo, muñeca, espalda, cadera, rodilla, tobillo); cada una cambia ejercicios, cargas y consejos.
+- **Modo historia «Las Cuatro Llamas»:** prólogo + 3 capítulos ramificados que usan tus datos reales (kilos, dieta, racha, lesiones) y tus decisiones; 12 recuerdos que se desbloquean con cada jefe.
+- **Golpe final del viernes:** combate por clase (Bola de fuego, Tajo cruzado, Puño de chi…) con daño según tus estadísticas.
+- **Niveles 1-99:** 15 títulos y hitos épicos a partir del 50 (en construcción).
 - **Bestiario:** 63 criaturas de mitología y folclore (4 rangos por nivel) + 12 jefes, con sprites propios y colección para completar.
 - **Avatares:** 36 avatares pixel art originales estilo SNES 16×24 con sombreado de 3 tonos (6 clases × 6 variantes) para tu héroe y los NPCs.
 - **Modo familia:** miembros del hogar con edad, peso, altura, deporte y dieta (menores siempre normal). Mismo plato para todos + guarnición de hidratos por persona; menú y compra en 'Solo yo' o 'Familia'. Cada NPC puede tener alimentos que no come: se le pone un sustituto solo en su ración.
@@ -59,6 +62,8 @@ src/
     injuries.ts         Lesiones y sus efectos en el programa
     household.ts        Raciones familiares y guarniciones
     report.ts           Informe semanal
+    battle.ts           Técnicas por clase y daño
+    story.ts            Capítulos, escenas, decisiones y recuerdos
     game.ts             XP, niveles, estadísticas, clases, logros y racha
   screens/              Hoy · Entreno · Comida · Progreso · Héroe
 ```

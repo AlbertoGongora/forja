@@ -154,3 +154,31 @@ details summary::-webkit-details-marker { display: none; }
 .boss-loot { position: absolute; top: 10px; right: 14px; font-size: 34px; animation: glow 1.2s ease-in-out infinite alternate; }
 @keyframes bossbob { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-6px) } }
 @media (prefers-reduced-motion: reduce) { .foe-sprite, .boss-sprite, .boss-loot { animation: none } }
+
+/* Combate del viernes */
+.battle-stage { position: relative; height: 210px; border-radius: 6px; overflow: hidden; border: 1px solid #8f97d6;
+  background: linear-gradient(180deg, #1a1440 0%, #3a2058 45%, #2a4a30 46%, #16301c 100%); }
+.bs-boss { position: absolute; left: 14px; bottom: 26px; transition: opacity 1s, filter 1s; }
+.bs-boss.gone { opacity: 0; filter: brightness(3) saturate(0); transform: scale(1.1); transition: all 1.2s; }
+.bs-hero { position: absolute; right: 26px; bottom: 30px; transition: transform .3s; }
+.bs-hero.lunge { animation: lunge .7s ease; }
+.shake { animation: shake .5s .35s 2; }
+.hit { animation: flash .25s .3s 2; }
+.bs-flash { position: absolute; inset: 0; background: var(--fx); opacity: 0; animation: flashfx .5s .3s 2; pointer-events: none; }
+.bs-fx { position: absolute; left: 30px; bottom: 50px; width: 110px; height: 110px; border-radius: 50%; opacity: 0; animation: fx 1s .35s ease-out; pointer-events: none; }
+.fx-fire { background: radial-gradient(circle, #fff27a, #ff7a2a 45%, transparent 70%); }
+.fx-ice { background: radial-gradient(circle, #ffffff, #9fe0ff 45%, transparent 70%); }
+.fx-bolt { background: linear-gradient(115deg, transparent 40%, #fff27a 45%, #fff 50%, #fff27a 55%, transparent 60%); border-radius: 0; }
+.fx-slash { background: linear-gradient(135deg, transparent 44%, #fff 49%, transparent 54%), linear-gradient(45deg, transparent 44%, #fff 49%, transparent 54%); border-radius: 0; }
+.fx-punch { background: radial-gradient(circle, #fff, #ffd0a0 35%, transparent 65%); }
+.fx-arrow { background: repeating-linear-gradient(160deg, transparent 0 10px, #d0ffd0 10px 12px); border-radius: 0; }
+.fx-holy { background: radial-gradient(circle, #fff, #fff8d0 40%, transparent 70%); }
+.fx-smoke { background: radial-gradient(circle, #d0d0d8, #6a6a7a 50%, transparent 72%); }
+.bs-dmg { position: absolute; left: 60px; top: 30px; font-family: var(--mono); font-size: 30px; font-weight: 900; color: #fff; text-shadow: 2px 2px 0 #000, -1px -1px 0 #000; animation: dmg 1s .6s both; }
+@keyframes lunge { 0% { transform: translateX(0) } 40% { transform: translateX(-120px) } 100% { transform: translateX(0) } }
+@keyframes shake { 0%,100% { transform: translateX(0) } 25% { transform: translateX(-6px) } 75% { transform: translateX(6px) } }
+@keyframes flashfx { 0%,100% { opacity: 0 } 50% { opacity: .55 } }
+@keyframes fx { 0% { opacity: 0; transform: scale(.3) } 30% { opacity: 1 } 100% { opacity: 0; transform: scale(1.4) } }
+@keyframes dmg { 0% { opacity: 0; transform: translateY(10px) } 30% { opacity: 1; transform: translateY(-10px) } 100% { opacity: 1; transform: translateY(0) } }
+@keyframes flash { 50% { filter: brightness(1.6) } }
+@media (prefers-reduced-motion: reduce) { .bs-hero.lunge, .shake, .hit, .bs-flash, .bs-fx { animation: none } }
