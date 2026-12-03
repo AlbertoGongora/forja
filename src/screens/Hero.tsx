@@ -5,6 +5,8 @@ import { RARITY_ICON } from '../engine/encounters'
 import { Sprite } from '../sprites'
 import { InjuryChips } from './Injuries'
 import { HouseholdPanel } from './Household'
+import { AvatarPicker } from './Avatar'
+import { DEFAULT_AVATAR } from '../sprites'
 import { legacyInjuries } from '../engine/injuries'
 import { fmt } from '../engine/dates'
 import { EXERCISES } from '../engine/exercises'
@@ -33,7 +35,8 @@ export function Hero({ initialTab = 'hoja' }: { initialTab?: 'hoja' | 'trofeos' 
         <>
           <Win title="Ficha de personaje">
             <div className="row between">
-              <div><div style={{ fontSize: 18, fontWeight: 800 }}>{p.name}</div><div className="sub">{game.title}</div></div>
+              <Sprite name={p.avatar ?? DEFAULT_AVATAR} size={64} />
+              <div className="grow"><div style={{ fontSize: 18, fontWeight: 800 }}>{p.name}</div><div className="sub">{game.title}</div></div>
               <div className="mono gold" style={{ fontSize: 24, fontWeight: 800 }}>Nv {game.level}</div>
             </div>
             <Bar kind="xp" value={game.xp - game.prevXp} max={game.nextXp - game.prevXp} label={`EXP total ${game.xp}`} right={`faltan ${game.nextXp - game.xp}`} />
@@ -220,6 +223,9 @@ function Settings() {
 
   return (
     <>
+      <Win title="🧙 Avatar">
+        <AvatarPicker value={p.avatar} onChange={(a) => save({ avatar: a })} />
+      </Win>
       <Win title="Datos">
         <div className="grid2">
           <label className="f">Nombre<input value={p.name} onChange={(e) => save({ name: e.target.value })} /></label>

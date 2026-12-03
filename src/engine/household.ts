@@ -1,6 +1,6 @@
 import type { Member, PlannedMeal, Profile, SportLevel } from '../types'
 import { ageFrom } from './dates'
-import { FOODS } from './foods'
+import { FOODS, substitutes } from './foods'
 import { mealIng, mealMacros } from './recipes'
 import type { Targets } from './nutrition'
 
@@ -66,14 +66,40 @@ export function sideFor(m: PlannedMeal, por: Portion): { food: string; grams: nu
   return { food, grams: Math.max(10, Math.round((carbs / (FOODS[food].c / 100)) / 5) * 5) }
 }
 
+// ¿Esta persona no come este alimento? → su sustituto (solo en su ración)
+const dislikes = (m: Member, food: string) => (m.dislikes ?? []).some((d) => d && FOODS[food].name.toLowerCase().includes(d.toLowerCase()))
+
+export function memberIng(m: PlannedMeal, por: Portion) {
+  const swaps: { from: string; to: string; grams: number }[] = []
+  const ing = mealIng(m).map(([f, g]) => {
+    if (!dislikes(por.member, f)) return [f, g] as [string, number]
+    // Si es poca cantidad (ligar, decorar), simplemente se quita de su ración
+    if (g < 25) { swaps.push({ from: f, to: '', grams: 0 }); return [f, 0] as [string, number] }
+    const opt = substitutes(f, g, por.member.dislikes ?? [])[0]
+    if (!opt) { swaps.push({ from: f, to: '', grams: 0 }); return [f, 0] as [string, number] } // sin alternativa: se quita
+    swaps.push({ from: f, to: opt.food, grams: Math.round(opt.grams * m.factor * por.plate) })
+    return [opt.food, opt.grams] as [string, number]
+  })
+  return { ing, swaps }
+}
+
 // Ingredientes totales de una comida para todo el hogar (sin multiplicar por lote)
 export function familyMeal(m: PlannedMeal, pors: Portion[]) {
   const plateTotal = 1 + pors.reduce((a, x) => a + x.plate, 0)
-  const ing = mealIng(m).map(([f, g, was]) => ({ food: f, grams: g * m.factor * plateTotal, was }))
+  const acc: Record<string, number> = {}
+  const wasOf: Record<string, string | undefined> = {}
+  for (const [f, g, was] of mealIng(m)) { acc[f] = (acc[f] ?? 0) + g * m.factor; wasOf[f] = was }
+  const swaps: Record<string, { from: string; to: string; grams: number }[]> = {}
+  for (const x of pors) {
+    const mi = memberIng(m, x)
+    swaps[x.member.id] = mi.swaps
+    for (const [f, g] of mi.ing) acc[f] = (acc[f] ?? 0) + g * m.factor * x.plate
+  }
+  const ing = Object.entries(acc).filter(([, g]) => g > 0).map(([food, grams]) => ({ food, grams, was: wasOf[food] }))
   const sides: Record<string, number> = {}
   for (const x of pors) {
     const s = sideFor(m, x)
     if (s) sides[s.food] = (sides[s.food] ?? 0) + s.grams
   }
-  return { plateTotal, ing, sides, kcalYou: mealMacros(m).kcal }
+  return { plateTotal, ing, sides, swaps, kcalYou: mealMacros(m).kcal }
 }

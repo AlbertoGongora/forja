@@ -101,7 +101,6 @@ function MealCard({ m, pors, you, disliked, onSwap }: { m: PlannedMeal; pors: Po
   const [swap, setSwap] = useState<{ orig: string; cur: string; grams: number } | null>(null)
   const subs = Object.entries(m.subs ?? {})
   const fam = pors ? familyMeal(m, pors) : null
-  const plates = fam ? fam.plateTotal : 1
   return (
     <section className="win">
       {swap && <SwapModal orig={swap.orig} cur={swap.cur} baseGrams={REC[m.recipeId].ing.find(([f]) => f === swap.orig)![1]} factor={m.factor} disliked={disliked} batch={!!m.batchLabel}
@@ -122,9 +121,14 @@ function MealCard({ m, pors, you, disliked, onSwap }: { m: PlannedMeal; pors: Po
             {pors!.map((x) => {
               const side = sideFor(m, x)
               return (
-                <div key={x.member.id} className="row between" style={{ padding: '2px 0' }}>
+                <div key={x.member.id}>
+                <div className="row between" style={{ padding: '2px 0' }}>
                   <span>{x.member.name} <span className="sub">· {x.diet}</span></span>
                   <span className="mono" style={{ textAlign: 'right' }}>×{x.plate.toString().replace('.', ',')}{side && <span className="gold"> + {side.grams} g {FOODS[side.food].name.toLowerCase().replace(' (en crudo)', '')}{household(side.food, side.grams) ? ` (≈ ${household(side.food, side.grams)})` : ''}</span>}</span>
+                </div>
+                {fam!.swaps[x.member.id]?.map((sw) => (
+                  <div key={sw.from} className="small" style={{ color: 'var(--mp)', paddingLeft: 10 }}>↳ sin {FOODS[sw.from].name.toLowerCase()}{sw.to ? `: ${sw.grams} g de ${FOODS[sw.to].name.toLowerCase()} (aparte)` : ' (se omite en su ración)'}</div>
+                ))}
                 </div>
               )
             })}
@@ -132,8 +136,8 @@ function MealCard({ m, pors, you, disliked, onSwap }: { m: PlannedMeal; pors: Po
         )}
         <h3>Ingredientes {fam ? `(familia${cookMult > 1 ? `, ${cookMult} días` : ''})` : cookMult > 1 ? `(para ${cookMult} raciones)` : '(1 ración)'}</h3>
         <div className="sub small" style={{ marginBottom: 4 }}>¿Te falta algo? Toca 🔁 para cambiarlo por un equivalente.</div>
-        {mealIng(m).map(([f, g, was]) => {
-          const grams = Math.round(g * m.factor * cookMult * plates)
+        {(fam ? fam.ing.map((x) => [x.food, x.grams / m.factor, x.was] as [string, number, string?]) : mealIng(m)).map(([f, g, was]) => {
+          const grams = Math.round(g * m.factor * cookMult)
           const hh = household(f, grams)
           return (
             <div key={was ?? f} className="row between small" style={{ padding: '4px 0', gap: 6 }}>

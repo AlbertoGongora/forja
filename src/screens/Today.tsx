@@ -9,7 +9,7 @@ import type { PlannedMeal } from '../types'
 import { RARITY_ICON } from '../engine/encounters'
 import { reconnectBackup } from '../backup'
 import { LastWeekCard } from './Report'
-import { Sprite } from '../sprites'
+import { DEFAULT_AVATAR, Sprite } from '../sprites'
 
 export function Today({ go }: { go: (tab: string, date?: string) => void }) {
   const { profile: p, game, sessions, plans, meals, t, body, toast, backup, refreshBackup, checkpoint } = useApp()
@@ -49,7 +49,8 @@ export function Today({ go }: { go: (tab: string, date?: string) => void }) {
       )}
       <Win>
         <div className="row between">
-          <div>
+          <Sprite name={p.avatar ?? DEFAULT_AVATAR} size={52} />
+          <div className="grow">
             <div style={{ fontSize: 18, fontWeight: 800 }}>{p.name}</div>
             <div className="sub">{game.title} · {game.jobs[0].name} Nv {game.jobs[0].level}</div>
           </div>

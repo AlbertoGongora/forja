@@ -28,6 +28,7 @@ export interface Profile {
   dislikedFoods: string[]
   xpBonus?: number
   createdAt?: string // día en que empezó a usar la app
+  avatar?: string
   household?: Member[]
   menuMode?: 'solo' | 'familia'
   rewardText?: string // premio real al derrotar al jefe del viernes
@@ -158,4 +159,6 @@ export interface Member {
   sport: SportLevel
   sportCat?: string
   diet: DietMode // menores de 18: siempre 'normal'
+  dislikes?: string[] // lo que no come esta persona (solo afecta a su ración)
+  avatar?: string
 }

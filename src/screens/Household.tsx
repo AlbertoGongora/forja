@@ -5,6 +5,8 @@ import { db } from '../db'
 import { ageFrom } from '../engine/dates'
 import { isMinor, memberDiet, portions } from '../engine/household'
 import type { Member, SportLevel } from '../types'
+import { Sprite } from '../sprites'
+import { AvatarPicker } from './Avatar'
 
 const SPORTS: [SportLevel, string][] = [['ninguno', 'Nada'], ['ocasional', 'Ocasional (1-2 días)'], ['regular', 'Regular (3-4 días)'], ['competicion', 'Competición / 5+ días']]
 const CATS = ['Fútbol / deporte de equipo', 'Natación', 'Running / ciclismo', 'Artes marciales / combate', 'Gimnasio / fuerza', 'Danza / gimnasia', 'Otro']
@@ -24,9 +26,11 @@ export function HouseholdPanel() {
           const por = pors.find((x) => x.member.id === m.id)
           return (
             <div key={m.id} className="item row between" onClick={() => setEdit(m)} style={{ cursor: 'pointer' }}>
-              <div>
+              <Sprite name={m.avatar ?? 'av-monje-h2'} size={36} />
+              <div className="grow">
                 <b className="small">{m.name}</b> <span className="sub small">· {m.relation} · {ageFrom(m.birthDate)} años · {memberDiet(m)}</span>
                 <div className="sub small mono">~{por?.kcal} kcal/día · ración ×{por?.plate.toString().replace('.', ',')}{por && por.sideCarbsDay > 0 ? ` + ${por.sideCarbsDay} g HC` : ''}</div>
+                {m.dislikes?.length ? <div className="sub small">No come: {m.dislikes.join(', ')}</div> : null}
               </div>
               <span className="sub">✎</span>
             </div>
@@ -57,9 +61,10 @@ export function HouseholdPanel() {
   )
 }
 
-function MemberForm({ m: init, exists, onClose, onSave, onDelete }: { m: Member; exists: boolean; onClose: () => void; onSave: (m: Member) => void; onDelete: () => void }) {
+export function MemberForm({ m: init, exists, onClose, onSave, onDelete }: { m: Member; exists: boolean; onClose: () => void; onSave: (m: Member) => void; onDelete: () => void }) {
   const [m, setM] = useState(init)
   const [confirmDel, setConfirmDel] = useState(false)
+  const [dis, setDis] = useState((init.dislikes ?? []).join(', '))
   const set = (patch: Partial<Member>) => setM({ ...m, ...patch })
   const age = m.birthDate ? ageFrom(m.birthDate) : -1
   const minor = m.birthDate ? isMinor(m) : false
@@ -98,12 +103,16 @@ function MemberForm({ m: init, exists, onClose, onSave, onDelete }: { m: Member;
             {(['keto', 'lowcarb', 'normal'] as const).map((d) => <button key={d} className={`btn sm grow ${m.diet === d ? 'on' : 'ghost'}`} onClick={() => set({ diet: d })}>{d === 'lowcarb' ? 'Low-carb' : d === 'keto' ? 'Keto' : 'Normal'}</button>)}
           </div>
         )}
+        <label className="f mt">Lo que no come (separado por comas)<input value={dis} placeholder="champiñones, salmón…" onChange={(e) => setDis(e.target.value)} /></label>
+        <div className="sub small">Solo cambia su ración: se le pone un sustituto equivalente y aparece en la compra.</div>
+        <div className="sub small mt">Avatar (NPC)</div>
+        <div className="mt"><AvatarPicker value={m.avatar ?? 'av-monje-h2'} onChange={(a) => set({ avatar: a })} /></div>
         <div className="sub small mt">Las raciones son una estimación para organizar la cocina, no una pauta médica.</div>
         <div className="row mt">
           {exists && (confirmDel
             ? <button className="btn warn grow" onClick={onDelete}>¿Seguro? Quitar</button>
             : <button className="btn ghost grow" onClick={() => setConfirmDel(true)}>Quitar</button>)}
-          <button className="btn gold grow" disabled={!valid} onClick={() => onSave({ ...m, name: m.name.trim(), diet: minor ? 'normal' : m.diet })}>Guardar</button>
+          <button className="btn gold grow" disabled={!valid} onClick={() => onSave({ ...m, name: m.name.trim(), diet: minor ? 'normal' : m.diet, dislikes: dis.split(',').map((x) => x.trim()).filter(Boolean), avatar: m.avatar ?? 'av-monje-h2' })}>Guardar</button>
         </div>
       </div>
     </div>
