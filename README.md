@@ -1,5 +1,7 @@
 # ⚔️ Forja — Entreno, keto y progreso como un JRPG
 
+**▶ App: https://albertogongora.github.io/forja/** (ábrela en el móvil y elige «Añadir a pantalla de inicio»)
+
 PWA para el móvil que programa el entrenamiento de gimnasio, genera menús keto con lista de la compra y convierte cada día en un combate: cada tarea es un enemigo y el viernes llega el jefe final.
 
 ## Funciones
@@ -36,14 +38,9 @@ npm run build      # genera dist/
 
 ## Publicar en GitHub Pages
 
-1. Crea un repo en GitHub (por ejemplo `forja`) y sube el código:
-   ```bash
-   git remote add origin https://github.com/TU_USUARIO/forja.git
-   git push -u origin main
-   ```
-2. En el repo: **Settings → Pages → Source: GitHub Actions**.
-3. Cada `push` a `main` despliega solo. La URL será `https://TU_USUARIO.github.io/forja/`.
-4. En el móvil, abre la URL y elige **Añadir a pantalla de inicio**.
+Ya está configurado: cada `push` a `main` lanza el workflow `.github/workflows/deploy.yml`, que compila y publica en GitHub Pages en 1-2 minutos.
+
+En el móvil, abre la URL y elige **Añadir a pantalla de inicio**. La app instalada se actualiza sola al abrirla; los datos del móvil no se tocan.
 
 ## Arquitectura (escalable)
 
