@@ -79,14 +79,15 @@ export function Onboarding() {
 
       {step === 0 && (
         <Win title="Crea tu personaje">
-          <p className="small" style={{ marginTop: 0 }}>Un nuevo héroe despierta… Con estos datos se calculan tus calorías y tu programa.</p>
-          <AvatarPicker value={p.avatar} onChange={(a) => set({ avatar: a })} />
-          <label className="f mt">Nombre<input value={p.name} placeholder="¿Cómo te llamas?" onChange={(e) => set({ name: e.target.value })} /></label>
-          <div className="sub small mt">Sexo (para la fórmula de metabolismo)</div>
+          <p className="small" style={{ marginTop: 0 }}>{p.sex === 'm' ? 'Una nueva heroína despierta…' : 'Un nuevo héroe despierta…'} Con estos datos se calculan tus calorías y tu programa.</p>
+          <div className="sub small">Sexo (para la fórmula de metabolismo)</div>
           <div className="row mt">
             <button className={`btn grow ${p.sex === 'h' ? 'on' : 'ghost'}`} onClick={() => set({ sex: 'h' })}>Hombre</button>
             <button className={`btn grow ${p.sex === 'm' ? 'on' : 'ghost'}`} onClick={() => set({ sex: 'm' })}>Mujer</button>
           </div>
+          <div className="mt" />
+          <AvatarPicker sex={p.sex} value={p.avatar} onChange={(a) => set({ avatar: a })} />
+          <label className="f mt">Nombre<input value={p.name} placeholder="¿Cómo te llamas?" onChange={(e) => set({ name: e.target.value })} /></label>
           <div className="grid3 mt">
             <label className="f">Nacimiento<input type="date" value={p.birthDate} onChange={(e) => set({ birthDate: e.target.value })} /></label>
             <label className="f">Altura (cm)<input type="number" inputMode="numeric" value={p.heightCm || ''} placeholder="170" onChange={(e) => set({ heightCm: +e.target.value })} /></label>

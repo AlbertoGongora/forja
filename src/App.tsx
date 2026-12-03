@@ -38,7 +38,7 @@ export default function App() {
         <div>
           {TABS.map(([id, icon, label]) => (
             <button key={id} className={tab === id ? 'act' : ''} onClick={() => go(id)}>
-              <span>{icon}</span>{label}
+              <span>{icon}</span>{id === 'heroe' && profile.sex === 'm' ? 'Heroína' : label}
             </button>
           ))}
         </div>

@@ -378,6 +378,7 @@ export function spriteSvg(name: string, size = 48) {
   return `<svg width="${size}" height="${size}" viewBox="0 0 16 16" shape-rendering="crispEdges">${rects(def[0], def[1])}</svg>`
 }
 
-export const HERO_CLASSES: [string, string][] = [['guerrero', 'Guerrero'], ['maga', 'Maga'], ['monje', 'Monje'], ['arquera', 'Arquera'], ['caballero', 'Caballero'], ['picaro', 'Pícaro']]
+// [id interno, masculino, femenino]
+export const HERO_CLASSES: [string, string, string][] = [['guerrero', 'Guerrero', 'Guerrera'], ['maga', 'Mago', 'Maga'], ['monje', 'Monje', 'Monja'], ['arquera', 'Arquero', 'Arquera'], ['caballero', 'Caballero', 'Dama caballero'], ['picaro', 'Pícaro', 'Pícara']]
 export const HERO_VARIANTS = ['h1', 'h2', 'h3', 'h4', 'h5', 'h6']
 export const DEFAULT_AVATAR = 'av-guerrero-h1'

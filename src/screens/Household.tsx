@@ -106,7 +106,7 @@ export function MemberForm({ m: init, exists, onClose, onSave, onDelete }: { m: 
         <label className="f mt">Lo que no come (separado por comas)<input value={dis} placeholder="champiñones, salmón…" onChange={(e) => setDis(e.target.value)} /></label>
         <div className="sub small">Solo cambia su ración: se le pone un sustituto equivalente y aparece en la compra.</div>
         <div className="sub small mt">Avatar (NPC)</div>
-        <div className="mt"><AvatarPicker value={m.avatar ?? 'av-monje-h2'} onChange={(a) => set({ avatar: a })} /></div>
+        <div className="mt"><AvatarPicker sex={m.sex} value={m.avatar ?? 'av-monje-h2'} onChange={(a) => set({ avatar: a })} /></div>
         <div className="sub small mt">Las raciones son una estimación para organizar la cocina, no una pauta médica.</div>
         <div className="row mt">
           {exists && (confirmDel

@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { DEFAULT_AVATAR, HERO_CLASSES, HERO_VARIANTS, Sprite } from '../sprites'
 
 // Selector de avatar: clase + variante (piel, pelo y colores)
-export function AvatarPicker({ value, onChange }: { value?: string; onChange: (id: string) => void }) {
+export function AvatarPicker({ value, onChange, sex = 'h' }: { value?: string; onChange: (id: string) => void; sex?: 'h' | 'm' }) {
   const cur = value ?? DEFAULT_AVATAR
   const [cls, setCls] = useState(cur.split('-')[1] ?? 'guerrero')
   return (
@@ -12,8 +12,8 @@ export function AvatarPicker({ value, onChange }: { value?: string; onChange: (i
           <Sprite name={cur} size={72} />
         </div>
         <div className="row wrap grow" style={{ gap: 4 }}>
-          {HERO_CLASSES.map(([id, label]) => (
-            <button key={id} className={`btn sm ${cls === id ? 'on' : 'ghost'}`} style={{ fontWeight: 500, padding: '4px 8px' }} onClick={() => { setCls(id); onChange(`av-${id}-${cur.split('-')[2] ?? 'h1'}`) }}>{label}</button>
+          {HERO_CLASSES.map(([id, male, female]) => (
+            <button key={id} className={`btn sm ${cls === id ? 'on' : 'ghost'}`} style={{ fontWeight: 500, padding: '4px 8px' }} onClick={() => { setCls(id); onChange(`av-${id}-${cur.split('-')[2] ?? 'h1'}`) }}>{sex === 'm' ? female : male}</button>
           ))}
         </div>
       </div>

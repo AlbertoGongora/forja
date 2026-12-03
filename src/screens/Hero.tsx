@@ -224,7 +224,7 @@ function Settings() {
   return (
     <>
       <Win title="🧙 Avatar">
-        <AvatarPicker value={p.avatar} onChange={(a) => save({ avatar: a })} />
+        <AvatarPicker sex={p.sex} value={p.avatar} onChange={(a) => save({ avatar: a })} />
       </Win>
       <Win title="Datos">
         <div className="grid2">

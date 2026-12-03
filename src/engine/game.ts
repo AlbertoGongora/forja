@@ -43,7 +43,9 @@ export interface GameState {
   dietDays: Record<string, DayDiet>
 }
 
-const TITLES = ['Aprendiz', 'Escudero', 'Aventurero', 'Veterano', 'Caballero', 'Campeón', 'Héroe', 'Leyenda', 'Mítico']
+const TITLES_M = ['Aprendiz', 'Escudero', 'Aventurero', 'Veterano', 'Caballero', 'Campeón', 'Héroe', 'Leyenda', 'Mítico']
+const TITLES_F = ['Aprendiz', 'Escudera', 'Aventurera', 'Veterana', 'Dama caballero', 'Campeona', 'Heroína', 'Leyenda', 'Mítica']
+const gx = (p: Profile, m: string, f: string) => (p.sex === 'm' ? f : m)
 
 export function dietDays(meals: MealLog[], t: Targets): Record<string, DayDiet> {
   const out: Record<string, DayDiet> = {}
@@ -125,11 +127,11 @@ export function computeGame(p: Profile, sessions: Session[], body: BodyLog[], me
   }
 
   const jobs: Job[] = [
-    job('guerrero', 'Guerrero', 'Fuerza en máquinas y pesos. Tu clase inicial.', '⚔️', strength.length * XP.fuerza, true),
-    job('monje', 'Monje', 'Cardio y movilidad. Resistencia y cuerpo que no cruje.', '🥋', cardio.length * XP.cardio, true),
-    job('capoeirista', 'Danzarín de Combate', 'Se desbloquea al añadir capoeira.', '🌀', 0, false),
+    job('guerrero', gx(p, 'Guerrero', 'Guerrera'), 'Fuerza en máquinas y pesos. Tu clase inicial.', '⚔️', strength.length * XP.fuerza, true),
+    job('monje', gx(p, 'Monje', 'Monja'), 'Cardio y movilidad. Resistencia y cuerpo que no cruje.', '🥋', cardio.length * XP.cardio, true),
+    job('capoeirista', gx(p, 'Danzarín de Combate', 'Danzarina de Combate'), 'Se desbloquea al añadir capoeira.', '🌀', 0, false),
     job('berserker', 'Berserker', 'Se desbloquea al añadir entrenos metabólicos (WOD).', '🔥', 0, false),
-    job('nadador', 'Hijo del Mar', 'Se desbloquea al añadir natación.', '🌊', 0, false),
+    job('nadador', gx(p, 'Hijo del Mar', 'Hija del Mar'), 'Se desbloquea al añadir natación.', '🌊', 0, false),
   ]
 
   const { streak, wildcards } = computeStreak(p, done, dd)
@@ -153,6 +155,7 @@ export function computeGame(p: Profile, sessions: Session[], body: BodyLog[], me
     ach('def20', 'Armadura articular', '20 sesiones de fuerza sin molestias', '🧱', painFree >= 20),
   ]
 
+  const TITLES = p.sex === 'm' ? TITLES_F : TITLES_M
   const ti = Math.min(TITLES.length - 1, Math.floor((level - 1) / 5))
   return {
     xp, level, title: TITLES[ti], nextXp: xpToReach(level + 1), prevXp: xpToReach(level), stats, jobs, achievements,
