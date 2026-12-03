@@ -7,10 +7,11 @@ import { REC, recipeMacros } from '../engine/recipes'
 import { db } from '../db'
 import type { PlannedMeal } from '../types'
 import { RARITY_ICON } from '../engine/encounters'
+import { reconnectBackup } from '../backup'
 import { Sprite } from '../sprites'
 
 export function Today({ go }: { go: (tab: string, date?: string) => void }) {
-  const { profile: p, game, sessions, plans, meals, t, body, toast } = useApp()
+  const { profile: p, game, sessions, plans, meals, t, body, toast, backup, refreshBackup } = useApp()
   const d = today()
   const dt = dayType(p, d)
   const saved = sessions.find((s) => s.date === d)
@@ -30,8 +31,21 @@ export function Today({ go }: { go: (tab: string, date?: string) => void }) {
   const lvlPct = game.xp - game.prevXp
   const lvlMax = game.nextXp - game.prevXp
 
+  const daysSince = backup.last ? Math.floor((Date.now() - new Date(backup.last).getTime()) / 86400000) : 999
+  const created = p.createdAt ? Math.floor((Date.now() - new Date(p.createdAt).getTime()) / 86400000) : 0
+
   return (
     <>
+      {backup.status === 'needs-permission' && (
+        <button className="btn gold block" style={{ marginBottom: 12 }} onClick={async () => {
+          const ok = await reconnectBackup(); await refreshBackup(); toast(ok ? '📁 Copia reconectada y guardada' : 'No se pudo reconectar')
+        }}>📁 Toca para reconectar tu copia automática</button>
+      )}
+      {(backup.status === 'none' || backup.status === 'unsupported') && daysSince >= 7 && created >= 3 && (
+        <button className="btn ghost block" style={{ marginBottom: 12 }} onClick={() => go('heroe', 'ajustes')}>
+          💾 {backup.status === 'none' ? 'Activa la copia automática en una carpeta' : `Hace ${daysSince >= 999 ? 'mucho' : daysSince + ' días'} que no guardas copia`} →
+        </button>
+      )}
       <Win>
         <div className="row between">
           <div>

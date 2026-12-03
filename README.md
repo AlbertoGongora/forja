@@ -10,7 +10,8 @@ PWA para el móvil que programa el entrenamiento de gimnasio, genera menús keto
 - **Menús automáticos:** optimizador por día (kcal, proteína, carbos), cocina por lotes, raciones escaladas y lista de la compra por pasillos.
 - **Progreso:** peso con media móvil de 7 días, cintura y % de grasa, 1RM por ejercicio, volumen semanal y récords.
 - **Capa RPG:** XP, niveles, estadísticas (FUE, VIT, DEF, ESP) calculadas con datos reales, encuentros diarios, jefe del viernes con trofeos 🥉🥈🥇, logros, clases y racha con comodín.
-- **Offline y privado:** los datos viven en el móvil (IndexedDB). Se pueden exportar e importar en JSON.
+- **Offline y privado:** los datos viven en el móvil (IndexedDB) con almacenamiento persistente.
+- **Copia automática (Android):** eliges una carpeta una vez y la app crea `forja-copia.json` y lo sobrescribe tras cada cambio (File System Access API). En iPhone: exportar/importar manual con recordatorio.
 
 ## Stack
 

@@ -1,6 +1,7 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Win } from '../ui'
-import { db } from '../db'
+import { db, importAll } from '../db'
+import { BACKUP_NAME, backupSupported, linkBackupFolder } from '../backup'
 import { ageFrom, mondayOf, today } from '../engine/dates'
 import { targets } from '../engine/nutrition'
 import type { Joint, Profile } from '../types'
@@ -21,6 +22,9 @@ export function Onboarding() {
     diners: 1, batchCooking: true, dislikedFoods: [], rewardText: '', createdAt: today(), experience: 'reinicio',
   })
   const [dislikes, setDislikes] = useState('')
+  const [folder, setFolder] = useState<'no' | 'ok' | 'err'>('no')
+  const fileRef = useRef<HTMLInputElement>(null)
+  const [badFile, setBadFile] = useState(false)
   const set = (patch: Partial<Profile>) => setP({ ...p, ...patch })
   const toggle = <T,>(arr: T[], v: T) => (arr.includes(v) ? arr.filter((x) => x !== v) : [...arr, v])
 
@@ -50,6 +54,19 @@ export function Onboarding() {
         <div className="sub small">Paso {step + 1} de 4 · {STEPS[step]}</div>
         <div className="row mt" style={{ gap: 4 }}>{STEPS.map((_, i) => <div key={i} className="grow" style={{ height: 4, borderRadius: 2, background: i <= step ? 'var(--gold)' : '#3a4380' }} />)}</div>
       </Win>
+
+      {step === 0 && (
+        <Win title="¿Ya tenías Forja?">
+          <div className="sub small">Si tienes un archivo de copia (por ejemplo {BACKUP_NAME}), cárgalo y recuperas todo tu progreso.</div>
+          <button className="btn ghost block mt" onClick={() => fileRef.current?.click()}>📂 Restaurar desde una copia</button>
+          <input ref={fileRef} type="file" accept="application/json,.json" hidden onChange={async (e) => {
+            const f = e.target.files?.[0]
+            if (!f) return
+            try { await importAll(JSON.parse(await f.text())) } catch { setBadFile(true) }
+          }} />
+          {badFile && <div className="danger small mt">Ese archivo no es una copia válida de Forja.</div>}
+        </Win>
+      )}
 
       {step === 0 && (
         <Win title="Crea tu personaje">
@@ -124,6 +141,15 @@ export function Onboarding() {
             </div>
             <div className="sub small mt">Separa los alimentos con comas. Las recetas que los lleven no aparecerán. Si es una alergia, revisa siempre las etiquetas.</div>
           </Win>
+          {backupSupported() && (
+            <Win title="💾 Copia automática (recomendado)">
+              <div className="sub small">Elige una carpeta del móvil (por ejemplo "Forja" en Documentos). La app creará {BACKUP_NAME} y lo actualizará sola. Si un día se borran los datos del navegador, lo recuperas desde ahí.</div>
+              {folder === 'ok'
+                ? <div className="ok small mt">✔ Carpeta elegida. Se guardará automáticamente.</div>
+                : <button className="btn block mt" onClick={async () => { try { setFolder((await linkBackupFolder()) ? 'ok' : 'err') } catch (e: any) { if (e?.name !== 'AbortError') setFolder('err') } }}>📁 Elegir carpeta</button>}
+              {folder === 'err' && <div className="danger small mt">No se pudo crear el archivo. Podrás activarlo luego en ⚙️ Ajustes.</div>}
+            </Win>
+          )}
           <Win title="🎁 Botín del jefe">
             <label className="f">Premio real cuando derrotes al jefe del viernes (opcional)<input placeholder="Cena fuera, un capricho…" value={p.rewardText} onChange={(e) => set({ rewardText: e.target.value })} /></label>
           </Win>

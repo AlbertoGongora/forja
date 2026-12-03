@@ -4,6 +4,7 @@ import { db } from './db'
 import type { BodyLog, MealLog, MealPlan, Profile, Session } from './types'
 import { targets, type Targets } from './engine/nutrition'
 import { computeGame, type GameState } from './engine/game'
+import { backupInfo, requestPersistence, writeBackup, type BackupStatus } from './backup'
 
 interface Ctx {
   profile: Profile
@@ -14,6 +15,8 @@ interface Ctx {
   t: Targets
   game: GameState
   toast: (msg: string) => void
+  backup: { status: BackupStatus; last?: string; folder?: string }
+  refreshBackup: () => Promise<void>
 }
 const C = createContext<Ctx | null>(null)
 export const useApp = () => useContext(C)!
@@ -38,6 +41,21 @@ export function Provider({ profile, children }: { profile: Profile; children: Re
     timer.current = window.setTimeout(() => setMsg(null), 2400)
   }
 
+  // Copia automática: tras cada cambio, espera 3 s y sobrescribe el archivo vinculado
+  const [backup, setBackup] = useState<Ctx['backup']>({ status: 'none' })
+  const refreshBackup = async () => setBackup(await backupInfo())
+  useEffect(() => { requestPersistence(); refreshBackup() }, [])
+  const first = useRef(true)
+  useEffect(() => {
+    if (first.current) { first.current = false; return }
+    const id = window.setTimeout(async () => {
+      const info = await backupInfo()
+      if (info.status === 'ok') await writeBackup()
+      setBackup(await backupInfo())
+    }, 3000)
+    return () => clearTimeout(id)
+  }, [profile, sessions, body, meals, plans])
+
   // Subida de nivel
   const [lvlUp, setLvlUp] = useState<number | null>(null)
   const prevXp = useRef<number | null>(null)
@@ -51,7 +69,7 @@ export function Provider({ profile, children }: { profile: Profile; children: Re
   }, [game.xp, game.level])
 
   return (
-    <C.Provider value={{ profile, sessions, body, meals, plans, t, game, toast }}>
+    <C.Provider value={{ profile, sessions, body, meals, plans, t, game, toast, backup, refreshBackup }}>
       {children}
       {msg && <div className="toast"><div className="win">{msg}</div></div>}
       {lvlUp && (

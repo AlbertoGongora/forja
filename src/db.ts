@@ -8,6 +8,7 @@ export const db = new Dexie('forja') as Dexie & {
   body: EntityTable<BodyLog, 'date'>
   plans: EntityTable<MealPlan, 'id'>
   meals: EntityTable<MealLog, 'id'>
+  meta: EntityTable<{ key: string; value: any }, 'key'>
 }
 
 db.version(1).stores({
@@ -17,6 +18,8 @@ db.version(1).stores({
   plans: '++id, weekStart',
   meals: 'id, date',
 })
+// v2: tabla meta (archivo de copia vinculado, fecha de última copia)
+db.version(2).stores({ meta: 'key' })
 
 export async function exportAll() {
   return {

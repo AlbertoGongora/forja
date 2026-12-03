@@ -6,6 +6,7 @@ import { Sprite } from '../sprites'
 import { fmt } from '../engine/dates'
 import { EXERCISES } from '../engine/exercises'
 import { db, exportAll, importAll, resetAll } from '../db'
+import { BACKUP_NAME, linkBackupFolder, markExported, readBackupFile, reconnectBackup, unlinkBackup, writeBackup } from '../backup'
 import type { Joint, Profile } from '../types'
 
 const STAT_INFO: Record<string, string> = {
@@ -100,6 +101,7 @@ async function doExport() {
   const d = new Date()
   a.download = `forja-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}.json`
   a.click()
+  await markExported()
 }
 
 function ResetFlow({ onClose }: { onClose: () => void }) {
@@ -114,7 +116,7 @@ function ResetFlow({ onClose }: { onClose: () => void }) {
             <h2>🚪 Cerrar sesión y reiniciar</h2>
             <p className="small">Se borrarán <b>todos</b> los datos de <b>{p.name}</b> en este móvil: perfil, entrenos, pesos, medidas, menús, trofeos y nivel.</p>
             <p className="small">La app volverá al formulario inicial para que la use otra persona o para empezar de cero.</p>
-            <p className="small gold">Consejo: exporta una copia antes. Podrás importarla más tarde.</p>
+            <p className="small gold">Consejo: exporta una copia antes. Podrás importarla más tarde. Si tienes la copia automática activada, el archivo {BACKUP_NAME} de tu carpeta NO se borra.</p>
             <button className="btn block" onClick={doExport}>💾 Exportar copia primero</button>
             <div className="row mt">
               <button className="btn ghost grow" onClick={onClose}>Cancelar</button>
@@ -136,10 +138,81 @@ function ResetFlow({ onClose }: { onClose: () => void }) {
   )
 }
 
-function Settings() {
-  const { profile: p, toast } = useApp()
-  const [reset, setReset] = useState(false)
+function BackupPanel() {
+  const { backup, refreshBackup, toast } = useApp()
   const fileRef = useRef<HTMLInputElement>(null)
+  const [busy, setBusy] = useState(false)
+  const [confirmImport, setConfirmImport] = useState<any>(null)
+  const last = backup.last ? new Date(backup.last).toLocaleString('es-ES', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'nunca'
+  const run = async (fn: () => Promise<any>, ok: string) => {
+    setBusy(true)
+    try { const r = await fn(); toast(r === false ? 'No se pudo completar' : ok) } catch (e: any) { if (e?.name !== 'AbortError') toast('No se pudo completar') }
+    await refreshBackup(); setBusy(false)
+  }
+  return (
+    <Win title="💾 Copia de seguridad">
+      {backup.status === 'unsupported' ? (
+        <div className="sub small">Este navegador no permite guardar en una carpeta (en iPhone y Firefox no existe). Usa Exportar de vez en cuando.</div>
+      ) : (
+        <>
+          <div className="small">
+            <b>Copia automática en carpeta:</b>{' '}
+            {backup.status === 'ok' && <span className="ok">✔ activa{backup.folder ? ` · carpeta "${backup.folder}"` : ''}</span>}
+            {backup.status === 'none' && <span className="sub">desactivada</span>}
+            {backup.status === 'needs-permission' && <span className="gold">en pausa: falta tu permiso</span>}
+            {backup.status === 'error' && <span className="danger">error</span>}
+          </div>
+          <div className="sub small">Última copia: {last}</div>
+          {backup.status === 'none' && (
+            <>
+              <div className="sub small mt">Elige (o crea) una carpeta, por ejemplo "Forja" dentro de Documentos. La app creará <b>{BACKUP_NAME}</b> y lo irá actualizando sola tras cada cambio. Siempre un único archivo.</div>
+              <button className="btn gold block mt" disabled={busy} onClick={() => run(linkBackupFolder, '📁 Copia automática activada')}>📁 Elegir carpeta para la copia</button>
+            </>
+          )}
+          {backup.status === 'needs-permission' && <button className="btn gold block mt" disabled={busy} onClick={() => run(reconnectBackup, '📁 Reconectada')}>📁 Reconectar (1 toque)</button>}
+          {(backup.status === 'ok' || backup.status === 'error') && (
+            <div className="row mt wrap">
+              <button className="btn sm grow" disabled={busy} onClick={() => run(() => writeBackup(true), 'Copia guardada')}>Guardar ahora</button>
+              <button className="btn sm ghost grow" disabled={busy} onClick={async () => { try { setConfirmImport(await readBackupFile()) } catch { toast('No se pudo leer el archivo') } }}>Restaurar desde la copia</button>
+              <button className="btn sm ghost grow" disabled={busy} onClick={() => run(async () => { await unlinkBackup(); return linkBackupFolder() }, 'Carpeta cambiada')}>Cambiar carpeta</button>
+            </div>
+          )}
+        </>
+      )}
+      <hr />
+      <div className="sub small">Manual: descarga un archivo con fecha o carga uno anterior.</div>
+      <div className="row mt">
+        <button className="btn grow" onClick={async () => { await doExport(); refreshBackup() }}>Exportar</button>
+        <button className="btn ghost grow" onClick={() => fileRef.current?.click()}>Importar</button>
+        <input ref={fileRef} type="file" accept="application/json,.json" hidden onChange={async (e) => {
+          const f = e.target.files?.[0]
+          e.target.value = ''
+          if (!f) return
+          try { setConfirmImport(JSON.parse(await f.text())) } catch { toast('Archivo no válido') }
+        }} />
+      </div>
+      {confirmImport && (
+        <div className="overlay" onClick={() => setConfirmImport(null)}>
+          <div className="win" onClick={(e) => e.stopPropagation()}>
+            <h2>¿Restaurar esta copia?</h2>
+            <p className="small">Copia de <b>{confirmImport?.profile?.[0]?.name ?? '¿?'}</b>{confirmImport?.exportedAt ? ` del ${new Date(confirmImport.exportedAt).toLocaleString('es-ES')}` : ''}. Sustituirá todos los datos actuales de este móvil.</p>
+            <div className="row">
+              <button className="btn ghost grow" onClick={() => setConfirmImport(null)}>Cancelar</button>
+              <button className="btn gold grow" onClick={async () => {
+                try { await importAll(confirmImport); toast('Datos restaurados') } catch { toast('Archivo no válido') }
+                setConfirmImport(null)
+              }}>Restaurar</button>
+            </div>
+          </div>
+        </div>
+      )}
+    </Win>
+  )
+}
+
+function Settings() {
+  const { profile: p } = useApp()
+  const [reset, setReset] = useState(false)
   const save = (patch: Partial<Profile>) => db.profile.update('me', patch)
   const toggle = <T,>(arr: T[], v: T) => (arr.includes(v) ? arr.filter((x) => x !== v) : [...arr, v])
 
@@ -181,18 +254,7 @@ function Settings() {
           </div>
         </details>
       </Win>
-      <Win title="Copia de seguridad">
-        <div className="sub small">Los datos viven en tu móvil. Exporta de vez en cuando.</div>
-        <div className="row mt">
-          <button className="btn grow" onClick={doExport}>Exportar</button>
-          <button className="btn ghost grow" onClick={() => fileRef.current?.click()}>Importar</button>
-          <input ref={fileRef} type="file" accept="application/json" hidden onChange={async (e) => {
-            const f = e.target.files?.[0]
-            if (!f) return
-            try { await importAll(JSON.parse(await f.text())); toast('Datos importados') } catch (err) { toast('Archivo no válido') }
-          }} />
-        </div>
-      </Win>
+      <BackupPanel />
       <Win title="🚪 Sesión">
         <div className="sub small">Para pasar la app a otra persona o empezar de cero. Se pide confirmación dos veces.</div>
         <button className="btn warn block mt" onClick={() => setReset(true)}>Cerrar sesión y reiniciar la app</button>
