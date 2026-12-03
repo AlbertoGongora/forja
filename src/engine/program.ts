@@ -10,22 +10,37 @@ export interface Phase {
   repMin: number
   repMax: number
   rpe: number
+  rir: string
+  tempo: string
+  method: string
   maxExercises: number
   deload: boolean
+  restSec: number
 }
 
 export function weekNumber(p: Profile, date: string) {
   return Math.max(1, Math.floor(daysBetween(p.programStart, date) / 7) + 1)
 }
 
-export function phaseFor(week: number): Phase {
-  if (week <= 2) return { name: 'Despertar I', desc: 'Aprender recorridos y despertar articulaciones. Nada de esfuerzo real.', sets: 2, repMin: 12, repMax: 15, rpe: 5, maxExercises: 4, deload: false }
-  if (week <= 4) return { name: 'Despertar II', desc: 'Tendones y articulaciones se adaptan. Sigue sobrando energía: es a propósito.', sets: 2, repMin: 12, repMax: 15, rpe: 6, maxExercises: 5, deload: false }
-  if (week <= 8) return { name: 'Cimientos', desc: 'Más volumen, aún lejos del fallo. Empieza a construir músculo.', sets: 3, repMin: 10, repMax: 12, rpe: 7, maxExercises: 6, deload: false }
-  // A partir de la semana 9: ciclos de 4 semanas (3 carga + 1 descarga)
+// Métodos aplicados (ver Grimorio):
+// - RPE basado en RIR (Zourdos/Helms): el esfuerzo se mide por repeticiones en recámara.
+// - Tempo lento tipo Heavy Slow Resistance para tendones y articulaciones.
+// - Doble progresión: primero reps hasta el tope del rango, luego peso.
+// - Frecuencia 2-3 veces por grupo muscular a la semana (full body 3 días).
+// - A partir de la semana 9, periodización ondulante diaria (DUP): cada día un estímulo distinto.
+export function phaseFor(week: number, dayIndex = 0): Phase {
+  if (week <= 2) return { name: 'Despertar I', desc: 'Aprender recorridos y despertar articulaciones. Deja 4-5 reps en recámara: esto NO es esfuerzo real.', sets: 2, repMin: 12, repMax: 15, rpe: 5, rir: '4-5', tempo: '3-1-2', method: 'Técnica + tempo lento', maxExercises: 4, deload: false, restSec: 90 }
+  if (week <= 4) return { name: 'Despertar II', desc: 'Tendones y articulaciones se adaptan más lento que el músculo. Te sobrará energía: es a propósito.', sets: 2, repMin: 12, repMax: 15, rpe: 6, rir: '4', tempo: '3-1-2', method: 'Tempo lento (HSR suave)', maxExercises: 5, deload: false, restSec: 90 }
+  if (week <= 8) return { name: 'Cimientos', desc: 'Sube el volumen hacia ~10 series semanales por grupo muscular. Aún lejos del fallo.', sets: 3, repMin: 10, repMax: 12, rpe: 7, rir: '3', tempo: '3-0-2', method: 'Doble progresión', maxExercises: 6, deload: false, restSec: 120 }
   const inCycle = (week - 9) % 4
-  if (inCycle === 3) return { name: 'Descarga', desc: 'Semana suave para consolidar. Menos series, mismo peso o algo menos.', sets: 2, repMin: 8, repMax: 12, rpe: 6, maxExercises: 6, deload: true }
-  return { name: 'Forja', desc: 'Progresión real: rango 8-12, cerca del fallo pero con técnica perfecta.', sets: 3, repMin: 8, repMax: 12, rpe: 7 + (inCycle === 2 ? 1 : 0), maxExercises: 6, deload: false }
+  if (inCycle === 3) return { name: 'Descarga', desc: 'Semana de consolidación: menos series y algo menos de peso. Aquí se asimila lo entrenado.', sets: 2, repMin: 8, repMax: 12, rpe: 6, rir: '4', tempo: '3-0-2', method: 'Descarga', maxExercises: 6, deload: true, restSec: 90 }
+  const push = inCycle === 2 ? 1 : 0 // la 3.ª semana del ciclo aprieta un poco más
+  const dup = [
+    { name: 'Forja · Fuerza', desc: 'Día pesado: menos reps, más carga y descansos largos.', repMin: 6, repMax: 8, rpe: 7.5 + push, rir: push ? '1-2' : '2-3', tempo: '2-1-1', method: 'DUP · día pesado', restSec: 150 },
+    { name: 'Forja · Hipertrofia', desc: 'Día de volumen: rango medio y cerca del fallo con técnica perfecta.', repMin: 8, repMax: 12, rpe: 8 + push, rir: push ? '1' : '2', tempo: '3-0-1', method: 'DUP · día de volumen', restSec: 120 },
+    { name: 'Forja · Tendón', desc: 'Día HSR: tempo lento 3-0-3 y reps altas. Bueno para articulaciones y tendones.', repMin: 12, repMax: 15, rpe: 7.5 + push, rir: '2-3', tempo: '3-0-3', method: 'DUP · Heavy Slow Resistance', restSec: 90 },
+  ][dayIndex % 3]
+  return { ...dup, sets: 3, maxExercises: 6, deload: false }
 }
 
 // ===== Plantillas de días de fuerza (full body) =====
@@ -67,6 +82,7 @@ export interface Suggestion { weight: number | null; reason: string }
 export function suggestWeight(sessions: Session[], exId: string, date: string, ph: Phase): Suggestion {
   const ex = EX[exId]
   const h = history(sessions, exId, date)
+  if (ex.increment === 0) return { weight: 0, reason: ex.tempo?.startsWith('iso') ? 'Isométrico: progresa en segundos.' : 'Peso corporal: progresa en reps o en dificultad.' }
   if (!h.length) return { weight: null, reason: 'Primera vez: elige un peso con el que podrías hacer 4-5 reps más. La app aprende de ahí.' }
   const last = h[0].b
   const done = last.sets.filter((s) => s.done && s.reps > 0)
@@ -104,13 +120,18 @@ export function planSession(p: Profile, date: string, sessions: Session[]): Sess
   const dt = dayType(p, date)
   if (dt.type === 'descanso') return null
   const week = weekNumber(p, date)
-  const ph = phaseFor(week)
+  const ph = phaseFor(week, dt.type === 'fuerza' ? dt.index : 0)
   const blocks: Block[] = []
   let title: string
 
   if (dt.type === 'fuerza') {
     const tpl = TEMPLATES[dt.index % TEMPLATES.length]
-    title = tpl.title
+    title = week >= 9 && !ph.deload ? `${tpl.title} · ${ph.name.replace('Forja · ', '')}` : tpl.title
+    // Calentamiento: general + (si la rodilla es sensible) isométrico analgésico + series de aproximación
+    blocks.push({ kind: 'movilidad', exerciseId: 'calent-cardio', targetSets: 1, targetReps: '5-8 min', done: false })
+    const hasKnee = tpl.list.slice(0, ph.maxExercises).some((id) => EX[id].stress.includes('rodilla') || EX[id].pattern === 'rodilla')
+    if (hasKnee && p.sensitiveJoints.includes('rodilla')) blocks.push({ kind: 'movilidad', exerciseId: 'spanish-squat', targetSets: 4, targetReps: '30-45 s · 2 min desc.', done: false })
+    blocks.push({ kind: 'movilidad', exerciseId: 'aprox', targetSets: 2, targetReps: '50 % × 10 · 75 % × 5', done: false })
     for (const raw of tpl.list.slice(0, ph.maxExercises)) {
       const pick = pickExercise(raw, p, sessions, date, week)
       const ex = EX[pick.id]
@@ -119,11 +140,14 @@ export function planSession(p: Profile, date: string, sessions: Session[]): Sess
       const sets = ex.pattern === 'core' || ex.pattern === 'hombro-sano' ? 2 : ph.sets
       const b: StrengthBlock = {
         kind: 'fuerza', exerciseId: pick.id, targetSets: sets,
-        repMin: ph.repMin, repMax: ph.repMax,
+        repMin: ex.tempo?.startsWith('iso') ? 30 : ph.repMin, repMax: ex.tempo?.startsWith('iso') ? 45 : ph.repMax,
         targetRpe: sensitive ? ph.rpe - 1 : ph.rpe,
-        suggestedWeight: sug.weight, restSec: ph.sets >= 3 ? 120 : 90,
+        suggestedWeight: sug.weight, restSec: ex.pattern === 'core' || ex.pattern === 'hombro-sano' ? 60 : ph.restSec,
+        tempo: ex.tempo && ex.tempo.startsWith('iso') ? ex.tempo : ph.tempo,
+        rir: sensitive ? `${ph.rir}+1` : ph.rir,
+        method: ph.method,
         sets: Array.from({ length: sets }, () => ({ reps: 0, weight: sug.weight ?? 0, done: false })),
-        note: [pick.swapped ? `Cambiado por ${EX[pick.swapped].name}` : '', sug.reason, sensitive ? 'Articulación sensible: RPE -1.' : ''].filter(Boolean).join(' · '),
+        note: [pick.swapped ? `Sustituye a ${EX[pick.swapped].name} (articulación sensible)` : '', sug.reason, sensitive ? 'Articulación sensible: RPE -1.' : ''].filter(Boolean).join(' · '),
       }
       blocks.push(b)
     }

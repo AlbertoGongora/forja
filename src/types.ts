@@ -47,6 +47,9 @@ export interface StrengthBlock {
   targetRpe: number
   suggestedWeight: number | null
   restSec: number
+  tempo?: string // bajada-pausa-subida(-pausa) en segundos
+  rir?: string // repeticiones en recámara
+  method?: string
   sets: SetLog[]
   pain?: Joint | null
   note?: string

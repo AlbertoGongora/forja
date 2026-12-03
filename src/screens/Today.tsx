@@ -7,6 +7,7 @@ import { REC, recipeMacros } from '../engine/recipes'
 import { db } from '../db'
 import type { PlannedMeal } from '../types'
 import { RARITY_ICON } from '../engine/encounters'
+import { Sprite } from '../sprites'
 
 export function Today({ go }: { go: (tab: string, date?: string) => void }) {
   const { profile: p, game, sessions, plans, meals, t, body, toast } = useApp()
@@ -49,22 +50,23 @@ export function Today({ go }: { go: (tab: string, date?: string) => void }) {
 
       <Win title="⚔️ Encuentro de hoy" right={<span className="mono small">{game.encounter.defeated}/{game.encounter.enemies.length}</span>}>
         {game.encounter.cleared && <div className="pill gold" style={{ marginBottom: 8 }}>✨ ¡Campo limpio! +50 XP</div>}
-        <div className="col">
+        <div className="battle">
           {game.encounter.enemies.map((e) => (
-            <div key={e.id} className="row" style={{ opacity: e.defeated ? 0.45 : 1 }}>
-              <span style={{ fontSize: 22, width: 30, textAlign: 'center', filter: e.defeated ? 'grayscale(1)' : 'none' }}>{e.icon}</span>
-              <div className="grow">
-                <div className="small" style={{ fontWeight: 700, textDecoration: e.defeated ? 'line-through' : 'none' }}>{e.name}</div>
-                <div className="sub small">{e.task}</div>
-              </div>
-              <span className={e.defeated ? 'ok mono small' : 'sub mono small'}>{e.defeated ? 'DERROTADO' : '—'}</span>
+            <div key={e.id} className={`foe ${e.defeated ? 'dead' : ''}`}>
+              <div className="foe-sprite"><Sprite name={e.name} size={52} dead={e.defeated} /></div>
+              <div className="foe-name">{e.name}</div>
+              <div className="foe-task">{e.defeated ? '✔ derrotado' : e.task}</div>
             </div>
           ))}
         </div>
       </Win>
 
       <Win title={`${game.boss.icon} ${game.boss.isFriday ? '¡JEFE FINAL!' : 'Jefe del viernes'}`} right={game.boss.defeated ? <span className="pill ok">DERROTADO {game.boss.rarity && RARITY_ICON[game.boss.rarity]}</span> : null}>
-        <div style={{ fontWeight: 700 }}>{game.boss.name}</div>
+        <div className={`boss-stage ${game.boss.defeated ? 'dead' : ''}`}>
+          <div className="boss-sprite"><Sprite name={game.boss.name} size={128} dead={game.boss.defeated} /></div>
+          {game.boss.defeated && game.boss.rarity && <div className="boss-loot">{RARITY_ICON[game.boss.rarity]}</div>}
+        </div>
+        <div style={{ fontWeight: 700, textAlign: 'center' }}>{game.boss.name}</div>
         <Bar kind="boss" value={game.boss.maxHp - game.boss.dmg} max={game.boss.maxHp} label="HP del jefe" right={`${game.boss.maxHp - game.boss.dmg}/${game.boss.maxHp}`} />
         <div className="row mt small mono">
           {game.boss.days.map((d) => (

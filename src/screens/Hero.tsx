@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import { useApp } from '../store'
 import { Bar, Win } from '../ui'
 import { RARITY_ICON } from '../engine/encounters'
+import { Sprite } from '../sprites'
 import { fmt } from '../engine/dates'
 import { EXERCISES } from '../engine/exercises'
 import { db, exportAll, importAll } from '../db'
@@ -63,7 +64,7 @@ export function Hero() {
               <div className="ach">
                 {game.trophies.map((t) => (
                   <div key={t.weekStart} className="center">
-                    <div style={{ fontSize: 30 }}>{t.icon}{RARITY_ICON[t.rarity]}</div>
+                    <div className="row" style={{ justifyContent: 'center' }}><Sprite name={t.name.replace('Trofeo: ', '')} size={56} /><span style={{ fontSize: 26 }}>{RARITY_ICON[t.rarity]}</span></div>
                     <b className="small">{t.name.replace('Trofeo: ', '')}</b>
                     <div className="sub small">Semana {fmt(t.weekStart)} · {t.pct}%</div>
                   </div>

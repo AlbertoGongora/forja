@@ -3,7 +3,7 @@ import { useApp } from '../store'
 import { Win, ensurePlan, SLOT_ICON } from '../ui'
 import { addDays, dayShort, fmt, mondayOf, today } from '../engine/dates'
 import { REC, recipeMacros } from '../engine/recipes'
-import { FOODS } from '../engine/foods'
+import { FOODS, household } from '../engine/foods'
 import { dayMacros, shoppingList } from '../engine/mealplan'
 import type { PlannedMeal } from '../types'
 
@@ -70,20 +70,29 @@ function MealCard({ m, diners }: { m: PlannedMeal; diners: number }) {
   const cookMult = m.cookToday && m.batchLabel ? batchDays : 1
   return (
     <section className="win">
-      <details>
+      <details open>
         <summary>
           <div className="sub small">{SLOT_ICON[m.slot]} {m.slot.toUpperCase()} · {r.cuisine} · {r.minutes} min {m.batchLabel && <span className="pill gold">{m.batchLabel}</span>}</div>
           <div style={{ fontWeight: 700, marginTop: 2 }}>{r.name}</div>
           <div className="sub small mono">{mac.kcal} kcal · P{mac.protein} · G{mac.fat} · HC{mac.netCarbs} · ración ×{m.factor}</div>
+          <div className="sub small" style={{ marginTop: 4 }}>▾ toca para plegar/desplegar</div>
           {m.batchLabel && (m.cookToday ? <div className="small gold">🔪 Hoy cocinas el lote ({cookMult} raciones{diners > 1 ? ` × ${diners} personas` : ''})</div> : <div className="small ok">📦 Del táper: solo calentar</div>)}
         </summary>
         <hr />
         <h3>Ingredientes {cookMult * diners > 1 ? `(para ${cookMult * diners} raciones)` : '(1 ración)'}</h3>
-        {r.ing.map(([f, g]) => (
-          <div key={f} className="row between small"><span>{FOODS[f].name}</span><span className="mono">{Math.round(g * m.factor * cookMult * diners)} g</span></div>
-        ))}
-        <h3 style={{ marginTop: 12 }}>Preparación</h3>
-        <ol className="small" style={{ paddingLeft: 18, margin: 0 }}>{r.steps.map((s, i) => <li key={i} style={{ marginBottom: 4 }}>{s}</li>)}</ol>
+        {r.ing.map(([f, g]) => {
+          const grams = Math.round(g * m.factor * cookMult * diners)
+          const hh = household(f, grams)
+          return (
+            <div key={f} className="row between small" style={{ padding: '3px 0' }}>
+              <span>{FOODS[f].name}</span>
+              <span className="mono" style={{ textAlign: 'right' }}>{grams} g{hh && <span className="gold"> · ≈ {hh}</span>}</span>
+            </div>
+          )
+        })}
+        <h3 style={{ marginTop: 14 }}>Cómo se hace</h3>
+        <ol className="small" style={{ paddingLeft: 20, margin: 0 }}>{r.steps.map((s, i) => <li key={i} style={{ marginBottom: 7, lineHeight: 1.45 }}>{s}</li>)}</ol>
+        {r.batch && <div className="small ok mt">📦 Conservación: táper hermético en la nevera hasta 3 días. Recalienta 2-3 min en el micro, tapado.</div>}
       </details>
     </section>
   )

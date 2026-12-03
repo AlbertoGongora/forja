@@ -127,3 +127,30 @@ label.f { display: flex; flex-direction: column; gap: 4px; font-size: 12px; colo
 details summary { cursor: pointer; list-style: none; }
 details summary::-webkit-details-marker { display: none; }
 .chart { width: 100%; height: 190px; }
+
+/* Escena de batalla */
+.battle {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 6px;
+  background: linear-gradient(180deg, #16246a 0%, #24407a 45%, #2f5a34 46%, #1e3d22 100%);
+  border: 1px solid #8f97d6; border-radius: 6px; padding: 10px 6px;
+}
+.foe { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 2px; }
+.foe-sprite { animation: idle 1.6s steps(2) infinite; filter: drop-shadow(0 3px 0 rgba(0,0,0,.35)); }
+.foe.dead .foe-sprite { animation: none; }
+.foe-name { font-size: 10.5px; font-weight: 700; line-height: 1.15; text-shadow: 1px 1px 0 #000; }
+.foe-task { font-size: 10px; color: var(--muted); line-height: 1.15; text-shadow: 1px 1px 0 #000; }
+.foe.dead .foe-name { text-decoration: line-through; opacity: .6; }
+.foe.dead .foe-task { color: var(--ok); }
+@keyframes idle { 0% { transform: translateY(0) } 50% { transform: translateY(-2px) } }
+
+.boss-stage {
+  position: relative; display: flex; justify-content: center; align-items: flex-end; height: 150px; margin-bottom: 6px;
+  background: radial-gradient(ellipse at 50% 85%, rgba(255,60,60,.35), transparent 60%), linear-gradient(180deg, #1a0d2e, #3a1530 70%, #1a0a14);
+  border: 1px solid #8f97d6; border-radius: 6px; overflow: hidden;
+}
+.boss-sprite { animation: bossbob 2.4s ease-in-out infinite; filter: drop-shadow(0 0 10px rgba(255,80,80,.55)); margin-bottom: 8px; }
+.boss-stage.dead { background: linear-gradient(180deg, #13183a, #1d2450); }
+.boss-stage.dead .boss-sprite { animation: none; filter: none; }
+.boss-loot { position: absolute; top: 10px; right: 14px; font-size: 34px; animation: glow 1.2s ease-in-out infinite alternate; }
+@keyframes bossbob { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-6px) } }
+@media (prefers-reduced-motion: reduce) { .foe-sprite, .boss-sprite, .boss-loot { animation: none } }

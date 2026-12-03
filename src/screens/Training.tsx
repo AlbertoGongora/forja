@@ -1,9 +1,10 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useApp } from '../store'
 import { Win, ensureSession, KIND_ICON } from '../ui'
 import { addDays, dayShort, fmt, mondayOf, today, parse } from '../engine/dates'
 import { dayType, phaseFor, planSession, weekNumber } from '../engine/program'
 import { EX } from '../engine/exercises'
+import { Grimoire } from './Grimoire'
 import { db } from '../db'
 import type { Block, Joint, Session, StrengthBlock } from '../types'
 
@@ -15,11 +16,14 @@ export function Training({ initialDate }: { initialDate?: string }) {
   const ph = phaseFor(week)
   const saved = sessions.find((s) => s.date === sel)
   const planned = saved ?? planSession(p, sel, sessions)
+  const [book, setBook] = useState(false)
 
   return (
     <>
+      {book && <Grimoire onClose={() => setBook(false)} />}
       <Win title={`Semana ${week}`} right={<div className="row"><button className="btn sm ghost" onClick={() => setSel(addDays(sel, -7))}>◀</button><button className="btn sm ghost" onClick={() => setSel(today())}>Hoy</button><button className="btn sm ghost" onClick={() => setSel(addDays(sel, 7))}>▶</button></div>}>
         <div className="sub small">Fase <span className="gold">{ph.name}</span> · {ph.desc}</div>
+        <button className="btn ghost sm block mt" onClick={() => setBook(true)}>📖 Grimorio: los métodos que usa tu programa</button>
         <div className="week mt">
           {[0, 1, 2, 3, 4, 5, 6].map((i) => {
             const d = addDays(ws, i)
@@ -52,11 +56,13 @@ export function Training({ initialDate }: { initialDate?: string }) {
 
 function Preview({ b }: { b: Block }) {
   const ex = EX[b.exerciseId]
+  const [open, setOpen] = useState(false)
   return (
-    <div className="item small">
-      <div style={{ fontWeight: 600 }}>{ex.name}</div>
+    <div className="item small" onClick={() => setOpen(true)} style={{ cursor: 'pointer' }}>
+      {open && <ExerciseSheet id={b.exerciseId} onClose={() => setOpen(false)} />}
+      <div style={{ fontWeight: 600 }}>{ex.name} <span className="sub">ⓘ</span></div>
       <div className="sub">
-        {b.kind === 'fuerza' && <>{b.targetSets} × {b.repMin}-{b.repMax} · RPE {b.targetRpe}{b.suggestedWeight ? ` · ${b.suggestedWeight} kg` : ''}</>}
+        {b.kind === 'fuerza' && <>{b.targetSets} × {b.repMin}-{b.repMax} · RIR {b.rir ?? '–'} · tempo {b.tempo ?? '–'}{b.suggestedWeight ? ` · ${b.suggestedWeight} kg` : ''}</>}
         {b.kind === 'cardio' && <>{b.targetMin} min · FC ≤ {b.targetHr}</>}
         {b.kind === 'movilidad' && <>{b.targetSets} × {b.targetReps}</>}
       </div>
@@ -68,6 +74,21 @@ const JOINTS: Joint[] = ['hombro', 'rodilla', 'espalda']
 
 function Logger({ s }: { s: Session }) {
   const { toast } = useApp()
+  const [rest, setRest] = useState<{ end: number; total: number } | null>(null)
+  const [, tick] = useState(0)
+  useEffect(() => {
+    if (!rest) return
+    const id = window.setInterval(() => {
+      tick((x) => x + 1)
+      if (Date.now() >= rest.end) {
+        setRest(null)
+        toast('⏱️ ¡Descanso terminado! Siguiente serie')
+        try { navigator.vibrate?.([200, 100, 200]) } catch {}
+      }
+    }, 500)
+    return () => clearInterval(id)
+  }, [rest])
+  const left = rest ? Math.max(0, Math.ceil((rest.end - Date.now()) / 1000)) : 0
   const save = (patch: Partial<Session>) => db.sessions.update(s.id!, patch)
   const setBlock = (i: number, b: Block) => save({ blocks: s.blocks.map((x, j) => (j === i ? b : x)) })
   const done = s.status === 'hecha'
@@ -76,7 +97,7 @@ function Logger({ s }: { s: Session }) {
     <Win title={s.title} right={done ? <span className="pill ok">COMPLETADA</span> : <span className="pill">{s.phase}</span>}>
       {s.blocks.map((b, i) => (
         <div className="item" key={i}>
-          {b.kind === 'fuerza' && <StrengthLog b={b} onChange={(nb) => setBlock(i, nb)} onSet={() => toast('¡Golpe certero!')} />}
+          {b.kind === 'fuerza' && <StrengthLog b={b} onChange={(nb) => setBlock(i, nb)} onSet={() => { toast('¡Golpe certero!'); setRest({ end: Date.now() + b.restSec * 1000, total: b.restSec }) }} />}
           {b.kind === 'cardio' && (
             <div>
               <div className="row between"><b>{EX[b.exerciseId].name}</b><span className="sub small">{b.targetMin} min · FC ≤ {b.targetHr}</span></div>
@@ -90,12 +111,22 @@ function Logger({ s }: { s: Session }) {
           )}
           {b.kind === 'movilidad' && (
             <div className="row between">
-              <div><b className="small">{EX[b.exerciseId].name}</b><div className="sub small">{b.targetSets} × {b.targetReps} · {EX[b.exerciseId].cue}</div></div>
+              <MobInfo id={b.exerciseId} sets={b.targetSets} reps={b.targetReps} />
               <button className={`check ${b.done ? 'on' : ''}`} onClick={() => setBlock(i, { ...b, done: !b.done })}>✔</button>
             </div>
           )}
         </div>
       ))}
+      {rest && (
+        <div className="toast" style={{ top: 'auto', bottom: 'calc(80px + env(safe-area-inset-bottom))' }}>
+          <div className="win row" style={{ gap: 12 }}>
+            <span>⏱️ Descanso</span>
+            <b className="gold" style={{ fontSize: 20 }}>{Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')}</b>
+            <button className="btn sm ghost" onClick={() => setRest({ ...rest, end: rest.end + 30000 })}>+30 s</button>
+            <button className="btn sm ghost" onClick={() => setRest(null)}>✕</button>
+          </div>
+        </div>
+      )}
       <hr />
       <div className="sub small">¿Cómo te has sentido?</div>
       <div className="row mt">
@@ -114,6 +145,8 @@ function Logger({ s }: { s: Session }) {
 
 function StrengthLog({ b, onChange, onSet }: { b: StrengthBlock; onChange: (b: StrengthBlock) => void; onSet: () => void }) {
   const ex = EX[b.exerciseId]
+  const [sheet, setSheet] = useState(false)
+  const iso = !!b.tempo?.startsWith('iso')
   const upd = (k: number, patch: Partial<StrengthBlock['sets'][0]>) => {
     const sets = b.sets.map((x, j) => (j === k ? { ...x, ...patch } : x))
     // si cambias el peso de una serie, propágalo a las siguientes no hechas
@@ -122,16 +155,20 @@ function StrengthLog({ b, onChange, onSet }: { b: StrengthBlock; onChange: (b: S
   }
   return (
     <div>
-      <details>
-        <summary className="row between">
-          <b>{ex.name}</b>
-          <span className="sub small">{b.targetSets}×{b.repMin}-{b.repMax} · RPE {b.targetRpe} ⓘ</span>
-        </summary>
-        <div className="sub small" style={{ marginTop: 4 }}>{ex.muscles} · {ex.cue}</div>
-      </details>
+      {sheet && <ExerciseSheet id={b.exerciseId} onClose={() => setSheet(false)} />}
+      <div className="row between" onClick={() => setSheet(true)} style={{ cursor: 'pointer' }}>
+        <b>{ex.name} <span className="sub small">ⓘ ficha</span></b>
+      </div>
+      <div className="row wrap small" style={{ gap: 6, marginTop: 4 }}>
+        <span className="pill gold">{b.targetSets}×{b.repMin}-{b.repMax}{iso ? ' s' : ''}</span>
+        <span className="pill">RIR {b.rir ?? 10 - b.targetRpe}</span>
+        <span className="pill">tempo {b.tempo ?? '–'}</span>
+        <span className="pill">desc. {Math.round(b.restSec / 60 * 10) / 10} min</span>
+      </div>
+      <div className="sub small" style={{ marginTop: 4 }}>{ex.cue}</div>
       {b.note && <div className="small gold" style={{ marginTop: 4 }}>{b.note}</div>}
       <div className="sets">
-        <span className="h">#</span><span className="h">kg</span><span className="h">reps</span><span className="h">RPE</span><span className="h" />
+        <span className="h">#</span><span className="h">kg</span><span className="h">{iso ? 'seg' : 'reps'}</span><span className="h">RIR</span><span className="h" />
         {b.sets.map((st, k) => (
           <SetRow key={k} k={k} st={st} b={b} upd={upd} onSet={onSet} />
         ))}
@@ -153,9 +190,9 @@ function SetRow({ k, st, b, upd, onSet }: { k: number; st: StrengthBlock['sets']
       <span className="mono">{k + 1}</span>
       <input type="number" inputMode="decimal" step="0.5" value={st.weight || ''} placeholder={b.suggestedWeight ? String(b.suggestedWeight) : 'kg'} onChange={(e) => upd(k, { weight: +e.target.value })} />
       <input type="number" inputMode="numeric" value={st.reps || ''} placeholder={`${b.repMin}-${b.repMax}`} onChange={(e) => upd(k, { reps: +e.target.value })} />
-      <select value={st.rpe ?? ''} onChange={(e) => upd(k, { rpe: e.target.value ? +e.target.value : undefined })}>
+      <select value={st.rpe ?? ''} onChange={(e) => upd(k, { rpe: e.target.value ? +e.target.value : undefined })} title="Repeticiones que te quedaban en recámara">
         <option value="">–</option>
-        {[5, 6, 7, 8, 9, 10].map((r) => <option key={r} value={r}>{r}</option>)}
+        {[5, 4, 3, 2, 1, 0].map((r) => <option key={r} value={10 - r}>{r === 5 ? '5+' : r}</option>)}
       </select>
       <button className={`check ${st.done ? 'on' : ''}`} onClick={() => {
         const reps = st.reps || b.repMin
@@ -163,5 +200,44 @@ function SetRow({ k, st, b, upd, onSet }: { k: number; st: StrengthBlock['sets']
         if (!st.done) onSet()
       }}>✔</button>
     </>
+  )
+}
+
+function MobInfo({ id, sets, reps }: { id: string; sets: number; reps: string }) {
+  const [open, setOpen] = useState(false)
+  const ex = EX[id]
+  return (
+    <div className="grow" onClick={() => setOpen(true)} style={{ cursor: 'pointer' }}>
+      {open && <ExerciseSheet id={id} onClose={() => setOpen(false)} />}
+      <b className="small">{ex.name} <span className="sub">ⓘ</span></b>
+      <div className="sub small">{sets > 1 ? `${sets} × ` : ''}{reps} · {ex.cue}</div>
+    </div>
+  )
+}
+
+export function ExerciseSheet({ id, onClose }: { id: string; onClose: () => void }) {
+  const ex = EX[id]
+  const Sec = ({ t, items }: { t: string; items?: string[] }) =>
+    items?.length ? (<><h3 style={{ marginTop: 12 }}>{t}</h3><ol className="small" style={{ paddingLeft: 20, margin: 0 }}>{items.map((x, i) => <li key={i} style={{ marginBottom: 5, lineHeight: 1.45 }}>{x}</li>)}</ol></>) : null
+  return (
+    <div className="overlay" onClick={(e) => { e.stopPropagation(); onClose() }} style={{ alignItems: 'flex-start', overflowY: 'auto' }}>
+      <div className="win" onClick={(e) => e.stopPropagation()} style={{ marginTop: 20 }}>
+        <div className="row between"><h2>{ex.name}</h2><button className="btn sm ghost" onClick={onClose}>✕</button></div>
+        <div className="sub small">{ex.muscles}</div>
+        <div className="pill gold mt">{ex.cue}</div>
+        {ex.tempo && ex.tempo !== '—' && <div className="small mt"><b>Tempo:</b> <span className="mono gold">{ex.tempo}</span> <span className="sub">(bajada · pausa abajo · subida · pausa arriba, en segundos)</span></div>}
+        <Sec t="Colocación" items={ex.setup} />
+        <Sec t="Ejecución" items={ex.steps} />
+        {ex.breath && <><h3 style={{ marginTop: 12 }}>Respiración</h3><div className="small">{ex.breath}</div></>}
+        {ex.errors?.length ? <><h3 style={{ marginTop: 12 }}>Errores típicos</h3>{ex.errors.map((x, i) => <div key={i} className="small danger">✖ {x}</div>)}</> : null}
+        {ex.joints && <><h3 style={{ marginTop: 12 }}>🛡️ Articulaciones</h3><div className="small">{ex.joints}</div></>}
+        {(ex.regress || ex.progress) && (
+          <div className="grid2 mt small">
+            {ex.regress && <div><b className="sub">⬇ Más fácil</b><div>{ex.regress}</div></div>}
+            {ex.progress && <div><b className="sub">⬆ Más difícil</b><div>{ex.progress}</div></div>}
+          </div>
+        )}
+      </div>
+    </div>
   )
 }
