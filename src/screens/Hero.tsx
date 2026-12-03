@@ -1,0 +1,159 @@
+import { useRef, useState } from 'react'
+import { useApp } from '../store'
+import { Bar, Win } from '../ui'
+import { RARITY_ICON } from '../engine/encounters'
+import { fmt } from '../engine/dates'
+import { EXERCISES } from '../engine/exercises'
+import { db, exportAll, importAll } from '../db'
+import type { Joint, Profile } from '../types'
+
+const STAT_INFO: Record<string, string> = {
+  FUE: 'Sube con tus 1RM estimados y sesiones de fuerza',
+  VIT: 'Minutos de cardio y constancia',
+  DEF: 'Sesiones sin molestias y movilidad: tu armadura articular',
+  ESP: 'Días de dieta cumplida y comidas registradas',
+}
+
+export function Hero() {
+  const { profile: p, game } = useApp()
+  const [tab, setTab] = useState<'hoja' | 'trofeos' | 'ajustes'>('hoja')
+  return (
+    <>
+      <div className="row" style={{ marginBottom: 12 }}>
+        {(['hoja', 'trofeos', 'ajustes'] as const).map((t) => (
+          <button key={t} className={`btn grow sm ${tab === t ? 'gold' : 'ghost'}`} onClick={() => setTab(t)}>{t === 'hoja' ? 'Ficha' : t === 'trofeos' ? 'Trofeos' : 'Ajustes'}</button>
+        ))}
+      </div>
+      {tab === 'hoja' && (
+        <>
+          <Win title="Ficha de personaje">
+            <div className="row between">
+              <div><div style={{ fontSize: 18, fontWeight: 800 }}>{p.name}</div><div className="sub">{game.title}</div></div>
+              <div className="mono gold" style={{ fontSize: 24, fontWeight: 800 }}>Nv {game.level}</div>
+            </div>
+            <Bar kind="xp" value={game.xp - game.prevXp} max={game.nextXp - game.prevXp} label={`EXP total ${game.xp}`} right={`faltan ${game.nextXp - game.xp}`} />
+            <hr />
+            {Object.entries(game.stats).map(([k, v]) => (
+              <div key={k} style={{ marginBottom: 8 }}>
+                <div className="stat"><b className="gold">{k}</b><div className="bar mp"><i style={{ width: `${v}%` }} /></div><span>{v}</span></div>
+                <div className="sub small" style={{ marginLeft: 50 }}>{STAT_INFO[k]}</div>
+              </div>
+            ))}
+            <hr />
+            <div className="grid3 mono center small">
+              <div><b className="gold">{game.streak}</b><div className="sub">racha</div></div>
+              <div><b className="gold">{game.clearedDays}</b><div className="sub">días limpios</div></div>
+              <div><b className="gold">{game.trophies.length}</b><div className="sub">jefes</div></div>
+            </div>
+          </Win>
+          <Win title="Clases">
+            {game.jobs.map((j) => (
+              <div key={j.id} className="item row" style={{ opacity: j.unlocked ? 1 : 0.4 }}>
+                <span style={{ fontSize: 24 }}>{j.unlocked ? j.icon : '🔒'}</span>
+                <div className="grow"><b>{j.name}</b> {j.unlocked && <span className="mono gold small">Nv {j.level}</span>}<div className="sub small">{j.desc}</div></div>
+              </div>
+            ))}
+          </Win>
+        </>
+      )}
+      {tab === 'trofeos' && (
+        <>
+          <Win title="🏆 Vitrina de trofeos">
+            {game.trophies.length === 0 ? <div className="sub">Derrota a tu primer jefe del viernes para estrenar la vitrina.</div> : (
+              <div className="ach">
+                {game.trophies.map((t) => (
+                  <div key={t.weekStart} className="center">
+                    <div style={{ fontSize: 30 }}>{t.icon}{RARITY_ICON[t.rarity]}</div>
+                    <b className="small">{t.name.replace('Trofeo: ', '')}</b>
+                    <div className="sub small">Semana {fmt(t.weekStart)} · {t.pct}%</div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </Win>
+          <Win title="Logros">
+            <div className="ach">
+              {game.achievements.map((a) => (
+                <div key={a.id} className={a.got ? '' : 'off'}>
+                  <div style={{ fontSize: 22 }}>{a.icon}</div>
+                  <b>{a.name}</b>
+                  <div className="sub">{a.desc}</div>
+                </div>
+              ))}
+            </div>
+          </Win>
+        </>
+      )}
+      {tab === 'ajustes' && <Settings />}
+    </>
+  )
+}
+
+const JOINTS: Joint[] = ['hombro', 'rodilla', 'espalda']
+const DOW = [[1, 'L'], [2, 'M'], [3, 'X'], [4, 'J'], [5, 'V'], [6, 'S'], [0, 'D']] as const
+
+function Settings() {
+  const { profile: p, toast } = useApp()
+  const fileRef = useRef<HTMLInputElement>(null)
+  const save = (patch: Partial<Profile>) => db.profile.update('me', patch)
+  const toggle = <T,>(arr: T[], v: T) => (arr.includes(v) ? arr.filter((x) => x !== v) : [...arr, v])
+
+  return (
+    <>
+      <Win title="Datos">
+        <div className="grid2">
+          <label className="f">Nombre<input value={p.name} onChange={(e) => save({ name: e.target.value })} /></label>
+          <label className="f">Nacimiento<input type="date" value={p.birthDate} onChange={(e) => save({ birthDate: e.target.value })} /></label>
+          <label className="f">Altura cm<input type="number" value={p.heightCm} onChange={(e) => save({ heightCm: +e.target.value })} /></label>
+          <label className="f">Peso inicial kg<input type="number" value={p.startWeightKg} onChange={(e) => save({ startWeightKg: +e.target.value })} /></label>
+          <label className="f">Objetivo<select value={p.goal} onChange={(e) => save({ goal: e.target.value as Profile['goal'] })}><option value="perder">Perder grasa</option><option value="mantener">Mantener</option><option value="ganar">Ganar músculo</option></select></label>
+          <label className="f">Dieta<select value={p.dietMode} onChange={(e) => save({ dietMode: e.target.value as Profile['dietMode'] })}><option value="keto">Keto (≤30 g HC)</option><option value="lowcarb">Low-carb (≤90 g)</option><option value="normal">Normal</option></select></label>
+          <label className="f">Actividad diaria<select value={p.activity} onChange={(e) => save({ activity: +e.target.value })}>
+            <option value={1.2}>Sedentaria</option><option value={1.375}>Ligera (entreno 3-5 días)</option><option value={1.55}>Moderada / trabajo de pie</option><option value={1.725}>Alta</option>
+          </select></label>
+          <label className="f">Comensales (compra)<input type="number" min={1} value={p.diners} onChange={(e) => save({ diners: Math.max(1, +e.target.value) })} /></label>
+        </div>
+        <label className="row small mt"><input type="checkbox" style={{ width: 'auto' }} checked={p.batchCooking} onChange={(e) => save({ batchCooking: e.target.checked })} /> Cocinar por lotes (2-3 días)</label>
+        <label className="f mt">🎁 Premio real al derrotar al jefe del viernes<input placeholder="Ej.: cena fuera, un comandante nuevo…" value={p.rewardText ?? ''} onChange={(e) => save({ rewardText: e.target.value })} /></label>
+        <label className="f mt">Alimentos que no quieres (separados por coma)<input value={p.dislikedFoods.join(', ')} onChange={(e) => save({ dislikedFoods: e.target.value.split(',').map((x) => x.trim()).filter(Boolean) })} /></label>
+      </Win>
+      <Win title="Entreno">
+        <div className="sub small">Días de entreno</div>
+        <div className="row mt">
+          {DOW.map(([d, l]) => <button key={d} className={`btn sm grow ${p.trainingDays.includes(d) ? 'on' : 'ghost'}`} onClick={() => save({ trainingDays: toggle(p.trainingDays, d) })}>{l}</button>)}
+        </div>
+        <div className="sub small mt">Articulaciones sensibles (RPE -1 y variantes amables al principio)</div>
+        <div className="row mt">
+          {JOINTS.map((j) => <button key={j} className={`btn sm grow ${p.sensitiveJoints.includes(j) ? 'warn' : 'ghost'}`} onClick={() => save({ sensitiveJoints: toggle(p.sensitiveJoints, j) })}>{j}</button>)}
+        </div>
+        <label className="f mt">Inicio del programa (lunes de la semana 1)<input type="date" value={p.programStart} onChange={(e) => save({ programStart: e.target.value })} /></label>
+        <details className="mt">
+          <summary className="sub small">🚫 Ejercicios vetados ({p.bannedExercises.length}) — toca para editar</summary>
+          <div className="col mt">
+            {EXERCISES.filter((e) => e.kind === 'fuerza').map((e) => (
+              <label key={e.id} className="row small"><input type="checkbox" style={{ width: 'auto' }} checked={p.bannedExercises.includes(e.id)} onChange={() => save({ bannedExercises: toggle(p.bannedExercises, e.id) })} /> {e.name}</label>
+            ))}
+          </div>
+        </details>
+      </Win>
+      <Win title="Copia de seguridad">
+        <div className="sub small">Los datos viven en tu móvil. Exporta de vez en cuando.</div>
+        <div className="row mt">
+          <button className="btn grow" onClick={async () => {
+            const blob = new Blob([JSON.stringify(await exportAll(), null, 1)], { type: 'application/json' })
+            const a = document.createElement('a')
+            a.href = URL.createObjectURL(blob)
+            a.download = `forja-${new Date().toISOString().slice(0, 10)}.json`
+            a.click()
+          }}>Exportar</button>
+          <button className="btn ghost grow" onClick={() => fileRef.current?.click()}>Importar</button>
+          <input ref={fileRef} type="file" accept="application/json" hidden onChange={async (e) => {
+            const f = e.target.files?.[0]
+            if (!f) return
+            try { await importAll(JSON.parse(await f.text())); toast('Datos importados') } catch (err) { toast('Archivo no válido') }
+          }} />
+        </div>
+      </Win>
+    </>
+  )
+}

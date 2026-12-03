@@ -1,0 +1,171 @@
+import { useEffect, useState } from 'react'
+import { useApp } from '../store'
+import { Bar, Win, ensurePlan, logMeal, SLOT_ICON, KIND_ICON } from '../ui'
+import { dayLong, today, fmt, parse } from '../engine/dates'
+import { dayType, planSession, phaseFor, weekNumber } from '../engine/program'
+import { REC, recipeMacros } from '../engine/recipes'
+import { db } from '../db'
+import type { PlannedMeal } from '../types'
+import { RARITY_ICON } from '../engine/encounters'
+
+export function Today({ go }: { go: (tab: string, date?: string) => void }) {
+  const { profile: p, game, sessions, plans, meals, t, body, toast } = useApp()
+  const d = today()
+  const dt = dayType(p, d)
+  const saved = sessions.find((s) => s.date === d)
+  const planned = saved ?? planSession(p, d, sessions)
+  const week = weekNumber(p, d)
+  const ph = phaseFor(week)
+  const plan = plans.find((x) => x.days.some((y) => y.date === d))
+  const menu = plan?.days.find((y) => y.date === d)
+  const diet = game.dietDays[d]
+  const weighed = body.find((b) => b.date === d)?.weightKg
+  const [w, setW] = useState('')
+  const [edit, setEdit] = useState<PlannedMeal | null>(null)
+
+  useEffect(() => { if (!plan) ensurePlan(p, t, plans, d) }, [plan])
+
+  const trainHp = dt.type === 'descanso' ? 1 : saved?.status === 'hecha' ? 1 : 0
+  const lvlPct = game.xp - game.prevXp
+  const lvlMax = game.nextXp - game.prevXp
+
+  return (
+    <>
+      <Win>
+        <div className="row between">
+          <div>
+            <div style={{ fontSize: 18, fontWeight: 800 }}>{p.name}</div>
+            <div className="sub">{game.title} · {game.jobs[0].name} Nv {game.jobs[0].level}</div>
+          </div>
+          <div className="center">
+            <div className="mono gold" style={{ fontSize: 26, fontWeight: 800, lineHeight: 1 }}>Nv {game.level}</div>
+            <div className="sub small">🔥 racha {game.streak}</div>
+          </div>
+        </div>
+        <Bar kind="hp" value={trainHp} max={1} label="HP · Entreno de hoy" right={dt.type === 'descanso' ? 'descanso' : saved?.status === 'hecha' ? 'hecho' : 'pendiente'} />
+        <Bar kind="mp" value={diet?.protein ?? 0} max={t.protein} label="MP · Proteína" right={`${Math.round(diet?.protein ?? 0)}/${t.protein} g`} />
+        <Bar kind="xp" value={lvlPct} max={lvlMax} label="EXP" right={`${lvlPct}/${lvlMax}`} />
+      </Win>
+
+      <Win title="⚔️ Encuentro de hoy" right={<span className="mono small">{game.encounter.defeated}/{game.encounter.enemies.length}</span>}>
+        {game.encounter.cleared && <div className="pill gold" style={{ marginBottom: 8 }}>✨ ¡Campo limpio! +50 XP</div>}
+        <div className="col">
+          {game.encounter.enemies.map((e) => (
+            <div key={e.id} className="row" style={{ opacity: e.defeated ? 0.45 : 1 }}>
+              <span style={{ fontSize: 22, width: 30, textAlign: 'center', filter: e.defeated ? 'grayscale(1)' : 'none' }}>{e.icon}</span>
+              <div className="grow">
+                <div className="small" style={{ fontWeight: 700, textDecoration: e.defeated ? 'line-through' : 'none' }}>{e.name}</div>
+                <div className="sub small">{e.task}</div>
+              </div>
+              <span className={e.defeated ? 'ok mono small' : 'sub mono small'}>{e.defeated ? 'DERROTADO' : '—'}</span>
+            </div>
+          ))}
+        </div>
+      </Win>
+
+      <Win title={`${game.boss.icon} ${game.boss.isFriday ? '¡JEFE FINAL!' : 'Jefe del viernes'}`} right={game.boss.defeated ? <span className="pill ok">DERROTADO {game.boss.rarity && RARITY_ICON[game.boss.rarity]}</span> : null}>
+        <div style={{ fontWeight: 700 }}>{game.boss.name}</div>
+        <Bar kind="boss" value={game.boss.maxHp - game.boss.dmg} max={game.boss.maxHp} label="HP del jefe" right={`${game.boss.maxHp - game.boss.dmg}/${game.boss.maxHp}`} />
+        <div className="row mt small mono">
+          {game.boss.days.map((d) => (
+            <div key={d.date} className="grow center" style={{ border: '1px solid #5d66a8', borderRadius: 5, padding: '3px 0', background: d.cleared ? '#0f3b2a' : 'transparent' }}>
+              {['D', 'L', 'M', 'X', 'J', 'V', 'S'][parse(d.date).getDay()]}<br />{d.defeated}/{d.enemies.length}
+            </div>
+          ))}
+        </div>
+        <div className="sub small mt">
+          Cada enemigo derrotado de lunes a viernes le quita 10 HP. Si el viernes llevas un 80 % o más, cae.
+          Botín: 🥉 80 % · 🥈 90 % · 🥇 100 % + trofeo{p.rewardText ? <> + <span className="gold">{p.rewardText}</span></> : ''}.
+        </div>
+        {game.boss.defeated && p.rewardText && <div className="pill gold mt">🎁 Has ganado tu premio: {p.rewardText}</div>}
+      </Win>
+
+      <Win title={`${KIND_ICON[dt.type]} Misión de hoy`} right={<span className="sub small">{dayLong(d)} {fmt(d)}</span>}>
+        {!planned ? (
+          <div className="sub">Día de descanso. Recuperar también es entrenar. Un paseo suave suma.</div>
+        ) : (
+          <>
+            <div style={{ fontWeight: 700 }}>{planned.title}</div>
+            <div className="sub small">Semana {week} · Fase <span className="gold">{ph.name}</span> — {ph.desc}</div>
+            <div className="mt small">
+              {planned.blocks.filter((b) => b.kind !== 'movilidad').map((b, i) => (
+                <div key={i} className="cursor">{b.kind === 'fuerza' ? `${b.targetSets}×${b.repMin}-${b.repMax}` : `${b.targetMin} min`} · {b.exerciseId.replace(/-/g, ' ')}</div>
+              ))}
+            </div>
+            <button className={`btn block mt ${saved?.status === 'hecha' ? 'on' : 'gold'}`} onClick={() => go('entreno', d)}>
+              {saved?.status === 'hecha' ? '✔ Completada — ver' : saved ? 'Continuar sesión' : '⚔️ Empezar misión'}
+            </button>
+          </>
+        )}
+      </Win>
+
+      <Win title="🍖 Raciones de hoy" right={<span className="sub small mono">{Math.round(diet?.kcal ?? 0)}/{t.kcal} kcal · {Math.round(diet?.carbs ?? 0)}/{t.carbLimit} g HC</span>}>
+        {!menu && <div className="sub">Preparando el menú…</div>}
+        {menu?.meals.map((m) => {
+          const r = REC[m.recipeId]
+          const mac = recipeMacros(r, m.factor)
+          const log = meals.find((x) => x.id === `${d}|${m.slot}`)
+          return (
+            <div className="item" key={m.slot}>
+              <div className="row between">
+                <div className="grow">
+                  <div className="small sub">{SLOT_ICON[m.slot]} {m.slot}{m.batchLabel ? ` · ${m.batchLabel}` : ''}{m.cookToday && m.batchLabel ? ' · 🔪 cocinar hoy' : ''}</div>
+                  <div style={{ fontWeight: 600 }}>{r.name}</div>
+                  <div className="sub small mono">{mac.kcal} kcal · P{mac.protein} · G{mac.fat} · HC{mac.netCarbs}</div>
+                </div>
+                {log ? (
+                  <button className="btn sm ghost" onClick={() => db.meals.delete(log.id!)}>{log.status === 'comido' ? '✔' : log.status === 'cambiado' ? '↺' : '✖'}</button>
+                ) : (
+                  <div className="row">
+                    <button className="btn sm on" onClick={() => { logMeal(d, m, 'comido'); toast('¡Ración consumida!') }}>✔</button>
+                    <button className="btn sm ghost" onClick={() => setEdit(m)}>↺</button>
+                  </div>
+                )}
+              </div>
+            </div>
+          )
+        })}
+        <button className="btn ghost block sm mt" onClick={() => go('comida')}>Ver recetas y lista de la compra</button>
+      </Win>
+
+      <Win title="⚖️ Pesaje">
+        {weighed ? (
+          <div className="row between"><span className="mono">Hoy: <b className="gold">{weighed} kg</b></span><span className="sub small">Tendencia en Progreso</span></div>
+        ) : (
+          <div className="row">
+            <input type="number" inputMode="decimal" step="0.1" placeholder="kg en ayunas" value={w} onChange={(e) => setW(e.target.value)} />
+            <button className="btn gold" disabled={!w} onClick={async () => {
+              const prev = await db.body.get(d)
+              await db.body.put({ ...prev, date: d, weightKg: Number(w.replace(',', '.')) })
+              setW('')
+            }}>Guardar</button>
+          </div>
+        )}
+      </Win>
+
+      {edit && <SwapMeal meal={edit} date={d} onClose={() => setEdit(null)} />}
+    </>
+  )
+}
+
+function SwapMeal({ meal, date, onClose }: { meal: PlannedMeal; date: string; onClose: () => void }) {
+  const mac = recipeMacros(REC[meal.recipeId], meal.factor)
+  const [v, setV] = useState({ kcal: String(mac.kcal), protein: String(mac.protein), netCarbs: String(mac.netCarbs) })
+  return (
+    <div className="overlay" onClick={onClose}>
+      <div className="win" onClick={(e) => e.stopPropagation()}>
+        <h2>↺ Comí otra cosa</h2>
+        <div className="sub small">Pon una estimación. Cuenta para la racha igualmente.</div>
+        <div className="grid3 mt">
+          <label className="f">kcal<input type="number" inputMode="numeric" value={v.kcal} onChange={(e) => setV({ ...v, kcal: e.target.value })} /></label>
+          <label className="f">Proteína g<input type="number" inputMode="numeric" value={v.protein} onChange={(e) => setV({ ...v, protein: e.target.value })} /></label>
+          <label className="f">HC netos g<input type="number" inputMode="numeric" value={v.netCarbs} onChange={(e) => setV({ ...v, netCarbs: e.target.value })} /></label>
+        </div>
+        <div className="row mt">
+          <button className="btn ghost grow" onClick={() => { logMeal(date, meal, 'saltado'); onClose() }}>No comí</button>
+          <button className="btn gold grow" onClick={() => { logMeal(date, meal, 'cambiado', { kcal: +v.kcal, protein: +v.protein, netCarbs: +v.netCarbs }); onClose() }}>Guardar</button>
+        </div>
+      </div>
+    </div>
+  )
+}

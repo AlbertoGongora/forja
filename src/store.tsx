@@ -1,0 +1,72 @@
+import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useLiveQuery } from 'dexie-react-hooks'
+import { db } from './db'
+import type { BodyLog, MealLog, MealPlan, Profile, Session } from './types'
+import { targets, type Targets } from './engine/nutrition'
+import { computeGame, type GameState } from './engine/game'
+
+interface Ctx {
+  profile: Profile
+  sessions: Session[]
+  body: BodyLog[]
+  meals: MealLog[]
+  plans: MealPlan[]
+  t: Targets
+  game: GameState
+  toast: (msg: string) => void
+}
+const C = createContext<Ctx | null>(null)
+export const useApp = () => useContext(C)!
+
+export function useProfile() {
+  return useLiveQuery(() => db.profile.get('me'), [], 'loading' as const)
+}
+
+export function Provider({ profile, children }: { profile: Profile; children: ReactNode }) {
+  const sessions = useLiveQuery(() => db.sessions.toArray(), [], [])
+  const body = useLiveQuery(() => db.body.toArray(), [], [])
+  const meals = useLiveQuery(() => db.meals.toArray(), [], [])
+  const plans = useLiveQuery(() => db.plans.toArray(), [], [])
+  const t = useMemo(() => targets(profile, body), [profile, body])
+  const game = useMemo(() => computeGame(profile, sessions, body, meals, plans, t), [profile, sessions, body, meals, plans, t])
+
+  const [msg, setMsg] = useState<string | null>(null)
+  const timer = useRef<number>(0)
+  const toast = (m: string) => {
+    setMsg(m)
+    clearTimeout(timer.current)
+    timer.current = window.setTimeout(() => setMsg(null), 2400)
+  }
+
+  // Subida de nivel
+  const [lvlUp, setLvlUp] = useState<number | null>(null)
+  const prevXp = useRef<number | null>(null)
+  useEffect(() => {
+    let seen = 0
+    try { seen = Number(localStorage.getItem('forja:lvl') || 0) } catch {}
+    if (seen && game.level > seen) setLvlUp(game.level)
+    try { localStorage.setItem('forja:lvl', String(game.level)) } catch {}
+    if (prevXp.current !== null && game.xp > prevXp.current) toast(`+${game.xp - prevXp.current} XP`)
+    prevXp.current = game.xp
+  }, [game.xp, game.level])
+
+  return (
+    <C.Provider value={{ profile, sessions, body, meals, plans, t, game, toast }}>
+      {children}
+      {msg && <div className="toast"><div className="win">{msg}</div></div>}
+      {lvlUp && (
+        <div className="overlay" onClick={() => setLvlUp(null)}>
+          <div className="win center">
+            <div className="lvlup">¡NIVEL {lvlUp}!</div>
+            <p className="mono">{profile.name} se vuelve más fuerte.</p>
+            <p className="sub">Título: <span className="gold">{game.title}</span></p>
+            <div className="grid4 mono small mt">
+              {Object.entries(game.stats).map(([k, v]) => <div key={k}>{k}<br /><b className="gold">{v}</b></div>)}
+            </div>
+            <button className="btn gold block mt">Continuar</button>
+          </div>
+        </div>
+      )}
+    </C.Provider>
+  )
+}

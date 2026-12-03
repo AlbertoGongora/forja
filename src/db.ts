@@ -1,0 +1,44 @@
+import Dexie, { type EntityTable } from 'dexie'
+import type { BodyLog, MealLog, MealPlan, Profile, Session } from './types'
+
+// Todo se guarda en el móvil (IndexedDB). Sin servidor, funciona offline.
+export const db = new Dexie('forja') as Dexie & {
+  profile: EntityTable<Profile, 'id'>
+  sessions: EntityTable<Session, 'id'>
+  body: EntityTable<BodyLog, 'date'>
+  plans: EntityTable<MealPlan, 'id'>
+  meals: EntityTable<MealLog, 'id'>
+}
+
+db.version(1).stores({
+  profile: 'id',
+  sessions: '++id, date, status',
+  body: 'date',
+  plans: '++id, weekStart',
+  meals: 'id, date',
+})
+
+export async function exportAll() {
+  return {
+    app: 'forja',
+    version: 1,
+    exportedAt: new Date().toISOString(),
+    profile: await db.profile.toArray(),
+    sessions: await db.sessions.toArray(),
+    body: await db.body.toArray(),
+    plans: await db.plans.toArray(),
+    meals: await db.meals.toArray(),
+  }
+}
+
+export async function importAll(data: any) {
+  if (data?.app !== 'forja') throw new Error('Archivo no válido')
+  await db.transaction('rw', [db.profile, db.sessions, db.body, db.plans, db.meals], async () => {
+    await Promise.all([db.profile.clear(), db.sessions.clear(), db.body.clear(), db.plans.clear(), db.meals.clear()])
+    await db.profile.bulkPut(data.profile ?? [])
+    await db.sessions.bulkPut(data.sessions ?? [])
+    await db.body.bulkPut(data.body ?? [])
+    await db.plans.bulkPut(data.plans ?? [])
+    await db.meals.bulkPut(data.meals ?? [])
+  })
+}

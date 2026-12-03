@@ -1,0 +1,69 @@
+# ⚔️ Forja — Entreno, keto y progreso como un JRPG
+
+PWA para el móvil que programa el entrenamiento de gimnasio, genera menús keto con lista de la compra y convierte cada día en un combate: cada tarea es un enemigo y el viernes llega el jefe final.
+
+## Funciones
+
+- **Programación inteligente:** fases progresivas (Despertar → Cimientos → Forja con descargas), doble progresión, RPE y 1RM estimado.
+- **Cuidado articular:** articulaciones sensibles, botón de molestia (baja la carga un 20 %; si se repite, cambia a una variante más amable) y ejercicios vetados.
+- **Nutrición:** cálculo Mifflin-St Jeor, objetivo con ajuste automático según la tendencia de peso de 14 días, modos keto / low-carb / normal.
+- **Menús automáticos:** optimizador por día (kcal, proteína, carbos), cocina por lotes, raciones escaladas y lista de la compra por pasillos.
+- **Progreso:** peso con media móvil de 7 días, cintura y % de grasa, 1RM por ejercicio, volumen semanal y récords.
+- **Capa RPG:** XP, niveles, estadísticas (FUE, VIT, DEF, ESP) calculadas con datos reales, encuentros diarios, jefe del viernes con trofeos 🥉🥈🥇, logros, clases y racha con comodín.
+- **Offline y privado:** los datos viven en el móvil (IndexedDB). Se pueden exportar e importar en JSON.
+
+## Stack
+
+React 19 + TypeScript + Vite · Dexie (IndexedDB) · Recharts · vite-plugin-pwa
+
+## Desarrollo
+
+```bash
+npm install
+npm run dev        # http://localhost:5173
+npm run build      # genera dist/
+```
+
+## Publicar en GitHub Pages
+
+1. Crea un repo en GitHub (por ejemplo `forja`) y sube el código:
+   ```bash
+   git remote add origin https://github.com/TU_USUARIO/forja.git
+   git push -u origin main
+   ```
+2. En el repo: **Settings → Pages → Source: GitHub Actions**.
+3. Cada `push` a `main` despliega solo. La URL será `https://TU_USUARIO.github.io/forja/`.
+4. En el móvil, abre la URL y elige **Añadir a pantalla de inicio**.
+
+## Arquitectura (escalable)
+
+```
+src/
+  types.ts              Modelo: Session → Block (fuerza | cardio | movilidad | …)
+  db.ts                 IndexedDB + exportar/importar
+  engine/
+    exercises.ts        Catálogo con articulaciones, variantes e incrementos
+    program.ts          Fases, plantillas, reparto semanal y progresión
+    nutrition.ts        Gasto energético, macros y ajuste automático
+    foods.ts            Tabla de alimentos (por 100 g)
+    recipes.ts          Recetas keto internacionales
+    mealplan.ts         Generador y optimizador de menús + lista de la compra
+    encounters.ts       Enemigos diarios y jefe del viernes
+    game.ts             XP, niveles, estadísticas, clases, logros y racha
+  screens/              Hoy · Entreno · Comida · Progreso · Héroe
+```
+
+**Para añadir una actividad nueva** (natación, capoeira, WOD…):
+
+1. Añade su `kind` en `types.ts` y, si tiene métricas propias, su tipo de bloque.
+2. Añade los ejercicios a `exercises.ts`.
+3. Añade su lógica en `program.ts` (`dayType` / `planSession`).
+4. Desbloquea su clase en `game.ts`.
+
+## Roadmap
+
+- [ ] Temporizador de descanso entre series
+- [ ] Fotos de progreso
+- [ ] Recetas propias y alimentos personalizados
+- [ ] Nuevas actividades y clases: capoeira, natación, WOD
+- [ ] Sincronización opcional en la nube

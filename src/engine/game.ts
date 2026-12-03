@@ -1,0 +1,196 @@
+import type { BodyLog, MealLog, MealPlan, Profile, Session, StrengthBlock } from '../types'
+import { addDays, mondayOf, today } from './dates'
+import { bestE1rm, dayType } from './program'
+import type { Targets } from './nutrition'
+import { bossFor, encounterFor, CLEAR_DAY_XP, RARITY_XP, type BossFight, type Encounter, type Trophy } from './encounters'
+
+// ===== Sistema RPG: todo sale de datos reales =====
+
+export const XP = {
+  fuerza: 100, cardio: 70, pr: 50, comida: 10, dietaDia: 40, pesaje: 15, medidas: 25, jefe: 300,
+}
+
+export function xpToReach(level: number) {
+  // XP acumulada necesaria para llegar a "level"
+  return Math.round(120 * Math.pow(level - 1, 1.6))
+}
+export function levelFrom(xp: number) {
+  let l = 1
+  while (xpToReach(l + 1) <= xp) l++
+  return l
+}
+
+export interface Job { id: string; name: string; desc: string; level: number; xp: number; unlocked: boolean; icon: string }
+export interface Achievement { id: string; name: string; desc: string; got: boolean; icon: string }
+export interface DayDiet { date: string; protein: number; carbs: number; kcal: number; logged: number; ok: boolean }
+
+export interface GameState {
+  xp: number
+  level: number
+  title: string
+  nextXp: number
+  prevXp: number
+  stats: { FUE: number; VIT: number; DEF: number; ESP: number }
+  jobs: Job[]
+  achievements: Achievement[]
+  boss: BossFight
+  encounter: Encounter
+  trophies: Trophy[]
+  clearedDays: number
+  streak: number
+  wildcardsUsed: number
+  prs: { date: string; exerciseId: string; value: number }[]
+  dietDays: Record<string, DayDiet>
+}
+
+const TITLES = ['Aprendiz', 'Escudero', 'Aventurero', 'Veterano', 'Caballero', 'Campeón', 'Héroe', 'Leyenda', 'Mítico']
+
+export function dietDays(meals: MealLog[], t: Targets): Record<string, DayDiet> {
+  const out: Record<string, DayDiet> = {}
+  for (const m of meals) {
+    const d = (out[m.date] ??= { date: m.date, protein: 0, carbs: 0, kcal: 0, logged: 0, ok: false })
+    if (m.status === 'saltado') continue
+    d.logged++
+    d.protein += m.protein
+    d.carbs += m.netCarbs
+    d.kcal += m.kcal
+  }
+  for (const d of Object.values(out)) d.ok = d.logged >= 2 && d.protein >= t.protein * 0.85 && d.carbs <= t.carbLimit + 5 && d.kcal <= t.kcal * 1.1
+  return out
+}
+
+export function computeGame(p: Profile, sessions: Session[], body: BodyLog[], meals: MealLog[], plans: MealPlan[], t: Targets): GameState {
+  const done = sessions.filter((s) => s.status === 'hecha').sort((a, b) => a.date.localeCompare(b.date))
+  const strength = done.filter((s) => s.blocks.some((b) => b.kind === 'fuerza'))
+  const cardio = done.filter((s) => s.blocks.some((b) => b.kind === 'cardio'))
+  const dd = dietDays(meals, t)
+
+  // Récords personales (1RM estimado)
+  const best: Record<string, number> = {}
+  const first: Record<string, number> = {}
+  const prs: GameState['prs'] = []
+  for (const s of strength)
+    for (const b of s.blocks.filter((x): x is StrengthBlock => x.kind === 'fuerza')) {
+      const v = bestE1rm(b)
+      if (!v) continue
+      if (first[b.exerciseId] === undefined) first[b.exerciseId] = v
+      else if (v > best[b.exerciseId] + 0.5) prs.push({ date: s.date, exerciseId: b.exerciseId, value: Math.round(v) })
+      best[b.exerciseId] = Math.max(best[b.exerciseId] ?? 0, v)
+    }
+
+  const weighins = body.filter((b) => b.weightKg).length
+  const measures = body.filter((b) => b.waistCm || b.bodyFatPct).length
+  const mealsLogged = meals.filter((m) => m.status !== 'saltado').length
+  const dietOk = Object.values(dd).filter((d) => d.ok).length
+
+  let xp =
+    strength.length * XP.fuerza + cardio.length * XP.cardio + prs.length * XP.pr + mealsLogged * XP.comida +
+    dietOk * XP.dietaDia + weighins * XP.pesaje + measures * XP.medidas + (p.xpBonus ?? 0)
+
+  // Nivel provisional para escalar el bestiario (evita dependencia circular)
+  const lvl0 = levelFrom(xp)
+  const now = today()
+
+  // Días limpios (todos los enemigos derrotados)
+  let clearedDays = 0
+  for (let d = p.programStart; d < now; d = addDays(d, 1))
+    if (encounterFor(p, d, sessions, meals, body, plans, lvl0).cleared) clearedDays++
+  const encounter = encounterFor(p, now, sessions, meals, body, plans, lvl0)
+  if (encounter.cleared) clearedDays++
+  xp += clearedDays * CLEAR_DAY_XP
+
+  // Jefes del viernes y trofeos
+  const trophies: Trophy[] = []
+  for (let w = mondayOf(p.programStart); w <= mondayOf(now); w = addDays(w, 7)) {
+    const bf = bossFor(p, w, now, sessions, meals, body, plans, lvl0)
+    if (bf.defeated && bf.rarity) {
+      trophies.push({ weekStart: w, name: `Trofeo: ${bf.name}`, icon: bf.icon, rarity: bf.rarity, pct: Math.round(bf.pct * 100) })
+      xp += RARITY_XP[bf.rarity]
+    }
+  }
+  const boss = bossFor(p, mondayOf(now), now, sessions, meals, body, plans, lvl0)
+  const bossesDefeated = trophies.length
+
+  const level = levelFrom(xp)
+  const gain = Object.keys(best).reduce((a, k) => a + Math.max(0, best[k] - first[k]), 0)
+  const cardioMin = cardio.reduce((a, s) => a + s.blocks.reduce((m, b) => (b.kind === 'cardio' ? m + (b.minutes || 0) : m), 0), 0)
+  const painFree = strength.filter((s) => !s.blocks.some((b) => b.kind === 'fuerza' && b.pain)).length
+  const mobility = done.reduce((a, s) => a + s.blocks.filter((b) => b.kind === 'movilidad' && b.done).length, 0)
+  const cap = (x: number) => Math.min(99, Math.round(x))
+  const stats = {
+    FUE: cap(10 + gain / 4 + strength.length * 0.5),
+    VIT: cap(10 + cardioMin / 30 + cardio.length * 0.3),
+    DEF: cap(10 + painFree * 0.8 + mobility / 6),
+    ESP: cap(10 + dietOk * 1.2 + mealsLogged / 12),
+  }
+
+  const jobs: Job[] = [
+    job('guerrero', 'Guerrero', 'Fuerza en máquinas y pesos. Tu clase inicial.', '⚔️', strength.length * XP.fuerza, true),
+    job('monje', 'Monje', 'Cardio y movilidad. Resistencia y cuerpo que no cruje.', '🥋', cardio.length * XP.cardio, true),
+    job('capoeirista', 'Danzarín de Combate', 'Se desbloquea al añadir capoeira.', '🌀', 0, false),
+    job('berserker', 'Berserker', 'Se desbloquea al añadir entrenos metabólicos (WOD).', '🔥', 0, false),
+    job('nadador', 'Hijo del Mar', 'Se desbloquea al añadir natación.', '🌊', 0, false),
+  ]
+
+  const { streak, wildcards } = computeStreak(p, done, dd)
+  const firstW = body.filter((b) => b.weightKg).sort((a, b) => a.date.localeCompare(b.date))
+  const lost = firstW.length ? Math.max(p.startWeightKg, firstW[0].weightKg!) - firstW[firstW.length - 1].weightKg! : 0
+
+  const achievements: Achievement[] = [
+    ach('primer', 'Primer paso', 'Completa tu primera sesión', '👣', done.length >= 1),
+    ach('s10', 'Rutina forjada', '10 sesiones completadas', '🛡️', done.length >= 10),
+    ach('s50', 'Hierro en las venas', '50 sesiones completadas', '⚒️', done.length >= 50),
+    ach('pr1', 'Más fuerte que ayer', 'Tu primer récord personal', '📈', prs.length >= 1),
+    ach('pr20', 'Coleccionista de récords', '20 récords personales', '🏆', prs.length >= 20),
+    ach('racha7', 'Semana perfecta', 'Racha de 7 días', '🔥', streak >= 7),
+    ach('racha30', 'Voluntad de acero', 'Racha de 30 días', '💎', streak >= 30),
+    ach('dieta7', 'Disciplina', '7 días cumpliendo la dieta', '🥩', dietOk >= 7),
+    ach('kg5', 'Primeros 5', 'Pierde 5 kg', '⚖️', lost >= 5),
+    ach('kg10', 'Doble dígito', 'Pierde 10 kg', '🎯', lost >= 10),
+    ach('jefe1', 'Matajefes', 'Derrota tu primer jefe del viernes', '👑', bossesDefeated >= 1),
+    ach('oro', 'Semana dorada', 'Consigue un trofeo de oro', '🥇', trophies.some((x) => x.rarity === 'oro')),
+    ach('limpio', 'Campo limpio', 'Derrota a todos los enemigos de un día', '✨', clearedDays >= 1),
+    ach('def20', 'Armadura articular', '20 sesiones de fuerza sin molestias', '🧱', painFree >= 20),
+  ]
+
+  const ti = Math.min(TITLES.length - 1, Math.floor((level - 1) / 5))
+  return {
+    xp, level, title: TITLES[ti], nextXp: xpToReach(level + 1), prevXp: xpToReach(level), stats, jobs, achievements,
+    boss, encounter, trophies: trophies.reverse(), clearedDays, streak, wildcardsUsed: wildcards, prs: prs.reverse(), dietDays: dd,
+  }
+}
+
+function job(id: string, name: string, desc: string, icon: string, xp: number, unlocked: boolean): Job {
+  return { id, name, desc, icon, xp, unlocked, level: unlocked ? 1 + Math.floor(xp / 400) : 0 }
+}
+function ach(id: string, name: string, desc: string, icon: string, got: boolean): Achievement {
+  return { id, name, desc, icon, got }
+}
+
+function computeStreak(p: Profile, done: Session[], dd: Record<string, DayDiet>) {
+  // Un día cuenta si: (día de entreno → sesión hecha) y al menos 2 comidas registradas.
+  // 1 comodín por semana evita que un mal día rompa la racha.
+  const doneDates = new Set(done.map((s) => s.date))
+  let streak = 0
+  let wildcards = 0
+  const usedWeeks = new Set<string>()
+  let d = today()
+  // Hoy aún no ha terminado: si no está cumplido, empieza a contar desde ayer
+  const ok = (x: string) => {
+    const train = dayType(p, x).type !== 'descanso'
+    return (!train || doneDates.has(x)) && (dd[x]?.logged ?? 0) >= 2
+  }
+  if (!ok(d)) d = addDays(d, -1)
+  for (let i = 0; i < 400; i++) {
+    if (ok(d)) streak++
+    else {
+      const w = mondayOf(d)
+      if (usedWeeks.has(w) || streak === 0) break
+      usedWeeks.add(w)
+      wildcards++
+    }
+    d = addDays(d, -1)
+    if (d < p.programStart) break
+  }
+  return { streak, wildcards }
+}

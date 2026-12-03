@@ -1,0 +1,137 @@
+// ===== Modelo de datos =====
+// La clave de la escalabilidad: una sesión es una lista de bloques,
+// y cada bloque pertenece a un "tipo de actividad" con sus propias métricas.
+
+export type Joint = 'hombro' | 'rodilla' | 'espalda'
+export type DietMode = 'keto' | 'lowcarb' | 'normal'
+export type Sex = 'h' | 'm'
+
+export interface Profile {
+  id: 'me'
+  name: string
+  sex: Sex
+  birthDate: string // YYYY-MM-DD
+  heightCm: number
+  startWeightKg: number
+  activity: number // multiplicador TDEE (1.2 – 1.725)
+  dietMode: DietMode
+  goal: 'perder' | 'mantener' | 'ganar'
+  trainingDays: number[] // 0=domingo … 6=sábado
+  programStart: string // lunes de la semana 1
+  sensitiveJoints: Joint[]
+  bannedExercises: string[]
+  diners: number // comensales para la lista de la compra
+  batchCooking: boolean
+  dislikedFoods: string[]
+  xpBonus?: number
+  createdAt?: string // día en que empezó a usar la app
+  rewardText?: string // premio real al derrotar al jefe del viernes
+}
+
+// --- Actividades (extensible) ---
+export type ActivityKind = 'fuerza' | 'cardio' | 'movilidad' // añadir: 'natacion' | 'capoeira' | 'wod' ...
+
+export interface SetLog {
+  reps: number
+  weight: number // kg (0 = peso corporal)
+  rpe?: number
+  done: boolean
+}
+
+export interface StrengthBlock {
+  kind: 'fuerza'
+  exerciseId: string
+  targetSets: number
+  repMin: number
+  repMax: number
+  targetRpe: number
+  suggestedWeight: number | null
+  restSec: number
+  sets: SetLog[]
+  pain?: Joint | null
+  note?: string
+}
+
+export interface CardioBlock {
+  kind: 'cardio'
+  exerciseId: string
+  targetMin: number
+  targetHr: number
+  minutes: number
+  distanceKm?: number
+  avgHr?: number
+  done: boolean
+}
+
+export interface MobilityBlock {
+  kind: 'movilidad'
+  exerciseId: string
+  targetSets: number
+  targetReps: string // "10/lado", "30 s"
+  done: boolean
+}
+
+export type Block = StrengthBlock | CardioBlock | MobilityBlock
+
+export interface Session {
+  id?: number
+  date: string // YYYY-MM-DD
+  title: string
+  week: number
+  phase: string
+  blocks: Block[]
+  status: 'planificada' | 'hecha' | 'saltada'
+  durationMin?: number
+  feeling?: number // 1-5
+}
+
+export interface BodyLog {
+  date: string // clave
+  weightKg?: number
+  waistCm?: number
+  bodyFatPct?: number
+  chestCm?: number
+  armCm?: number
+  thighCm?: number
+  note?: string
+}
+
+export type MealSlot = 'desayuno' | 'comida' | 'cena' | 'snack'
+
+export interface PlannedMeal {
+  slot: MealSlot
+  recipeId: string
+  factor: number // multiplicador de la ración base
+  batchLabel?: string // "Lote A (lun-mié)"
+  cookToday?: boolean
+}
+
+export interface DayMenu {
+  date: string
+  meals: PlannedMeal[]
+}
+
+export interface MealPlan {
+  id?: number
+  weekStart: string
+  kcalTarget: number
+  days: DayMenu[]
+}
+
+export interface MealLog {
+  id?: string // date|slot
+  date: string
+  slot: MealSlot
+  status: 'comido' | 'cambiado' | 'saltado'
+  kcal: number
+  protein: number
+  netCarbs: number
+  fat: number
+}
+
+export interface Macros {
+  kcal: number
+  protein: number
+  fat: number
+  netCarbs: number
+}
