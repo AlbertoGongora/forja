@@ -93,7 +93,7 @@ export function computeGame(p: Profile, sessions: Session[], body: BodyLog[], me
 
   // Días limpios (todos los enemigos derrotados)
   let clearedDays = 0
-  for (let d = p.programStart; d < now; d = addDays(d, 1))
+  for (let d = p.createdAt ?? p.programStart; d < now; d = addDays(d, 1))
     if (encounterFor(p, d, sessions, meals, body, plans, lvl0).cleared) clearedDays++
   const encounter = encounterFor(p, now, sessions, meals, body, plans, lvl0)
   if (encounter.cleared) clearedDays++

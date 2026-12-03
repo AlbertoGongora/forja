@@ -1,37 +1,153 @@
 import { useState } from 'react'
 import { Win } from '../ui'
 import { db } from '../db'
-import { mondayOf, today } from '../engine/dates'
-import type { Profile } from '../types'
+import { ageFrom, mondayOf, today } from '../engine/dates'
+import { targets } from '../engine/nutrition'
+import type { Joint, Profile } from '../types'
+
+// Formulario inicial en 4 pasos: sirve para cualquier persona que instale la app.
+const DOW = [[1, 'L'], [2, 'M'], [3, 'X'], [4, 'J'], [5, 'V'], [6, 'S'], [0, 'D']] as const
+const JOINTS: Joint[] = ['hombro', 'rodilla', 'espalda']
+const STEPS = ['Tu personaje', 'Objetivo y dieta', 'Entrenamiento', 'Cocina y botín']
+
+const OFFSET = { nuevo: 0, reinicio: 0, activo: 4 } as const
 
 export function Onboarding() {
+  const [step, setStep] = useState(0)
   const [p, setP] = useState<Profile>({
-    id: 'me', name: 'Alberto', sex: 'h', birthDate: '1988-01-01', heightCm: 168, startWeightKg: 104,
-    activity: 1.375, dietMode: 'keto', goal: 'perder', trainingDays: [1, 2, 3, 4, 5],
-    programStart: mondayOf(today()), sensitiveJoints: ['hombro', 'rodilla', 'espalda'], bannedExercises: [],
-    diners: 1, batchCooking: true, dislikedFoods: ['anchoa'], rewardText: '', createdAt: today(),
+    id: 'me', name: '', sex: 'h', birthDate: '', heightCm: 0, startWeightKg: 0,
+    activity: 1.375, dietMode: 'keto', goal: 'perder', trainingDays: [1, 3, 5],
+    programStart: mondayOf(today()), sensitiveJoints: [], bannedExercises: [],
+    diners: 1, batchCooking: true, dislikedFoods: [], rewardText: '', createdAt: today(), experience: 'reinicio',
   })
+  const [dislikes, setDislikes] = useState('')
   const set = (patch: Partial<Profile>) => setP({ ...p, ...patch })
+  const toggle = <T,>(arr: T[], v: T) => (arr.includes(v) ? arr.filter((x) => x !== v) : [...arr, v])
+
+  const age = p.birthDate ? ageFrom(p.birthDate) : 0
+  const valid = [
+    p.name.trim().length > 0 && age >= 16 && age <= 90 && p.heightCm >= 130 && p.heightCm <= 230 && p.startWeightKg >= 35 && p.startWeightKg <= 250,
+    true,
+    p.trainingDays.length >= 2,
+    true,
+  ]
+  const errors = [
+    !p.name.trim() ? 'Pon un nombre.' : age < 16 || age > 90 ? 'Revisa la fecha de nacimiento (de 16 a 90 años).' : p.heightCm < 130 || p.heightCm > 230 ? 'Revisa la altura en cm.' : p.startWeightKg < 35 || p.startWeightKg > 250 ? 'Revisa el peso en kg.' : '',
+    '', p.trainingDays.length < 2 ? 'Elige al menos 2 días.' : '', '',
+  ]
+
+  const finish = async () => {
+    const final: Profile = { ...p, name: p.name.trim(), dislikedFoods: dislikes.split(',').map((x) => x.trim()).filter(Boolean), weekOffset: OFFSET[p.experience ?? 'reinicio'] }
+    await db.profile.put(final)
+    try { localStorage.setItem('forja:lvl', '1') } catch {}
+  }
+
+  const t = valid[0] ? targets(p, []) : null
+
   return (
     <div className="app">
       <Win title="⚔️ Forja">
-        <p style={{ marginTop: 0 }}>Un nuevo héroe despierta tras un largo letargo…</p>
-        <p className="sub small">Revisa tus datos. Todo se puede cambiar después en Héroe → Ajustes.</p>
-        <div className="grid2">
-          <label className="f">Nombre<input value={p.name} onChange={(e) => set({ name: e.target.value })} /></label>
-          <label className="f">Fecha de nacimiento<input type="date" value={p.birthDate} onChange={(e) => set({ birthDate: e.target.value })} /></label>
-          <label className="f">Altura cm<input type="number" value={p.heightCm} onChange={(e) => set({ heightCm: +e.target.value })} /></label>
-          <label className="f">Peso actual kg<input type="number" step="0.1" value={p.startWeightKg} onChange={(e) => set({ startWeightKg: +e.target.value })} /></label>
-        </div>
-        <label className="f mt">🎁 Premio real cuando derrotes al jefe del viernes (opcional)<input placeholder="Ej.: cena fuera, sobre de Magic…" value={p.rewardText} onChange={(e) => set({ rewardText: e.target.value })} /></label>
-        <div className="sub small mt">
-          Precargado: lunes a viernes, keto, objetivo perder grasa, hombro/rodilla/espalda sensibles, cocina por lotes, sin anchoas.
-        </div>
-        <button className="btn gold block mt" onClick={async () => {
-          await db.profile.put(p)
-          try { localStorage.setItem('forja:lvl', '1') } catch {}
-        }}>Comenzar la aventura</button>
+        <div className="sub small">Paso {step + 1} de 4 · {STEPS[step]}</div>
+        <div className="row mt" style={{ gap: 4 }}>{STEPS.map((_, i) => <div key={i} className="grow" style={{ height: 4, borderRadius: 2, background: i <= step ? 'var(--gold)' : '#3a4380' }} />)}</div>
       </Win>
+
+      {step === 0 && (
+        <Win title="Crea tu personaje">
+          <p className="small" style={{ marginTop: 0 }}>Un nuevo héroe despierta… Con estos datos se calculan tus calorías y tu programa.</p>
+          <label className="f">Nombre<input value={p.name} placeholder="¿Cómo te llamas?" onChange={(e) => set({ name: e.target.value })} /></label>
+          <div className="sub small mt">Sexo (para la fórmula de metabolismo)</div>
+          <div className="row mt">
+            <button className={`btn grow ${p.sex === 'h' ? 'on' : 'ghost'}`} onClick={() => set({ sex: 'h' })}>Hombre</button>
+            <button className={`btn grow ${p.sex === 'm' ? 'on' : 'ghost'}`} onClick={() => set({ sex: 'm' })}>Mujer</button>
+          </div>
+          <div className="grid3 mt">
+            <label className="f">Nacimiento<input type="date" value={p.birthDate} onChange={(e) => set({ birthDate: e.target.value })} /></label>
+            <label className="f">Altura (cm)<input type="number" inputMode="numeric" value={p.heightCm || ''} placeholder="170" onChange={(e) => set({ heightCm: +e.target.value })} /></label>
+            <label className="f">Peso (kg)<input type="number" inputMode="decimal" step="0.1" value={p.startWeightKg || ''} placeholder="80" onChange={(e) => set({ startWeightKg: +e.target.value.replace(',', '.') })} /></label>
+          </div>
+        </Win>
+      )}
+
+      {step === 1 && (
+        <Win title="Objetivo y dieta">
+          <div className="sub small">Objetivo principal</div>
+          <div className="col mt">
+            {([['perder', '🔥 Perder grasa', 'Déficit moderado (~20 %), protegiendo músculo'], ['mantener', '⚖️ Mantener y mejorar', 'Recomposición: mismo peso, más músculo'], ['ganar', '💪 Ganar músculo', 'Ligero superávit (~8 %)']] as const).map(([v, l, d]) => (
+              <button key={v} className={`btn ${p.goal === v ? 'on' : 'ghost'}`} style={{ textAlign: 'left' }} onClick={() => set({ goal: v })}>{l}<div className="small" style={{ fontWeight: 400 }}>{d}</div></button>
+            ))}
+          </div>
+          <div className="sub small mt">Tipo de dieta</div>
+          <div className="col mt">
+            {([['keto', '🥑 Keto', 'Máximo 30 g de carbohidratos netos al día'], ['lowcarb', '🥩 Low-carb', 'Hasta 90 g de carbohidratos al día'], ['normal', '🍽️ Equilibrada', '~40 % de carbohidratos']] as const).map(([v, l, d]) => (
+              <button key={v} className={`btn ${p.dietMode === v ? 'on' : 'ghost'}`} style={{ textAlign: 'left' }} onClick={() => set({ dietMode: v })}>{l}<div className="small" style={{ fontWeight: 400 }}>{d}</div></button>
+            ))}
+          </div>
+          <label className="f mt">Actividad fuera del gimnasio
+            <select value={p.activity} onChange={(e) => set({ activity: +e.target.value })}>
+              <option value={1.2}>Sedentaria (oficina, poco movimiento)</option>
+              <option value={1.375}>Ligera (algo de paseo, entreno 3-5 días)</option>
+              <option value={1.55}>Moderada (trabajo de pie o almacén)</option>
+              <option value={1.725}>Alta (trabajo físico duro)</option>
+            </select>
+          </label>
+          {p.dietMode === 'keto' && <div className="sub small mt">Si tienes diabetes, tomas medicación para la tensión o el azúcar, o estás embarazada o en lactancia, habla con tu médico antes de empezar keto.</div>}
+        </Win>
+      )}
+
+      {step === 2 && (
+        <Win title="Entrenamiento">
+          <div className="sub small">Días que puedes ir al gimnasio</div>
+          <div className="row mt">
+            {DOW.map(([d, l]) => <button key={d} className={`btn sm grow ${p.trainingDays.includes(d) ? 'on' : 'ghost'}`} onClick={() => set({ trainingDays: toggle(p.trainingDays, d) })}>{l}</button>)}
+          </div>
+          <div className="sub small mt">Con 5 días: 3 de fuerza y 2 de cardio. Con 3 o menos: todos de fuerza.</div>
+          <div className="sub small mt">Tu punto de partida</div>
+          <div className="col mt">
+            {([['nuevo', '🌱 Nunca he entrenado con pesas', 'Empieza en la fase Despertar'], ['reinicio', '🔄 Entrené, pero llevo meses o años parado', 'Despertar: articulaciones primero'], ['activo', '🏋️ Entreno con regularidad ahora', 'Salta directo a la fase Cimientos']] as const).map(([v, l, d]) => (
+              <button key={v} className={`btn ${p.experience === v ? 'on' : 'ghost'}`} style={{ textAlign: 'left' }} onClick={() => set({ experience: v })}>{l}<div className="small" style={{ fontWeight: 400 }}>{d}</div></button>
+            ))}
+          </div>
+          <div className="sub small mt">¿Alguna zona tocada o con molestias? (se usarán variantes más amables)</div>
+          <div className="row mt">
+            {JOINTS.map((j) => <button key={j} className={`btn sm grow ${p.sensitiveJoints.includes(j) ? 'warn' : 'ghost'}`} onClick={() => set({ sensitiveJoints: toggle(p.sensitiveJoints, j) })}>{j}</button>)}
+          </div>
+        </Win>
+      )}
+
+      {step === 3 && (
+        <>
+          <Win title="Cocina">
+            <label className="row small"><input type="checkbox" style={{ width: 'auto' }} checked={p.batchCooking} onChange={(e) => set({ batchCooking: e.target.checked })} /> Cocinar por lotes (un día cocinas para 2-3)</label>
+            <div className="grid2 mt">
+              <label className="f">Personas que comen lo mismo<input type="number" min={1} value={p.diners} onChange={(e) => set({ diners: Math.max(1, +e.target.value) })} /></label>
+              <label className="f">Alimentos que no tomas<input value={dislikes} placeholder="anchoa, salmón…" onChange={(e) => setDislikes(e.target.value)} /></label>
+            </div>
+            <div className="sub small mt">Separa los alimentos con comas. Las recetas que los lleven no aparecerán. Si es una alergia, revisa siempre las etiquetas.</div>
+          </Win>
+          <Win title="🎁 Botín del jefe">
+            <label className="f">Premio real cuando derrotes al jefe del viernes (opcional)<input placeholder="Cena fuera, un capricho…" value={p.rewardText} onChange={(e) => set({ rewardText: e.target.value })} /></label>
+          </Win>
+          {t && (
+            <Win title="📜 Tu hoja de ruta">
+              <div className="grid4 mono center">
+                <div><b className="gold">{t.kcal}</b><div className="sub small">kcal</div></div>
+                <div><b>{t.protein}</b><div className="sub small">prot g</div></div>
+                <div><b>{t.fat}</b><div className="sub small">grasa g</div></div>
+                <div><b>≤{t.carbLimit}</b><div className="sub small">HC</div></div>
+              </div>
+              <div className="sub small mt">{p.name}, {age} años · {p.trainingDays.length} días/semana · empiezas en {p.experience === 'activo' ? 'Cimientos' : 'Despertar'}. Todo se puede cambiar luego en ⚙️ Ajustes.</div>
+            </Win>
+          )}
+        </>
+      )}
+
+      {errors[step] && <div className="small danger center" style={{ marginBottom: 8 }}>{errors[step]}</div>}
+      <div className="row">
+        {step > 0 && <button className="btn ghost grow" onClick={() => setStep(step - 1)}>◀ Atrás</button>}
+        {step < 3
+          ? <button className="btn gold grow" disabled={!valid[step]} onClick={() => setStep(step + 1)}>Siguiente ▶</button>
+          : <button className="btn gold grow" onClick={finish}>⚔️ Comenzar la aventura</button>}
+      </div>
     </div>
   )
 }

@@ -18,6 +18,8 @@ export interface Profile {
   goal: 'perder' | 'mantener' | 'ganar'
   trainingDays: number[] // 0=domingo … 6=sábado
   programStart: string // lunes de la semana 1
+  experience?: 'nuevo' | 'reinicio' | 'activo' // salta fases iniciales si ya entrena
+  weekOffset?: number // semanas de programa que se saltan
   sensitiveJoints: Joint[]
   bannedExercises: string[]
   diners: number // comensales para la lista de la compra

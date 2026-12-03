@@ -5,7 +5,7 @@ import { RARITY_ICON } from '../engine/encounters'
 import { Sprite } from '../sprites'
 import { fmt } from '../engine/dates'
 import { EXERCISES } from '../engine/exercises'
-import { db, exportAll, importAll } from '../db'
+import { db, exportAll, importAll, resetAll } from '../db'
 import type { Joint, Profile } from '../types'
 
 const STAT_INFO: Record<string, string> = {
@@ -15,14 +15,14 @@ const STAT_INFO: Record<string, string> = {
   ESP: 'Días de dieta cumplida y comidas registradas',
 }
 
-export function Hero() {
+export function Hero({ initialTab = 'hoja' }: { initialTab?: 'hoja' | 'trofeos' | 'ajustes' }) {
   const { profile: p, game } = useApp()
-  const [tab, setTab] = useState<'hoja' | 'trofeos' | 'ajustes'>('hoja')
+  const [tab, setTab] = useState<'hoja' | 'trofeos' | 'ajustes'>(initialTab)
   return (
     <>
       <div className="row" style={{ marginBottom: 12 }}>
         {(['hoja', 'trofeos', 'ajustes'] as const).map((t) => (
-          <button key={t} className={`btn grow sm ${tab === t ? 'gold' : 'ghost'}`} onClick={() => setTab(t)}>{t === 'hoja' ? 'Ficha' : t === 'trofeos' ? 'Trofeos' : 'Ajustes'}</button>
+          <button key={t} className={`btn grow sm ${tab === t ? 'gold' : 'ghost'}`} onClick={() => setTab(t)}>{t === 'hoja' ? 'Ficha' : t === 'trofeos' ? 'Trofeos' : '⚙️ Ajustes'}</button>
         ))}
       </div>
       {tab === 'hoja' && (
@@ -93,8 +93,52 @@ export function Hero() {
 const JOINTS: Joint[] = ['hombro', 'rodilla', 'espalda']
 const DOW = [[1, 'L'], [2, 'M'], [3, 'X'], [4, 'J'], [5, 'V'], [6, 'S'], [0, 'D']] as const
 
+async function doExport() {
+  const blob = new Blob([JSON.stringify(await exportAll(), null, 1)], { type: 'application/json' })
+  const a = document.createElement('a')
+  a.href = URL.createObjectURL(blob)
+  const d = new Date()
+  a.download = `forja-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}.json`
+  a.click()
+}
+
+function ResetFlow({ onClose }: { onClose: () => void }) {
+  const { profile: p } = useApp()
+  const [stage, setStage] = useState<1 | 2>(1)
+  const [busy, setBusy] = useState(false)
+  return (
+    <div className="overlay" onClick={onClose}>
+      <div className="win" onClick={(e) => e.stopPropagation()}>
+        {stage === 1 ? (
+          <>
+            <h2>🚪 Cerrar sesión y reiniciar</h2>
+            <p className="small">Se borrarán <b>todos</b> los datos de <b>{p.name}</b> en este móvil: perfil, entrenos, pesos, medidas, menús, trofeos y nivel.</p>
+            <p className="small">La app volverá al formulario inicial para que la use otra persona o para empezar de cero.</p>
+            <p className="small gold">Consejo: exporta una copia antes. Podrás importarla más tarde.</p>
+            <button className="btn block" onClick={doExport}>💾 Exportar copia primero</button>
+            <div className="row mt">
+              <button className="btn ghost grow" onClick={onClose}>Cancelar</button>
+              <button className="btn warn grow" onClick={() => setStage(2)}>Continuar</button>
+            </div>
+          </>
+        ) : (
+          <>
+            <h2 className="danger">⚠️ ¿Estás seguro?</h2>
+            <p className="small">Esto <b>no se puede deshacer</b>. Si no has exportado una copia, el progreso de {p.name} se perderá para siempre.</p>
+            <div className="row mt">
+              <button className="btn ghost grow" onClick={onClose}>No, volver</button>
+              <button className="btn warn grow" disabled={busy} onClick={async () => { setBusy(true); await resetAll() }}>{busy ? 'Borrando…' : 'Sí, borrar todo'}</button>
+            </div>
+          </>
+        )}
+      </div>
+    </div>
+  )
+}
+
 function Settings() {
   const { profile: p, toast } = useApp()
+  const [reset, setReset] = useState(false)
   const fileRef = useRef<HTMLInputElement>(null)
   const save = (patch: Partial<Profile>) => db.profile.update('me', patch)
   const toggle = <T,>(arr: T[], v: T) => (arr.includes(v) ? arr.filter((x) => x !== v) : [...arr, v])
@@ -115,7 +159,7 @@ function Settings() {
           <label className="f">Comensales (compra)<input type="number" min={1} value={p.diners} onChange={(e) => save({ diners: Math.max(1, +e.target.value) })} /></label>
         </div>
         <label className="row small mt"><input type="checkbox" style={{ width: 'auto' }} checked={p.batchCooking} onChange={(e) => save({ batchCooking: e.target.checked })} /> Cocinar por lotes (2-3 días)</label>
-        <label className="f mt">🎁 Premio real al derrotar al jefe del viernes<input placeholder="Ej.: cena fuera, un comandante nuevo…" value={p.rewardText ?? ''} onChange={(e) => save({ rewardText: e.target.value })} /></label>
+        <label className="f mt">🎁 Premio real al derrotar al jefe del viernes<input placeholder="Ej.: cena fuera, un capricho…" value={p.rewardText ?? ''} onChange={(e) => save({ rewardText: e.target.value })} /></label>
         <label className="f mt">Alimentos que no quieres (separados por coma)<input value={p.dislikedFoods.join(', ')} onChange={(e) => save({ dislikedFoods: e.target.value.split(',').map((x) => x.trim()).filter(Boolean) })} /></label>
       </Win>
       <Win title="Entreno">
@@ -140,13 +184,7 @@ function Settings() {
       <Win title="Copia de seguridad">
         <div className="sub small">Los datos viven en tu móvil. Exporta de vez en cuando.</div>
         <div className="row mt">
-          <button className="btn grow" onClick={async () => {
-            const blob = new Blob([JSON.stringify(await exportAll(), null, 1)], { type: 'application/json' })
-            const a = document.createElement('a')
-            a.href = URL.createObjectURL(blob)
-            a.download = `forja-${new Date().toISOString().slice(0, 10)}.json`
-            a.click()
-          }}>Exportar</button>
+          <button className="btn grow" onClick={doExport}>Exportar</button>
           <button className="btn ghost grow" onClick={() => fileRef.current?.click()}>Importar</button>
           <input ref={fileRef} type="file" accept="application/json" hidden onChange={async (e) => {
             const f = e.target.files?.[0]
@@ -155,6 +193,11 @@ function Settings() {
           }} />
         </div>
       </Win>
+      <Win title="🚪 Sesión">
+        <div className="sub small">Para pasar la app a otra persona o empezar de cero. Se pide confirmación dos veces.</div>
+        <button className="btn warn block mt" onClick={() => setReset(true)}>Cerrar sesión y reiniciar la app</button>
+      </Win>
+      {reset && <ResetFlow onClose={() => setReset(false)} />}
     </>
   )
 }

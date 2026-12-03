@@ -19,7 +19,7 @@ export interface Phase {
 }
 
 export function weekNumber(p: Profile, date: string) {
-  return Math.max(1, Math.floor(daysBetween(p.programStart, date) / 7) + 1)
+  return Math.max(1, Math.floor(daysBetween(p.programStart, date) / 7) + 1 + (p.weekOffset ?? 0))
 }
 
 // Métodos aplicados (ver Grimorio):

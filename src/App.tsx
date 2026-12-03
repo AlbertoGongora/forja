@@ -32,7 +32,7 @@ export default function App() {
         {tab === 'entreno' && <Training key={date} initialDate={date} />}
         {tab === 'comida' && <Food />}
         {tab === 'progreso' && <Progress />}
-        {tab === 'heroe' && <Hero />}
+        {tab === 'heroe' && <Hero key={date} initialTab={date === 'ajustes' ? 'ajustes' : 'hoja'} />}
       </main>
       <nav className="tabs">
         <div>

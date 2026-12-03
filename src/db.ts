@@ -42,3 +42,13 @@ export async function importAll(data: any) {
     await db.meals.bulkPut(data.meals ?? [])
   })
 }
+
+// Borra TODO (perfil, entrenos, medidas, menús) y deja la app como recién instalada
+export async function resetAll() {
+  try {
+    Object.keys(localStorage).filter((k) => k.startsWith('forja:')).forEach((k) => localStorage.removeItem(k))
+  } catch {}
+  db.close()
+  await Dexie.delete('forja')
+  location.reload()
+}

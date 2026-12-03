@@ -38,9 +38,12 @@ export function Today({ go }: { go: (tab: string, date?: string) => void }) {
             <div style={{ fontSize: 18, fontWeight: 800 }}>{p.name}</div>
             <div className="sub">{game.title} · {game.jobs[0].name} Nv {game.jobs[0].level}</div>
           </div>
-          <div className="center">
+          <div className="center row" style={{ gap: 10 }}>
+            <div>
             <div className="mono gold" style={{ fontSize: 26, fontWeight: 800, lineHeight: 1 }}>Nv {game.level}</div>
             <div className="sub small">🔥 racha {game.streak}</div>
+            </div>
+            <button className="btn sm ghost" aria-label="Ajustes" onClick={() => go('heroe', 'ajustes')} style={{ fontSize: 18, padding: '6px 9px' }}>⚙️</button>
           </div>
         </div>
         <Bar kind="hp" value={trainHp} max={1} label="HP · Entreno de hoy" right={dt.type === 'descanso' ? 'descanso' : saved?.status === 'hecha' ? 'hecho' : 'pendiente'} />
