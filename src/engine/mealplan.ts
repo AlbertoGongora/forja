@@ -3,6 +3,7 @@ import { addDays } from './dates'
 import { FOODS } from './foods'
 import { REC, RECIPES, mealIng, mealMacros, recipeMacros, sumMacros, type Recipe } from './recipes'
 import type { Targets } from './nutrition'
+import { sideFor, type Portion } from './household'
 
 // PRNG con semilla: la misma semana + semilla da el mismo menú; "regenerar" cambia la semilla.
 function rng(seed: number) {
@@ -106,11 +107,18 @@ export function dayMacros(d: DayMenu) {
 
 export interface ShopItem { food: string; name: string; grams: number; label: string; aisle: string }
 
-export function shoppingList(plan: MealPlan, diners: number): ShopItem[] {
+// pors = null → solo yo; con raciones → toda la familia (platos + guarniciones)
+export function shoppingList(plan: MealPlan, pors: Portion[] | null): ShopItem[] {
   const acc: Record<string, number> = {}
+  const plates = 1 + (pors ?? []).reduce((a, x) => a + x.plate, 0)
   for (const d of plan.days)
-    for (const m of d.meals)
-      for (const [f, g] of mealIng(m)) acc[f] = (acc[f] ?? 0) + g * m.factor * diners
+    for (const m of d.meals) {
+      for (const [f, g] of mealIng(m)) acc[f] = (acc[f] ?? 0) + g * m.factor * plates
+      for (const x of pors ?? []) {
+        const side = sideFor(m, x)
+        if (side) acc[side.food] = (acc[side.food] ?? 0) + side.grams
+      }
+    }
   return Object.entries(acc)
     .map(([f, g]) => {
       const food = FOODS[f]

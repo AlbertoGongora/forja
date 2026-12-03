@@ -20,13 +20,16 @@ export interface Profile {
   programStart: string // lunes de la semana 1
   experience?: 'nuevo' | 'reinicio' | 'activo' // salta fases iniciales si ya entrena
   weekOffset?: number // semanas de programa que se saltan
-  sensitiveJoints: Joint[]
+  sensitiveJoints: Joint[] // (heredado) ahora se deriva de injuries
+  injuries?: string[] // ids de engine/injuries.ts
   bannedExercises: string[]
   diners: number // comensales para la lista de la compra
   batchCooking: boolean
   dislikedFoods: string[]
   xpBonus?: number
   createdAt?: string // día en que empezó a usar la app
+  household?: Member[]
+  menuMode?: 'solo' | 'familia'
   rewardText?: string // premio real al derrotar al jefe del viernes
 }
 
@@ -141,4 +144,18 @@ export interface Macros {
   protein: number
   fat: number
   netCarbs: number
+}
+
+export type SportLevel = 'ninguno' | 'ocasional' | 'regular' | 'competicion'
+export interface Member {
+  id: string
+  name: string
+  relation: string
+  birthDate: string
+  sex: Sex
+  weightKg: number
+  heightCm: number
+  sport: SportLevel
+  sportCat?: string
+  diet: DietMode // menores de 18: siempre 'normal'
 }

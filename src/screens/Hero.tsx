@@ -3,11 +3,14 @@ import { useApp } from '../store'
 import { Bar, Win } from '../ui'
 import { RARITY_ICON } from '../engine/encounters'
 import { Sprite } from '../sprites'
+import { InjuryChips } from './Injuries'
+import { HouseholdPanel } from './Household'
+import { legacyInjuries } from '../engine/injuries'
 import { fmt } from '../engine/dates'
 import { EXERCISES } from '../engine/exercises'
 import { db, exportAll, importAll, resetAll } from '../db'
 import { BACKUP_NAME, linkBackupFolder, markExported, readBackupFile, reconnectBackup, unlinkBackup, writeBackup } from '../backup'
-import type { Joint, Profile } from '../types'
+import type { Profile } from '../types'
 
 const STAT_INFO: Record<string, string> = {
   FUE: 'Sube con tus 1RM estimados y sesiones de fuerza',
@@ -91,7 +94,6 @@ export function Hero({ initialTab = 'hoja' }: { initialTab?: 'hoja' | 'trofeos' 
   )
 }
 
-const JOINTS: Joint[] = ['hombro', 'rodilla', 'espalda']
 const DOW = [[1, 'L'], [2, 'M'], [3, 'X'], [4, 'J'], [5, 'V'], [6, 'S'], [0, 'D']] as const
 
 async function doExport() {
@@ -229,7 +231,6 @@ function Settings() {
           <label className="f">Actividad diaria<select value={p.activity} onChange={(e) => save({ activity: +e.target.value })}>
             <option value={1.2}>Sedentaria</option><option value={1.375}>Ligera (entreno 3-5 días)</option><option value={1.55}>Moderada / trabajo de pie</option><option value={1.725}>Alta</option>
           </select></label>
-          <label className="f">Comensales (compra)<input type="number" min={1} value={p.diners} onChange={(e) => save({ diners: Math.max(1, +e.target.value) })} /></label>
         </div>
         <label className="row small mt"><input type="checkbox" style={{ width: 'auto' }} checked={p.batchCooking} onChange={(e) => save({ batchCooking: e.target.checked })} /> Cocinar por lotes (2-3 días)</label>
         <label className="f mt">🎁 Premio real al derrotar al jefe del viernes<input placeholder="Ej.: cena fuera, un capricho…" value={p.rewardText ?? ''} onChange={(e) => save({ rewardText: e.target.value })} /></label>
@@ -240,10 +241,8 @@ function Settings() {
         <div className="row mt">
           {DOW.map(([d, l]) => <button key={d} className={`btn sm grow ${p.trainingDays.includes(d) ? 'on' : 'ghost'}`} onClick={() => save({ trainingDays: toggle(p.trainingDays, d) })}>{l}</button>)}
         </div>
-        <div className="sub small mt">Articulaciones sensibles (RPE -1 y variantes amables al principio)</div>
-        <div className="row mt">
-          {JOINTS.map((j) => <button key={j} className={`btn sm grow ${p.sensitiveJoints.includes(j) ? 'warn' : 'ghost'}`} onClick={() => save({ sensitiveJoints: toggle(p.sensitiveJoints, j) })}>{j}</button>)}
-        </div>
+        <h3 style={{ marginTop: 14 }}>🩹 Lesiones</h3>
+        <InjuryChips selected={p.injuries ?? legacyInjuries(p.sensitiveJoints)} onChange={(ids) => save({ injuries: ids, sensitiveJoints: [] })} />
         <label className="f mt">Inicio del programa (lunes de la semana 1)<input type="date" value={p.programStart} onChange={(e) => save({ programStart: e.target.value })} /></label>
         <details className="mt">
           <summary className="sub small">🚫 Ejercicios vetados ({p.bannedExercises.length}) — toca para editar</summary>
@@ -254,6 +253,7 @@ function Settings() {
           </div>
         </details>
       </Win>
+      <HouseholdPanel />
       <BackupPanel />
       <Win title="🚪 Sesión">
         <div className="sub small">Para pasar la app a otra persona o empezar de cero. Se pide confirmación dos veces.</div>

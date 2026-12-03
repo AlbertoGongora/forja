@@ -1,6 +1,13 @@
 import type { Block, CardioBlock, Joint, MobilityBlock, Profile, Session, StrengthBlock } from '../types'
 import { ageFrom, daysBetween, parse } from './dates'
 import { EX } from './exercises'
+import { injuryEffects, legacyInjuries } from './injuries'
+
+// Articulaciones sensibles y ejercicios vetados efectivos (manuales + por lesiones)
+export function effective(p: Profile) {
+  const eff = injuryEffects(p.injuries ?? legacyInjuries(p.sensitiveJoints))
+  return { joints: eff.joints, banned: [...new Set([...p.bannedExercises, ...eff.avoid])], injuries: eff.list }
+}
 
 // ===== Fases: empezar MUY suave y acelerar con datos =====
 export interface Phase {
@@ -103,19 +110,22 @@ export function suggestWeight(sessions: Session[], exId: string, date: string, p
   return { weight: w, reason: 'Mismo peso: busca sumar reps hasta el tope del rango.' }
 }
 
-function pickExercise(id: string, p: Profile, sessions: Session[], date: string, week: number): { id: string; swapped?: string } {
+function pickExercise(id: string, p: Profile, sessions: Session[], date: string, week: number): { id: string; swapped?: string } | null {
+  const fx = effective(p)
   let cur = id
   const seen = new Set<string>()
   while (!seen.has(cur)) {
     seen.add(cur)
     const ex = EX[cur]
-    const banned = p.bannedExercises.includes(cur)
+    const banned = fx.banned.includes(cur)
     const hurts = painCount(sessions, cur, date) >= 2
     // Las 2 primeras semanas, si la articulación es sensible, empieza por la variante amable
-    const early = week <= 2 && ex.stress.some((j) => p.sensitiveJoints.includes(j)) && !!ex.alt
+    const early = week <= 2 && ex.stress.some((j) => fx.joints.includes(j)) && !!ex.alt
     if ((banned || hurts || early) && ex.alt) cur = ex.alt
+    else if (banned) return null // vetado y sin variante: se quita de la sesión
     else break
   }
+  if (fx.banned.includes(cur)) return null
   return cur === id ? { id } : { id: cur, swapped: id }
 }
 
@@ -133,12 +143,18 @@ export function planSession(p: Profile, date: string, sessions: Session[]): Sess
     // Calentamiento: general + (si la rodilla es sensible) isométrico analgésico + series de aproximación
     blocks.push({ kind: 'movilidad', exerciseId: 'calent-cardio', targetSets: 1, targetReps: '5-8 min', done: false })
     const hasKnee = tpl.list.slice(0, ph.maxExercises).some((id) => EX[id].stress.includes('rodilla') || EX[id].pattern === 'rodilla')
-    if (hasKnee && p.sensitiveJoints.includes('rodilla')) blocks.push({ kind: 'movilidad', exerciseId: 'spanish-squat', targetSets: 4, targetReps: '30-45 s · 2 min desc.', done: false })
+    if (hasKnee && effective(p).joints.includes('rodilla')) blocks.push({ kind: 'movilidad', exerciseId: 'spanish-squat', targetSets: 4, targetReps: '30-45 s · 2 min desc.', done: false })
     blocks.push({ kind: 'movilidad', exerciseId: 'aprox', targetSets: 2, targetReps: '50 % × 10 · 75 % × 5', done: false })
-    for (const raw of tpl.list.slice(0, ph.maxExercises)) {
+    let count = 0
+    const used = new Set<string>()
+    for (const raw of tpl.list) {
+      if (count >= ph.maxExercises) break
       const pick = pickExercise(raw, p, sessions, date, week)
+      if (!pick || used.has(pick.id)) continue
+      used.add(pick.id)
+      count++
       const ex = EX[pick.id]
-      const sensitive = ex.stress.some((j: Joint) => p.sensitiveJoints.includes(j))
+      const sensitive = ex.stress.some((j: Joint) => effective(p).joints.includes(j))
       const sug = suggestWeight(sessions, pick.id, date, ph)
       const sets = ex.pattern === 'core' || ex.pattern === 'hombro-sano' ? 2 : ph.sets
       const b: StrengthBlock = {
@@ -150,7 +166,7 @@ export function planSession(p: Profile, date: string, sessions: Session[]): Sess
         rir: sensitive ? `${ph.rir}+1` : ph.rir,
         method: ph.method,
         sets: Array.from({ length: sets }, () => ({ reps: 0, weight: sug.weight ?? 0, done: false })),
-        note: [pick.swapped ? `Sustituye a ${EX[pick.swapped].name} (articulación sensible)` : '', sug.reason, sensitive ? 'Articulación sensible: RPE -1.' : ''].filter(Boolean).join(' · '),
+        note: [pick.swapped ? `Sustituye a ${EX[pick.swapped].name} (lesión o articulación sensible)` : '', sug.reason, sensitive ? 'Articulación sensible: RPE -1.' : ''].filter(Boolean).join(' · '),
       }
       blocks.push(b)
     }
@@ -158,10 +174,10 @@ export function planSession(p: Profile, date: string, sessions: Session[]): Sess
     title = 'Cardio Z2 + Movilidad'
     const age = ageFrom(p.birthDate)
     const minutes = Math.min(15 + (week - 1) * 2, 40)
-    const cardioId = pickExercise(dt.index % 2 ? 'eliptica' : 'bici', p, sessions, date, week).id
+    const cardioId = pickExercise(dt.index % 2 ? 'eliptica' : 'bici', p, sessions, date, week)?.id ?? 'bici'
     const c: CardioBlock = { kind: 'cardio', exerciseId: cardioId, targetMin: minutes, targetHr: 180 - age, minutes: 0, done: false }
     blocks.push(c)
-    for (const id of MOBILITY) {
+    for (const id of MOBILITY.filter((m) => !effective(p).banned.includes(m))) {
       const m: MobilityBlock = { kind: 'movilidad', exerciseId: id, targetSets: 2, targetReps: id === 'colgarse' ? '20 s' : id === '90-90' || id === 'flexor-cadera' ? '30 s/lado' : '8/lado', done: false }
       blocks.push(m)
     }

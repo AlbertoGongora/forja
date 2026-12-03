@@ -8,6 +8,8 @@ PWA para el móvil que programa el entrenamiento de gimnasio, genera menús keto
 - **Cuidado articular:** articulaciones sensibles, botón de molestia (baja la carga un 20 %; si se repite, cambia a una variante más amable) y ejercicios vetados.
 - **Nutrición:** cálculo Mifflin-St Jeor, objetivo con ajuste automático según la tendencia de peso de 14 días, modos keto / low-carb / normal.
 - **Menús automáticos:** optimizador por día (kcal, proteína, carbos), cocina por lotes, raciones escaladas y lista de la compra por pasillos.
+- **Lesiones:** catálogo de 19 lesiones habituales (hombro, codo, muñeca, espalda, cadera, rodilla, tobillo); cada una cambia ejercicios, cargas y consejos.
+- **Modo familia:** miembros del hogar con edad, peso, altura, deporte y dieta (menores siempre normal). Mismo plato para todos + guarnición de hidratos por persona; menú y compra en 'Solo yo' o 'Familia'.
 - **Sustituciones:** cambia cualquier ingrediente por un equivalente (gramos recalculados por proteína, peso o calorías), para un día o todo el lote.
 - **Informe semanal:** rango S-D, lo que fue bien, dónde fallaste y qué mejorar (asistencia, dieta, proteína, carbos, pesajes, molestias y ajustes de peso).
 - **Progreso:** peso con media móvil de 7 días, cintura y % de grasa, 1RM por ejercicio, volumen semanal y récords.
@@ -52,6 +54,9 @@ src/
     recipes.ts          Recetas keto internacionales
     mealplan.ts         Generador y optimizador de menús + lista de la compra
     encounters.ts       Enemigos diarios y jefe del viernes
+    injuries.ts         Lesiones y sus efectos en el programa
+    household.ts        Raciones familiares y guarniciones
+    report.ts           Informe semanal
     game.ts             XP, niveles, estadísticas, clases, logros y racha
   screens/              Hoy · Entreno · Comida · Progreso · Héroe
 ```

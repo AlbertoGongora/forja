@@ -8,7 +8,7 @@ export interface Food {
   c: number
   unit?: { label: string; g: number } // para la lista de la compra
   hh?: [string, string, number] // medida casera: [singular, plural, gramos por unidad]
-  aisle: 'Carne y pescado' | 'Huevos y lácteos' | 'Fruta y verdura' | 'Despensa' | 'Frutos secos'
+  aisle: 'Carne y pescado' | 'Huevos y lácteos' | 'Fruta y verdura' | 'Despensa' | 'Frutos secos' | 'Panadería'
 }
 
 export const FOODS: Record<string, Food> = {
@@ -62,10 +62,19 @@ export const FOODS: Record<string, Food> = {
   salsa_soja: { name: 'Salsa de soja / tamari', kcal: 60, p: 10, f: 0, c: 5, hh: ['cucharada', 'cucharadas', 15], aisle: 'Despensa' },
   cacao: { name: 'Cacao puro en polvo', kcal: 230, p: 20, f: 14, c: 20, hh: ['cucharada', 'cucharadas', 7], aisle: 'Despensa' },
   harina_almendra: { name: 'Harina de almendra', kcal: 600, p: 21, f: 52, c: 10, hh: ['cucharada', 'cucharadas', 8], aisle: 'Despensa' },
+  // Guarniciones de hidratos (modo familia, para quien no hace keto). Pesos en crudo.
+  arroz: { name: 'Arroz (en crudo)', kcal: 350, p: 7, f: 0.6, c: 77, hh: ['cucharada', 'cucharadas', 15], aisle: 'Despensa' },
+  pasta: { name: 'Pasta (en crudo)', kcal: 355, p: 12, f: 1.5, c: 71, hh: ['puñado', 'puñados', 30], aisle: 'Despensa' },
+  patata: { name: 'Patata', kcal: 77, p: 2, f: 0.1, c: 15, hh: ['patata mediana', 'patatas medianas', 170], aisle: 'Fruta y verdura' },
+  pan: { name: 'Pan', kcal: 265, p: 9, f: 3, c: 49, hh: ['rebanada', 'rebanadas', 30], aisle: 'Panadería' },
+  pan_hamburguesa: { name: 'Pan de hamburguesa', kcal: 270, p: 9, f: 4, c: 47, hh: ['pan', 'panes', 60], unit: { label: 'ud', g: 60 }, aisle: 'Panadería' },
+  tortilla_trigo: { name: 'Tortillas de trigo', kcal: 300, p: 8, f: 7, c: 50, hh: ['tortilla', 'tortillas', 40], unit: { label: 'ud', g: 40 }, aisle: 'Panadería' },
+  pan_pita: { name: 'Pan de pita', kcal: 275, p: 9, f: 1, c: 55, hh: ['pita', 'pitas', 60], unit: { label: 'ud', g: 60 }, aisle: 'Panadería' },
+  platano: { name: 'Plátano', kcal: 89, p: 1, f: 0.3, c: 20, hh: ['plátano', 'plátanos', 120], unit: { label: 'ud', g: 120 }, aisle: 'Fruta y verdura' },
   tahini: { name: 'Tahini', kcal: 595, p: 17, f: 54, c: 9, hh: ['cucharada', 'cucharadas', 15], aisle: 'Despensa' },
 }
 
-const WHOLE = ['huevo', 'gambas', 'champinon', 'esparrago', 'aceitunas', 'muslo_pollo']
+const WHOLE = ['pan_hamburguesa', 'tortilla_trigo', 'pan_pita', 'huevo', 'gambas', 'champinon', 'esparrago', 'aceitunas', 'muslo_pollo']
 const FR: [number, string][] = [[0.25, '¼'], [0.33, '⅓'], [0.5, '½'], [0.66, '⅔'], [0.75, '¾']]
 
 // "180 g de huevo" → "3 huevos"; "15 g de aceite" → "1½ cucharadas"
@@ -88,7 +97,7 @@ export function household(key: string, grams: number): string | null {
 }
 
 // ===== Sustituciones =====
-export type FoodCat = 'carne' | 'pescado' | 'huevo' | 'lacteo' | 'queso' | 'verdura' | 'hoja' | 'grasa' | 'fruto_seco' | 'fruta' | 'salsa'
+export type FoodCat = 'hidrato' | 'carne' | 'pescado' | 'huevo' | 'lacteo' | 'queso' | 'verdura' | 'hoja' | 'grasa' | 'fruto_seco' | 'fruta' | 'salsa'
 
 export const CAT: Record<string, FoodCat> = {
   muslo_pollo: 'carne', pechuga: 'carne', ternera_picada: 'carne', cerdo_lomo: 'carne', cordero: 'carne', panceta: 'carne', chorizo: 'carne',
@@ -103,13 +112,14 @@ export const CAT: Record<string, FoodCat> = {
   almendra: 'fruto_seco', nuez: 'fruto_seco', chia: 'fruto_seco', crema_cacahuete: 'fruto_seco', harina_almendra: 'fruto_seco',
   frutos_rojos: 'fruta', limon: 'fruta',
   tomate_triturado: 'salsa', pasta_curry: 'salsa', salsa_soja: 'salsa', cacao: 'salsa', ajo: 'salsa',
+  arroz: 'hidrato', pasta: 'hidrato', patata: 'hidrato', pan: 'hidrato', pan_hamburguesa: 'hidrato', tortilla_trigo: 'hidrato', pan_pita: 'hidrato', platano: 'hidrato',
 }
 
 // Qué categorías pueden sustituirse entre sí
 const FAMILY: Record<FoodCat, FoodCat[]> = {
   carne: ['carne', 'pescado'], pescado: ['pescado', 'carne'], huevo: ['huevo', 'carne', 'pescado'],
   lacteo: ['lacteo'], queso: ['queso'], verdura: ['verdura', 'hoja'], hoja: ['hoja', 'verdura'],
-  grasa: ['grasa'], fruto_seco: ['fruto_seco'], fruta: ['fruta'], salsa: ['salsa'],
+  grasa: ['grasa'], fruto_seco: ['fruto_seco'], fruta: ['fruta'], salsa: ['salsa'], hidrato: ['hidrato'],
 }
 
 export interface SubOption { food: string; grams: number; dKcal: number; dProt: number; dCarb: number; warn?: string }

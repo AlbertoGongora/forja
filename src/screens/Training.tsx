@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useApp } from '../store'
 import { Win, ensureSession, KIND_ICON } from '../ui'
 import { addDays, dayShort, fmt, mondayOf, today, parse } from '../engine/dates'
-import { dayType, isBlockDone, phaseFor, planSession, weekNumber } from '../engine/program'
+import { dayType, effective, isBlockDone, phaseFor, planSession, weekNumber } from '../engine/program'
 import { EX } from '../engine/exercises'
 import { Grimoire } from './Grimoire'
 import { db } from '../db'
@@ -23,6 +23,12 @@ export function Training({ initialDate }: { initialDate?: string }) {
       {book && <Grimoire onClose={() => setBook(false)} />}
       <Win title={`Semana ${week}`} right={<div className="row"><button className="btn sm ghost" onClick={() => setSel(addDays(sel, -7))}>◀</button><button className="btn sm ghost" onClick={() => setSel(today())}>Hoy</button><button className="btn sm ghost" onClick={() => setSel(addDays(sel, 7))}>▶</button></div>}>
         <div className="sub small">Fase <span className="gold">{ph.name}</span> · {ph.desc}</div>
+        {effective(p).injuries.length > 0 && (
+          <details className="mt">
+            <summary className="small">🩹 Adaptado a: <span className="gold">{effective(p).injuries.map((i) => i.name).join(', ')}</span></summary>
+            {effective(p).injuries.map((i) => <div key={i.id} className="sub small" style={{ marginTop: 4 }}>• <b>{i.name}:</b> {i.tip}</div>)}
+          </details>
+        )}
         <button className="btn ghost sm block mt" onClick={() => setBook(true)}>📖 Grimorio: los métodos que usa tu programa</button>
         <div className="week mt">
           {[0, 1, 2, 3, 4, 5, 6].map((i) => {

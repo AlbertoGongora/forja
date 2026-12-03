@@ -2,13 +2,13 @@ import { useRef, useState } from 'react'
 import { Win } from '../ui'
 import { db, importAll } from '../db'
 import { BACKUP_NAME, backupSupported, linkBackupFolder } from '../backup'
+import { InjuryList } from './Injuries'
 import { ageFrom, mondayOf, today } from '../engine/dates'
 import { targets } from '../engine/nutrition'
-import type { Joint, Profile } from '../types'
+import type { Profile } from '../types'
 
 // Formulario inicial en 4 pasos: sirve para cualquier persona que instale la app.
 const DOW = [[1, 'L'], [2, 'M'], [3, 'X'], [4, 'J'], [5, 'V'], [6, 'S'], [0, 'D']] as const
-const JOINTS: Joint[] = ['hombro', 'rodilla', 'espalda']
 const STEPS = ['Tu personaje', 'Objetivo y dieta', 'Entrenamiento', 'Cocina y botín']
 
 const OFFSET = { nuevo: 0, reinicio: 0, activo: 4 } as const
@@ -18,7 +18,7 @@ export function Onboarding() {
   const [p, setP] = useState<Profile>({
     id: 'me', name: '', sex: 'h', birthDate: '', heightCm: 0, startWeightKg: 0,
     activity: 1.375, dietMode: 'keto', goal: 'perder', trainingDays: [1, 3, 5],
-    programStart: mondayOf(today()), sensitiveJoints: [], bannedExercises: [],
+    programStart: mondayOf(today()), sensitiveJoints: [], injuries: [], bannedExercises: [],
     diners: 1, batchCooking: true, dislikedFoods: [], rewardText: '', createdAt: today(), experience: 'reinicio',
   })
   const [dislikes, setDislikes] = useState('')
@@ -124,10 +124,8 @@ export function Onboarding() {
               <button key={v} className={`btn ${p.experience === v ? 'on' : 'ghost'}`} style={{ textAlign: 'left' }} onClick={() => set({ experience: v })}>{l}<div className="small" style={{ fontWeight: 400 }}>{d}</div></button>
             ))}
           </div>
-          <div className="sub small mt">¿Alguna zona tocada o con molestias? (se usarán variantes más amables)</div>
-          <div className="row mt">
-            {JOINTS.map((j) => <button key={j} className={`btn sm grow ${p.sensitiveJoints.includes(j) ? 'warn' : 'ghost'}`} onClick={() => set({ sensitiveJoints: toggle(p.sensitiveJoints, j) })}>{j}</button>)}
-          </div>
+          <div className="sub small mt" style={{ marginBottom: 8 }}>¿Alguna lesión o zona tocada? Marca las que tengas. El programa usará variantes más amables. Luego solo verás las que marques.</div>
+          <InjuryList selected={p.injuries ?? []} onToggle={(id) => set({ injuries: toggle(p.injuries ?? [], id) })} />
         </Win>
       )}
 
@@ -135,11 +133,9 @@ export function Onboarding() {
         <>
           <Win title="Cocina">
             <label className="row small"><input type="checkbox" style={{ width: 'auto' }} checked={p.batchCooking} onChange={(e) => set({ batchCooking: e.target.checked })} /> Cocinar por lotes (un día cocinas para 2-3)</label>
-            <div className="grid2 mt">
-              <label className="f">Personas que comen lo mismo<input type="number" min={1} value={p.diners} onChange={(e) => set({ diners: Math.max(1, +e.target.value) })} /></label>
-              <label className="f">Alimentos que no tomas<input value={dislikes} placeholder="anchoa, salmón…" onChange={(e) => setDislikes(e.target.value)} /></label>
-            </div>
+            <label className="f mt">Alimentos que no tomas<input value={dislikes} placeholder="anchoa, salmón…" onChange={(e) => setDislikes(e.target.value)} /></label>
             <div className="sub small mt">Separa los alimentos con comas. Las recetas que los lleven no aparecerán. Si es una alergia, revisa siempre las etiquetas.</div>
+            <div className="sub small mt">👨‍👩‍👧‍👦 ¿Cocinas para tu familia? Después podrás añadir a cada persona en ⚙️ Ajustes → Hogar, y la app calculará sus raciones y la compra.</div>
           </Win>
           {backupSupported() && (
             <Win title="💾 Copia automática (recomendado)">

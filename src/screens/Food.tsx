@@ -7,12 +7,16 @@ import { FOODS, household, substitutes } from '../engine/foods'
 import { db } from '../db'
 import { dayMacros, shoppingList } from '../engine/mealplan'
 import type { MealPlan, PlannedMeal } from '../types'
+import { familyMeal, portions, sideFor, type Portion } from '../engine/household'
 
 export function Food() {
   const { profile: p, t, plans, toast, checkpoint } = useApp()
   const [ws, setWs] = useState(mondayOf(today()))
   const [sel, setSel] = useState(today())
   const [view, setView] = useState<'menu' | 'compra'>('menu')
+  const hasFamily = (p.household?.length ?? 0) > 0
+  const [mode, setMode] = useState<'solo' | 'familia'>(hasFamily ? p.menuMode ?? 'solo' : 'solo')
+  const pors = portions(p, t)
   const plan = plans.find((x) => x.weekStart === ws)
 
   useEffect(() => { if (!plan) ensurePlan(p, t, plans, ws) }, [plan, ws])
@@ -32,6 +36,12 @@ export function Food() {
         <div className="sub small mt">Metabolismo basal {t.bmr} · gasto total {t.tdee} kcal. {t.note}</div>
       </Win>
 
+      {hasFamily && view === 'menu' && (
+        <div className="row" style={{ marginBottom: 8 }}>
+          <button className={`btn sm grow ${mode === 'solo' ? 'on' : 'ghost'}`} onClick={() => setMode('solo')}>👤 Solo yo</button>
+          <button className={`btn sm grow ${mode === 'familia' ? 'on' : 'ghost'}`} onClick={() => setMode('familia')}>👨‍👩‍👧‍👦 Familia ({1 + (p.household?.length ?? 0)})</button>
+        </div>
+      )}
       <div className="row" style={{ marginBottom: 12 }}>
         <button className={`btn grow ${view === 'menu' ? 'gold' : 'ghost'}`} onClick={() => setView('menu')}>Menú</button>
         <button className={`btn grow ${view === 'compra' ? 'gold' : 'ghost'}`} onClick={() => setView('compra')}>🛒 Compra</button>
@@ -56,14 +66,14 @@ export function Food() {
               Total día: {tot.kcal} kcal · P{tot.protein} · G{tot.fat} · HC{tot.netCarbs}
             </div>
           )}
-          {day.meals.map((m) => <MealCard key={m.slot} m={m} diners={p.diners} disliked={p.dislikedFoods} onSwap={async (orig, sub, batch) => {
+          {day.meals.map((m) => <MealCard key={m.slot} m={m} pors={mode === 'familia' ? pors : null} you={p.name} disliked={p.dislikedFoods} onSwap={async (orig, sub, batch) => {
             await swapIngredient(plan!, day.date, m, orig, sub, batch)
             toast(sub ? '🔁 Ingrediente cambiado' : 'Ingrediente original restaurado')
             checkpoint()
           }} />)}
         </>
       )}
-      {view === 'compra' && plan && <Shopping ws={ws} />}
+      {view === 'compra' && plan && <Shopping ws={ws} pors={pors} initial={hasFamily ? p.menuMode ?? 'solo' : 'solo'} />}
     </>
   )
 }
@@ -83,13 +93,15 @@ async function swapIngredient(plan: MealPlan, date: string, target: PlannedMeal,
   await db.plans.put({ ...plan, days })
 }
 
-function MealCard({ m, diners, disliked, onSwap }: { m: PlannedMeal; diners: number; disliked: string[]; onSwap: (orig: string, sub: [string, number] | null, batch: boolean) => void }) {
+function MealCard({ m, pors, you, disliked, onSwap }: { m: PlannedMeal; pors: Portion[] | null; you: string; disliked: string[]; onSwap: (orig: string, sub: [string, number] | null, batch: boolean) => void }) {
   const r = REC[m.recipeId]
   const mac = mealMacros(m)
   const batchDays = m.batchLabel?.includes('lun-mié') || m.batchLabel?.includes('jue-sáb') ? 3 : m.batchLabel ? 2 : 1
   const cookMult = m.cookToday && m.batchLabel ? batchDays : 1
   const [swap, setSwap] = useState<{ orig: string; cur: string; grams: number } | null>(null)
   const subs = Object.entries(m.subs ?? {})
+  const fam = pors ? familyMeal(m, pors) : null
+  const plates = fam ? fam.plateTotal : 1
   return (
     <section className="win">
       {swap && <SwapModal orig={swap.orig} cur={swap.cur} baseGrams={REC[m.recipeId].ing.find(([f]) => f === swap.orig)![1]} factor={m.factor} disliked={disliked} batch={!!m.batchLabel}
@@ -100,13 +112,28 @@ function MealCard({ m, diners, disliked, onSwap }: { m: PlannedMeal; diners: num
           <div style={{ fontWeight: 700, marginTop: 2 }}>{r.name}</div>
           <div className="sub small mono">{mac.kcal} kcal · P{mac.protein} · G{mac.fat} · HC{mac.netCarbs} · ración ×{m.factor}</div>
           <div className="sub small" style={{ marginTop: 4 }}>▾ toca para plegar/desplegar</div>
-          {m.batchLabel && (m.cookToday ? <div className="small gold">🔪 Hoy cocinas el lote ({cookMult} raciones{diners > 1 ? ` × ${diners} personas` : ''})</div> : <div className="small ok">📦 Del táper: solo calentar</div>)}
+          {m.batchLabel && (m.cookToday ? <div className="small gold">🔪 Hoy cocinas el lote ({cookMult} días{fam ? ` · ${1 + pors!.length} personas` : ''})</div> : <div className="small ok">📦 Del táper: solo calentar</div>)}
         </summary>
         <hr />
-        <h3>Ingredientes {cookMult * diners > 1 ? `(para ${cookMult * diners} raciones)` : '(1 ración)'}</h3>
+        {fam && (
+          <div className="small" style={{ marginBottom: 8 }}>
+            <h3>👨‍👩‍👧‍👦 Reparto</h3>
+            <div className="row between"><span>{you}</span><span className="mono">1 ración (keto)</span></div>
+            {pors!.map((x) => {
+              const side = sideFor(m, x)
+              return (
+                <div key={x.member.id} className="row between" style={{ padding: '2px 0' }}>
+                  <span>{x.member.name} <span className="sub">· {x.diet}</span></span>
+                  <span className="mono" style={{ textAlign: 'right' }}>×{x.plate.toString().replace('.', ',')}{side && <span className="gold"> + {side.grams} g {FOODS[side.food].name.toLowerCase().replace(' (en crudo)', '')}{household(side.food, side.grams) ? ` (≈ ${household(side.food, side.grams)})` : ''}</span>}</span>
+                </div>
+              )
+            })}
+          </div>
+        )}
+        <h3>Ingredientes {fam ? `(familia${cookMult > 1 ? `, ${cookMult} días` : ''})` : cookMult > 1 ? `(para ${cookMult} raciones)` : '(1 ración)'}</h3>
         <div className="sub small" style={{ marginBottom: 4 }}>¿Te falta algo? Toca 🔁 para cambiarlo por un equivalente.</div>
         {mealIng(m).map(([f, g, was]) => {
-          const grams = Math.round(g * m.factor * cookMult * diners)
+          const grams = Math.round(g * m.factor * cookMult * plates)
           const hh = household(f, grams)
           return (
             <div key={was ?? f} className="row between small" style={{ padding: '4px 0', gap: 6 }}>
@@ -116,7 +143,14 @@ function MealCard({ m, diners, disliked, onSwap }: { m: PlannedMeal; diners: num
             </div>
           )
         })}
+        {fam && Object.entries(fam.sides).map(([f, g]) => (
+          <div key={f} className="row between small" style={{ padding: '4px 0' }}>
+            <span className="grow">➕ {FOODS[f].name} <span className="sub">(guarnición, aparte)</span></span>
+            <span className="mono">{Math.round(g * cookMult)} g{household(f, g * cookMult) ? <span className="gold"> · ≈ {household(f, g * cookMult)}</span> : ''}</span>
+          </div>
+        ))}
         <h3 style={{ marginTop: 14 }}>Cómo se hace</h3>
+        {fam && Object.keys(fam.sides).length > 0 && <div className="small gold" style={{ marginBottom: 6 }}>➕ Guarnición: {Object.keys(fam.sides).map((f) => SIDE_HOW[f]).join(' ')}</div>}
         {subs.length > 0 && <div className="small gold" style={{ marginBottom: 6 }}>🔁 En los pasos, usa {subs.map(([o, [n]]) => `${FOODS[n].name.toLowerCase()} donde ponga ${FOODS[o].name.toLowerCase()}`).join('; ')}.</div>}
         <ol className="small" style={{ paddingLeft: 20, margin: 0 }}>{r.steps.map((s, i) => <li key={i} style={{ marginBottom: 7, lineHeight: 1.45 }}>{s}</li>)}</ol>
         {r.batch && <div className="small ok mt">📦 Conservación: táper hermético en la nevera hasta 3 días. Recalienta 2-3 min en el micro, tapado.</div>}
@@ -149,12 +183,27 @@ function SwapModal({ orig, cur, baseGrams, factor, disliked, batch, onClose, onP
   )
 }
 
-function Shopping({ ws }: { ws: string }) {
+const SIDE_HOW: Record<string, string> = {
+  arroz: 'Arroz: hierve en agua con sal (2 partes de agua por 1 de arroz) 15-18 min y deja reposar tapado 5 min.',
+  pasta: 'Pasta: en agua hirviendo con sal, el tiempo del paquete (8-11 min). Mezcla con la salsa en el plato de quien la coma.',
+  patata: 'Patata: en dados, al horno 25-30 min a 200 °C con un poco de aceite, o cocida 15-20 min.',
+  pan: 'Pan: tostado o tal cual, al lado.',
+  pan_hamburguesa: 'Pan de hamburguesa: tuéstalo 1 min en la sartén y monta la burger dentro.',
+  tortilla_trigo: 'Tortillas: calienta 20 s por lado en la sartén y rellena con el guiso.',
+  pan_pita: 'Pita: calienta 1 min en la sartén o tostadora y rellena o acompaña.',
+  platano: 'Fruta: un plátano o fruta de temporada al lado.',
+}
+
+function Shopping({ ws, pors, initial }: { ws: string; pors: Portion[]; initial: 'solo' | 'familia' }) {
   const { plans, profile: p } = useApp()
   const plan = plans.find((x) => x.weekStart === ws)!
-  const list = shoppingList(plan, p.diners)
-  const key = `forja:compra:${ws}`
-  const [checked, setChecked] = useState<string[]>(() => { try { return JSON.parse(localStorage.getItem(key) || '[]') } catch { return [] } })
+  const hasFamily = pors.length > 0
+  const [mode, setMode] = useState<'solo' | 'familia'>(initial)
+  const list = shoppingList(plan, mode === 'familia' ? pors : null)
+  const key = `forja:compra:${ws}:${mode}`
+  const read = () => { try { return JSON.parse(localStorage.getItem(key) || '[]') as string[] } catch { return [] } }
+  const [checked, setChecked] = useState<string[]>(read)
+  useEffect(() => setChecked(read()), [key])
   const toggle = (f: string) => {
     const n = checked.includes(f) ? checked.filter((x) => x !== f) : [...checked, f]
     setChecked(n)
@@ -163,6 +212,12 @@ function Shopping({ ws }: { ws: string }) {
   const aisles = [...new Set(list.map((x) => x.aisle))]
   return (
     <>
+      {hasFamily && (
+        <div className="row" style={{ marginBottom: 12 }}>
+          <button className={`btn sm grow ${mode === 'solo' ? 'on' : 'ghost'}`} onClick={() => setMode('solo')}>👤 Solo yo</button>
+          <button className={`btn sm grow ${mode === 'familia' ? 'on' : 'ghost'}`} onClick={() => setMode('familia')}>👨‍👩‍👧‍👦 Familia</button>
+        </div>
+      )}
       {aisles.map((a) => (
         <Win key={a} title={a}>
           {list.filter((x) => x.aisle === a).map((x) => (
@@ -172,7 +227,7 @@ function Shopping({ ws }: { ws: string }) {
           ))}
         </Win>
       ))}
-      <div className="sub small center">Cantidades para {p.diners} {p.diners > 1 ? 'personas' : 'persona'} · añade sal, especias y hierbas a tu gusto.</div>
+      <div className="sub small center">{mode === 'familia' ? `Para ${p.name} y ${pors.map((x) => x.member.name).join(', ')}, guarniciones incluidas.` : `Solo para ${p.name}.`} Añade sal, especias y hierbas a tu gusto.</div>
     </>
   )
 }
