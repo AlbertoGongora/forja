@@ -21,12 +21,18 @@ export interface Encounter {
   defeated: number
 }
 
-// Bestiario propio
-const BESTIARY: Record<number, [string, string][]> = {
-  1: [['Limo Perezoso', '🟢'], ['Rata del Sofá', '🐀'], ['Murciélago Nocturno', '🦇'], ['Diablillo del Antojo', '😈'], ['Seta Somnolienta', '🍄'], ['Caracol Lento', '🐌']],
-  2: [['Goblin Saqueanevera', '👺'], ['Lobo de la Desgana', '🐺'], ['Esqueleto Crujiente', '💀'], ['Arpía del Snack', '🦅'], ['Gusano de Azúcar', '🪱'], ['Araña de la Excusa', '🕷️']],
-  3: [['Orco del Atracón', '👹'], ['Gárgola Rígida', '🗿'], ['Mímico de la Despensa', '📦'], ['Ogro Sedentario', '🧌'], ['Escorpión del Cansancio', '🦂'], ['Serpiente del Mañana', '🐍']],
-  4: [['Elemental de la Pereza', '🌪️'], ['Caballero Oxidado', '🛡️'], ['Quimera del Estancamiento', '🦁'], ['Golem de Grasa', '🪨'], ['Kraken del Sofá', '🐙'], ['Vampiro del Sueño', '🧛']],
+// Bestiario: criaturas de la mitología y el folclore de todo el mundo (dominio público),
+// con diseños pixel art propios. 4 rangos que se desbloquean con tu nivel.
+const BESTIARY: Record<number, string[]> = {
+  1: ['Limo Perezoso', 'Limo Gelatinoso', 'Rata del Sofá', 'Murciélago Nocturno', 'Diablillo del Antojo', 'Seta Somnolienta',
+      'Caracol Lento', 'Fuego Fatuo', 'Mandrágora Gritona', 'Kobold Ladrón', 'Gremlin del Picoteo', 'Cangrejo Ermitaño',
+      'Ojo Vigía', 'Duende Travieso', 'Escarabajo Pelotero'],
+  2: ['Goblin Saqueanevera', 'Lobo de la Desgana', 'Esqueleto Crujiente', 'Arpía del Snack', 'Gusano de Azúcar', 'Araña de la Excusa',
+      'Zombi del Lunes', 'Cocatriz', 'Basilisco', 'Licántropo', 'Gnomo Gruñón', 'Ent Joven', 'Kappa', 'Tengu', 'Sílfide Burlona'],
+  3: ['Orco del Atracón', 'Gárgola Rígida', 'Mímico de la Despensa', 'Ogro Sedentario', 'Escorpión del Cansancio', 'Serpiente del Mañana',
+      'Minotauro', 'Cíclope', 'Troll de Cueva', 'Momia Pesada', 'Lamia', 'Mantícora', 'Ent Anciano', 'Oni Rojo', 'Cangrejo Gigante'],
+  4: ['Elemental de la Pereza', 'Caballero Oxidado', 'Quimera del Estancamiento', 'Golem de Grasa', 'Kraken del Sofá', 'Vampiro del Sueño',
+      'Oni Azul', 'Yeti', 'Wendigo', 'Salamandra', 'Wyvern', 'Grifo', 'Efrit Ígneo', 'Banshee', 'Ojo Abismal', 'Naga', 'Fénix Oscuro', 'Elemental de Fuego'],
 }
 
 export const WEEK_BOSSES = [
@@ -38,6 +44,10 @@ export const WEEK_BOSSES = [
   { name: 'Dragón del Atracón', icon: '🐲' },
   { name: 'Titán del Sofá', icon: '🗻' },
   { name: 'Leviatán del Mañana', icon: '🌊' },
+  { name: 'Tiamat del Exceso', icon: '🐉' },
+  { name: 'Minotauro del Laberinto', icon: '🐂' },
+  { name: 'Kraken Abisal', icon: '🐙' },
+  { name: 'Grifo de la Tormenta', icon: '🦅' },
 ]
 
 function hash(s: string) {
@@ -46,10 +56,16 @@ function hash(s: string) {
   return Math.abs(h)
 }
 
+// Tu rango actual + algún enemigo del rango anterior, para que haya variedad
 function monster(date: string, slot: string, tier: number): [string, string] {
-  const list = BESTIARY[Math.min(4, Math.max(1, tier))]
-  return list[hash(date + slot) % list.length]
+  const t = Math.min(4, Math.max(1, tier))
+  const h = hash(date + slot)
+  const pool = t > 1 && h % 4 === 0 ? BESTIARY[t - 1] : BESTIARY[t]
+  return [pool[Math.floor(h / 4) % pool.length], '👾']
 }
+
+export const BESTIARY_SIZE = Object.values(BESTIARY).flat().length
+export const BESTIARY_TIERS = BESTIARY
 
 export function encounterFor(
   p: Profile, date: string, sessions: Session[], meals: MealLog[], body: BodyLog[], plans: MealPlan[], level: number,

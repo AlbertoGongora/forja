@@ -2,7 +2,7 @@ import type { BodyLog, MealLog, MealPlan, Profile, Session, StrengthBlock } from
 import { addDays, mondayOf, today } from './dates'
 import { bestE1rm, dayType } from './program'
 import type { Targets } from './nutrition'
-import { bossFor, encounterFor, CLEAR_DAY_XP, RARITY_XP, type BossFight, type Encounter, type Trophy } from './encounters'
+import { bossFor, encounterFor, CLEAR_DAY_XP, RARITY_XP, BESTIARY_SIZE, type BossFight, type Encounter, type Trophy } from './encounters'
 
 // ===== Sistema RPG: todo sale de datos reales =====
 
@@ -37,6 +37,7 @@ export interface GameState {
   encounter: Encounter
   trophies: Trophy[]
   clearedDays: number
+  defeatedNames: string[]
   streak: number
   wildcardsUsed: number
   prs: { date: string; exerciseId: string; value: number }[]
@@ -95,10 +96,15 @@ export function computeGame(p: Profile, sessions: Session[], body: BodyLog[], me
 
   // Días limpios (todos los enemigos derrotados)
   let clearedDays = 0
-  for (let d = p.createdAt ?? p.programStart; d < now; d = addDays(d, 1))
-    if (encounterFor(p, d, sessions, meals, body, plans, lvl0).cleared) clearedDays++
+  const defeated = new Set<string>()
+  for (let d = p.createdAt ?? p.programStart; d < now; d = addDays(d, 1)) {
+    const enc = encounterFor(p, d, sessions, meals, body, plans, lvl0)
+    if (enc.cleared) clearedDays++
+    enc.enemies.forEach((e) => e.defeated && defeated.add(e.name))
+  }
   const encounter = encounterFor(p, now, sessions, meals, body, plans, lvl0)
   if (encounter.cleared) clearedDays++
+  encounter.enemies.forEach((e) => e.defeated && defeated.add(e.name))
   xp += clearedDays * CLEAR_DAY_XP
 
   // Jefes del viernes y trofeos
@@ -151,6 +157,8 @@ export function computeGame(p: Profile, sessions: Session[], body: BodyLog[], me
     ach('kg10', 'Doble dígito', 'Pierde 10 kg', '🎯', lost >= 10),
     ach('jefe1', 'Matajefes', 'Derrota tu primer jefe del viernes', '👑', bossesDefeated >= 1),
     ach('oro', 'Semana dorada', 'Consigue un trofeo de oro', '🥇', trophies.some((x) => x.rarity === 'oro')),
+    ach('bestia20', 'Cazador de bestias', 'Registra 20 criaturas en el bestiario', '📖', defeated.size >= 20),
+    ach('bestia63', 'Bestiario completo', 'Registra todas las criaturas', '🐲', defeated.size >= BESTIARY_SIZE),
     ach('limpio', 'Campo limpio', 'Derrota a todos los enemigos de un día', '✨', clearedDays >= 1),
     ach('def20', 'Armadura articular', '20 sesiones de fuerza sin molestias', '🧱', painFree >= 20),
   ]
@@ -159,7 +167,7 @@ export function computeGame(p: Profile, sessions: Session[], body: BodyLog[], me
   const ti = Math.min(TITLES.length - 1, Math.floor((level - 1) / 5))
   return {
     xp, level, title: TITLES[ti], nextXp: xpToReach(level + 1), prevXp: xpToReach(level), stats, jobs, achievements,
-    boss, encounter, trophies: trophies.reverse(), clearedDays, streak, wildcardsUsed: wildcards, prs: prs.reverse(), dietDays: dd,
+    boss, encounter, trophies: trophies.reverse(), clearedDays, defeatedNames: [...defeated, ...trophies.map((t) => t.name.replace('Trofeo: ', ''))], streak, wildcardsUsed: wildcards, prs: prs.reverse(), dietDays: dd,
   }
 }
 

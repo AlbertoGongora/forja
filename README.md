@@ -9,6 +9,7 @@ PWA para el móvil que programa el entrenamiento de gimnasio, genera menús keto
 - **Nutrición:** cálculo Mifflin-St Jeor, objetivo con ajuste automático según la tendencia de peso de 14 días, modos keto / low-carb / normal.
 - **Menús automáticos:** optimizador por día (kcal, proteína, carbos), cocina por lotes, raciones escaladas y lista de la compra por pasillos.
 - **Lesiones:** catálogo de 19 lesiones habituales (hombro, codo, muñeca, espalda, cadera, rodilla, tobillo); cada una cambia ejercicios, cargas y consejos.
+- **Bestiario:** 63 criaturas de mitología y folclore (4 rangos por nivel) + 12 jefes, con sprites propios y colección para completar.
 - **Avatares:** 36 avatares pixel art originales estilo SNES 16×24 con sombreado de 3 tonos (6 clases × 6 variantes) para tu héroe y los NPCs.
 - **Modo familia:** miembros del hogar con edad, peso, altura, deporte y dieta (menores siempre normal). Mismo plato para todos + guarnición de hidratos por persona; menú y compra en 'Solo yo' o 'Familia'. Cada NPC puede tener alimentos que no come: se le pone un sustituto solo en su ración.
 - **Sustituciones:** cambia cualquier ingrediente por un equivalente (gramos recalculados por proteína, peso o calorías), para un día o todo el lote.

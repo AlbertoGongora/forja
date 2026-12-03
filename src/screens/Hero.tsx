@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import { useApp } from '../store'
 import { Bar, Win } from '../ui'
-import { RARITY_ICON } from '../engine/encounters'
+import { RARITY_ICON, BESTIARY_TIERS, WEEK_BOSSES } from '../engine/encounters'
 import { Sprite } from '../sprites'
 import { InjuryChips } from './Injuries'
 import { HouseholdPanel } from './Household'
@@ -78,6 +78,37 @@ export function Hero({ initialTab = 'hoja' }: { initialTab?: 'hoja' | 'trofeos' 
                 ))}
               </div>
             )}
+          </Win>
+          <Win title={`📖 Bestiario ${game.defeatedNames.filter((n) => !WEEK_BOSSES.some((b) => b.name === n)).length}/${Object.values(BESTIARY_TIERS).flat().length}`}>
+            <div className="sub small">Criaturas de la mitología y el folclore. Derrota una para registrarla. Los rangos se desbloquean al subir de nivel (cada 5 niveles).</div>
+            {Object.entries(BESTIARY_TIERS).map(([tier, list]) => (
+              <div key={tier}>
+                <h3 style={{ marginTop: 12 }}>Rango {tier} {game.level < (Number(tier) - 1) * 5 + 1 && <span className="sub">· desde nivel {(Number(tier) - 1) * 5 + 1}</span>}</h3>
+                <div className="grid4">
+                  {list.map((n) => {
+                    const seen = game.defeatedNames.includes(n)
+                    return (
+                      <div key={n} className="center" style={{ fontSize: 10, lineHeight: 1.15 }}>
+                        <div style={{ display: 'flex', justifyContent: 'center', filter: seen ? 'none' : 'brightness(0)', opacity: seen ? 1 : 0.5 }}><Sprite name={n} size={40} /></div>
+                        <div className={seen ? '' : 'sub'}>{seen ? n : '???'}</div>
+                      </div>
+                    )
+                  })}
+                </div>
+              </div>
+            ))}
+            <h3 style={{ marginTop: 12 }}>Jefes del viernes</h3>
+            <div className="grid4">
+              {WEEK_BOSSES.map((b) => {
+                const seen = game.defeatedNames.includes(b.name)
+                return (
+                  <div key={b.name} className="center" style={{ fontSize: 10, lineHeight: 1.15 }}>
+                    <div style={{ display: 'flex', justifyContent: 'center', filter: seen ? 'none' : 'brightness(0)', opacity: seen ? 1 : 0.5 }}><Sprite name={b.name} size={44} /></div>
+                    <div className={seen ? 'gold' : 'sub'}>{seen ? b.name : '???'}</div>
+                  </div>
+                )
+              })}
+            </div>
           </Win>
           <Win title="Logros">
             <div className="ach">
