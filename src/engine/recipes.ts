@@ -94,7 +94,8 @@ export const REC = Object.fromEntries(RECIPES.map((r) => [r.id, r])) as Record<s
 
 // Ingredientes de una comida planificada, con sustituciones aplicadas (gramos por ración base)
 export function mealIng(m: PlannedMeal): [string, number, string?][] {
-  return REC[m.recipeId].ing.map(([f, g]) => (m.subs?.[f] ? [m.subs[f][0], m.subs[f][1], f] : [f, g]))
+  // subs[f] = [alimento, gramos]: si el alimento es otro, es una sustitución; si es el mismo, solo cambia la cantidad
+  return REC[m.recipeId].ing.map(([f, g]) => (m.subs?.[f] ? (m.subs[f][0] === f ? [f, m.subs[f][1]] : [m.subs[f][0], m.subs[f][1], f]) : [f, g]))
 }
 export function mealMacros(m: PlannedMeal): Macros {
   return ingMacros(mealIng(m), m.factor)

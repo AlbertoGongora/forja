@@ -66,9 +66,9 @@ export function Food() {
               Total día: {tot.kcal} kcal · P{tot.protein} · G{tot.fat} · HC{tot.netCarbs}
             </div>
           )}
-          {day.meals.map((m) => <MealCard key={m.slot} m={m} pors={mode === 'familia' ? pors : null} you={p.name} disliked={p.dislikedFoods} onSwap={async (orig, sub, batch) => {
+          {day.meals.map((m) => <MealCard key={m.slot} m={m} pors={mode === 'familia' ? pors : null} you={p.name} disliked={p.dislikedFoods} onSwap={async (orig, sub, batch, msg) => {
             await swapIngredient(plan!, day.date, m, orig, sub, batch)
-            toast(sub ? '🔁 Ingrediente cambiado' : 'Ingrediente original restaurado')
+            toast(msg ?? (sub ? '🔁 Ingrediente cambiado' : 'Ingrediente original restaurado'))
             checkpoint()
           }} />)}
         </>
@@ -90,16 +90,28 @@ async function swapIngredient(plan: MealPlan, date: string, target: PlannedMeal,
       return { ...m, subs }
     }),
   }))
-  await db.plans.put({ ...plan, days })
+  const updated = { ...plan, days }
+  await db.plans.put(updated)
+  // Si esa comida ya estaba registrada como comida, actualiza sus macros con las cantidades nuevas
+  for (const d of days)
+    for (const m of d.meals) {
+      const log = await db.meals.get(`${d.date}|${m.slot}`)
+      if (log && log.status === 'comido') {
+        const mac = mealMacros(m)
+        if (mac.kcal !== log.kcal || mac.protein !== log.protein) await db.meals.put({ ...log, kcal: mac.kcal, protein: mac.protein, netCarbs: mac.netCarbs, fat: mac.fat })
+      }
+    }
 }
 
-function MealCard({ m, pors, you, disliked, onSwap }: { m: PlannedMeal; pors: Portion[] | null; you: string; disliked: string[]; onSwap: (orig: string, sub: [string, number] | null, batch: boolean) => void }) {
+function MealCard({ m, pors, you, disliked, onSwap }: { m: PlannedMeal; pors: Portion[] | null; you: string; disliked: string[]; onSwap: (orig: string, sub: [string, number] | null, batch: boolean, msg?: string) => void }) {
   const r = REC[m.recipeId]
+  const [editing, setEditing] = useState<string | null>(null)
+  const [val, setVal] = useState('')
   const mac = mealMacros(m)
   const batchDays = m.batchLabel?.includes('lun-mié') || m.batchLabel?.includes('jue-sáb') ? 3 : m.batchLabel ? 2 : 1
   const cookMult = m.cookToday && m.batchLabel ? batchDays : 1
   const [swap, setSwap] = useState<{ orig: string; cur: string; grams: number } | null>(null)
-  const subs = Object.entries(m.subs ?? {})
+  const subs = Object.entries(m.subs ?? {}).filter(([o, [n]]) => o !== n) // solo sustituciones, no cambios de cantidad
   const fam = pors ? familyMeal(m, pors) : null
   return (
     <section className="win">
@@ -135,14 +147,37 @@ function MealCard({ m, pors, you, disliked, onSwap }: { m: PlannedMeal; pors: Po
           </div>
         )}
         <h3>Ingredientes {fam ? `(familia${cookMult > 1 ? `, ${cookMult} días` : ''})` : cookMult > 1 ? `(para ${cookMult} raciones)` : '(1 ración)'}</h3>
-        <div className="sub small" style={{ marginBottom: 4 }}>¿Te falta algo? Toca 🔁 para cambiarlo por un equivalente.</div>
+        <div className="sub small" style={{ marginBottom: 4 }}>¿Usaste más o menos? Toca los gramos para cambiarlos. ¿Te falta algo? Toca 🔁 para sustituirlo.{m.batchLabel ? ' Los cambios se aplican a todo el lote.' : ''}</div>
         {(fam ? fam.ing.map((x) => [x.food, x.grams / m.factor, x.was] as [string, number, string?]) : mealIng(m)).map(([f, g, was]) => {
           const grams = Math.round(g * m.factor * cookMult)
           const hh = household(f, grams)
+          const key = was ?? f
+          const baseG = REC[m.recipeId].ing.find(([x]) => x === key)?.[1] ?? 0
+          const edited = !!m.subs?.[key] && m.subs[key][0] === f && m.subs[key][1] !== baseG
+          const divisor = m.factor * cookMult * (fam ? fam.plateTotal : 1)
+          const save = () => {
+            const n = Number(val.replace(',', '.'))
+            setEditing(null)
+            if (!val || isNaN(n) || n < 0) return
+            const perServing = Math.round((n / divisor) * 10) / 10
+            onSwap(key, perServing === baseG && f === key ? null : [f, perServing], !!m.batchLabel, `✎ ${FOODS[f].name}: ${Math.round(n)} g · macros recalculadas`)
+          }
           return (
-            <div key={was ?? f} className="row between small" style={{ padding: '4px 0', gap: 6 }}>
+            <div key={key} className="row between small" style={{ padding: '4px 0', gap: 6 }}>
               <span className="grow">{FOODS[f].name}{was && <span className="gold small"> (en vez de {FOODS[was].name.toLowerCase()})</span>}</span>
-              <span className="mono" style={{ textAlign: 'right' }}>{grams} g{hh && <span className="gold"> · ≈ {hh}</span>}</span>
+              {editing === key ? (
+                <span className="row" style={{ gap: 4 }} onClick={(e) => e.preventDefault()}>
+                  <input type="number" inputMode="decimal" autoFocus value={val} onChange={(e) => setVal(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && save()} style={{ width: 72, padding: '4px 6px' }} />
+                  <span className="mono">g</span>
+                  <button className="btn sm on" style={{ padding: '3px 7px' }} aria-label="Guardar cantidad" onClick={save}>✔</button>
+                </span>
+              ) : (
+                <button className="mono" style={{ textAlign: 'right', background: 'none', border: 0, borderBottom: '1px dashed #8f97d6', padding: 0, cursor: 'pointer', color: edited ? 'var(--mp)' : 'inherit' }}
+                  aria-label={`Cambiar gramos de ${FOODS[f].name}`} onClick={(e) => { e.preventDefault(); setVal(String(grams)); setEditing(key) }}>
+                  {edited && '✎ '}{grams} g{hh && <span className="gold"> · ≈ {hh}</span>}
+                </button>
+              )}
+              {edited && editing !== key && <button className="btn sm ghost" style={{ padding: '3px 7px' }} aria-label="Volver a la cantidad original" onClick={(e) => { e.preventDefault(); onSwap(key, null, !!m.batchLabel, 'Cantidad original restaurada') }}>↩</button>}
               <button className="btn sm ghost" style={{ padding: '3px 7px' }} aria-label="Sustituir" onClick={(e) => { e.preventDefault(); setSwap({ orig: was ?? f, cur: f, grams: g }) }}>🔁</button>
             </div>
           )
