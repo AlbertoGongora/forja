@@ -3,7 +3,12 @@ import { useApp } from '../store'
 import { Win } from '../ui'
 import { db } from '../db'
 import { Sprite } from '../sprites'
-import { CHAPTERS, MEMORIES, NEXT_TEASER, type Chapter, type Ctx, type Line } from '../engine/story'
+import { ACTS, CHAPTERS, MEMORIES, type Chapter, type Ctx, type Line } from '../engine/story'
+import { CAMP_XP, campScene, partyAt } from '../engine/camp'
+import { xpToReach } from '../engine/game'
+import { mondayOf } from '../engine/dates'
+import { Bar } from '../ui'
+import { DEFAULT_AVATAR } from '../sprites'
 import { className } from '../engine/battle'
 import { effective } from '../engine/program'
 import { daysBetween, today } from '../engine/dates'
@@ -22,6 +27,7 @@ export function useStoryCtx(): Ctx {
     const t = weightTrend(body)
     return {
       name: p.name,
+      avatar: p.avatar ?? DEFAULT_AVATAR,
       g: (m: string, f: string) => (p.sex === 'm' ? f : m),
       cls: className(p),
       level: game.level,
@@ -40,10 +46,16 @@ export function useStoryCtx(): Ctx {
   }, [p, game, sessions, body, story])
 }
 
+// Capítulos en orden: el siguiente es el primero sin completar
 export function useNextChapter() {
   const { story } = useApp()
   const ctx = useStoryCtx()
-  return CHAPTERS.find((c) => !story.done.includes(c.id) && c.unlock(ctx)) ?? null
+  const next = CHAPTERS.find((c) => !story.done.includes(c.id)) ?? null
+  return next && next.unlock(ctx) ? next : null
+}
+export function usePendingChapter() {
+  const { story } = useApp()
+  return CHAPTERS.find((c) => !story.done.includes(c.id)) ?? null
 }
 
 // Lector estilo JRPG: retrato, nombre y texto que se escribe solo
@@ -130,26 +142,31 @@ export function StoryPanel() {
     <>
       <Win title="📜 Las Cuatro Llamas">
         <div className="sub small">Tu historia avanza con lo que haces de verdad. Lo que entrenas, comes y decides cambia lo que pasa.</div>
-        {CHAPTERS.map((c) => {
+        {CHAPTERS.map((c, idx) => {
+          const pendingIdx = CHAPTERS.findIndex((x) => !story.done.includes(x.id))
+          if (pendingIdx >= 0 && idx > pendingIdx) return null // los capítulos futuros quedan ocultos
           const done = story.done.includes(c.id)
-          const avail = c.unlock(ctx)
+          const prevDone = idx === 0 || story.done.includes(CHAPTERS[idx - 1].id)
+          const avail = c.unlock(ctx) && prevDone
+          const act = ACTS.find((a) => a.from === c.id)
+          const hidden = !done && !prevDone
           return (
-            <div key={c.id} className="item row between" style={{ opacity: avail || done ? 1 : 0.5 }}>
+            <div key={c.id}>
+            {act && <h3 style={{ marginTop: 14 }}>{act.name}</h3>}
+            <div className="item row between" style={{ opacity: avail || done ? 1 : 0.5 }}>
               <div>
                 <div className="small sub">{c.num}</div>
                 <b>{avail || done ? c.title : '???'}</b>
-                <div className="sub small">{done ? '✔ Completado' : avail ? `Disponible · +${c.xp} XP` : `🔒 ${c.requirement}`}</div>
+                <div className="sub small">{done ? '✔ Completado' : avail ? `Disponible · +${c.xp} XP` : hidden ? '🔒 Completa el anterior' : `🔒 ${c.requirement}`}</div>
               </div>
               {(avail || done) && <button className={`btn sm ${done ? 'ghost' : 'gold'}`} onClick={() => setOpen(c)}>{done ? 'Releer' : 'Jugar'}</button>}
             </div>
+            </div>
           )
         })}
-        <div className="item" style={{ opacity: 0.5 }}>
-          <div className="small sub">{NEXT_TEASER.num}</div>
-          <b>{NEXT_TEASER.title}</b>
-          <div className="sub small">{NEXT_TEASER.note}</div>
-        </div>
+        {(() => { const left = CHAPTERS.length - story.done.length - 1; return left > 0 ? <div className="sub small mt center">🔒 {left} capítulos más por descubrir, hasta el nivel 99.</div> : null })()}
       </Win>
+      <CampCard />
       <Win title={`💭 Recuerdos ${Math.min(game.trophies.length, MEMORIES.length)}/${MEMORIES.length}`}>
         <div className="sub small">Cada jefe del viernes que derrotas te devuelve un fragmento de memoria.</div>
         {MEMORIES.map((m, i) => (
@@ -167,7 +184,7 @@ export function StoryPanel() {
 export function NewChapterCard() {
   const next = useNextChapter()
   const [open, setOpen] = useState(false)
-  if (!next) return null
+  if (!next) return <CampCard />
   return (
     <>
       <Win title="📜 Nuevo capítulo">
@@ -178,5 +195,47 @@ export function NewChapterCard() {
       </Win>
       {open && <StoryReader chapter={next} onClose={() => setOpen(false)} />}
     </>
+  )
+}
+
+// ⛺ Semana de entrenamiento: cuando aún no tienes el nivel para el siguiente capítulo
+export function CampCard() {
+  const { story, game, profile: p, toast, checkpoint } = useApp()
+  const ctx = useStoryCtx()
+  const pending = usePendingChapter()
+  const [open, setOpen] = useState(false)
+  if (!pending || pending.unlock(ctx) || !pending.minLevel) return null
+  const ws = mondayOf(today())
+  const claimed = !!story.flags[`camp:${ws}`]
+  const lvlOk = game.level >= pending.minLevel
+  const need = Math.max(0, xpToReach(pending.minLevel) - game.xp)
+  const from = xpToReach(Math.max(1, game.level))
+  const weekIdx = Math.floor(daysBetween('2026-01-05', ws) / 7)
+  const lines = campScene(ctx, partyAt(story.done, story.flags), weekIdx)
+  const claim = async () => {
+    await db.meta.put({ key: 'story', value: { ...story, flags: { ...story.flags, [`camp:${ws}`]: true } } })
+    await db.profile.update('me', { xpBonus: (p.xpBonus ?? 0) + CAMP_XP })
+    toast(`⛺ +${CAMP_XP} XP de campamento`)
+    checkpoint()
+  }
+  return (
+    <Win title="⛺ Campamento · semana de entrenamiento">
+      <div className="small">Para continuar con <b>{pending.num}: ???</b> necesitas <b className="gold">{pending.requirement.toLowerCase()}</b>.</div>
+      {!lvlOk && <Bar kind="xp" value={game.xp - from} max={xpToReach(pending.minLevel) - from} label={`Nivel ${game.level} → ${pending.minLevel}`} right={`faltan ${need} XP`} />}
+      {lvlOk && <div className="sub small mt">Nivel alcanzado. Te falta derrotar más jefes del viernes ({ctx.trophies} ahora).</div>}
+      <div className="sub small mt">Como en los RPG de siempre: esta semana toca entrenar para estar a la altura. Cada sesión, comida y pesaje cuenta.</div>
+      <button className="btn ghost block mt" onClick={() => setOpen(!open)}>🔥 {open ? 'Ocultar' : 'Sentarse junto a la hoguera'}</button>
+      {open && (
+        <div className="mt">
+          {lines.map((l, i) => (
+            <div key={i} className="row" style={{ alignItems: 'flex-start', gap: 8, marginBottom: 8 }}>
+              {l.sprite && <Sprite name={l.sprite} size={36} />}
+              <div className="small">{l.who && <b className="gold">{l.who}: </b>}<span style={{ fontStyle: l.who ? 'normal' : 'italic' }}>{l.text}</span></div>
+            </div>
+          ))}
+          {!claimed ? <button className="btn gold block" onClick={claim}>Descansar junto al fuego (+{CAMP_XP} XP, 1 vez por semana)</button> : <div className="sub small center">Ya descansaste esta semana. Vuelve el lunes.</div>}
+        </div>
+      )}
+    </Win>
   )
 }

@@ -1,52 +1,14 @@
+import { ACT2, ACT3, ACT4 } from './story2'
 // ===== Modo historia: «Las Cuatro Llamas» =====
 // Historia ramificada y local. Cada escena es una función de tus datos reales (ctx),
 // así que el texto cambia según lo que hayas hecho de verdad. Las decisiones guardan
 // "flags" que cambian escenas posteriores. Preparado para, en el futuro, enchufar IA
 // en las escenas intermedias sin tocar la trama principal.
 
-export interface Ctx {
-  name: string
-  g: (m: string, f: string) => string // género
-  cls: string // nombre de clase
-  level: number
-  stats: { FUE: number; VIT: number; DEF: number; ESP: number }
-  sessions: number
-  weeks: number
-  best?: { exercise: string; kg: number }
-  lostKg: number
-  streak: number
-  dietOk: number
-  injuries: string[] // zonas: "hombro", "rodilla"…
-  trophies: number
-  lastBoss?: string
-  flags: Record<string, boolean>
-}
+import { BRANN, ILSE, HERALDO, N, S, flame, type Chapter } from './story-kit'
+export * from './story-kit'
 
-export interface Line { who?: string; sprite?: string; text: string }
-export interface Choice { label: string; next: string; set?: string; cond?: (c: Ctx) => boolean }
-export interface Scene { lines: (c: Ctx) => Line[]; choices?: Choice[]; next?: string; end?: boolean }
-export interface Chapter {
-  id: string
-  num: string
-  title: string
-  unlock: (c: Ctx) => boolean
-  requirement: string
-  xp: number
-  start: string
-  scenes: Record<string, Scene>
-  memory?: string
-}
-
-// Personajes
-const BRANN = { who: 'Maese Brann', sprite: 'av-guerrero-h6' }
-const ILSE = { who: 'Ilse', sprite: 'av-maga-h3' }
-const HERALDO = { who: 'El Heraldo', sprite: 'Liche del Estancamiento' }
-const N = (text: string): Line => ({ text })
-const S = (who: { who: string; sprite: string }, text: string): Line => ({ ...who, text })
-
-const flame = (v: number) => (v >= 40 ? 'arde con fuerza' : v >= 25 ? 'arde firme' : v >= 15 ? 'empieza a prender' : 'apenas humea')
-
-export const CHAPTERS: Chapter[] = [
+export const ACT1: Chapter[] = [
   // ───────────────────────── PRÓLOGO ─────────────────────────
   {
     id: 'prologo', num: 'Prólogo', title: 'El que no se movía', xp: 100, start: 'a',
@@ -125,7 +87,7 @@ export const CHAPTERS: Chapter[] = [
   // ───────────────────────── CAPÍTULO 1 ─────────────────────────
   {
     id: 'cap1', num: 'Capítulo 1', title: 'La Llama del Hierro', xp: 150, start: 'a',
-    unlock: (c) => c.level >= 3 || c.sessions >= 3, requirement: 'Nivel 3 o 3 sesiones completadas',
+    unlock: (c) => c.level >= 3 || c.sessions >= 3, requirement: 'Nivel 3 o 3 sesiones completadas', minLevel: 3,
     memory: 'Un estandarte con cuatro llamas. Tú lo sostenías. Alguien gritaba tu nombre desde muy lejos.',
     scenes: {
       a: {
@@ -193,7 +155,7 @@ export const CHAPTERS: Chapter[] = [
   // ───────────────────────── CAPÍTULO 2 ─────────────────────────
   {
     id: 'cap2', num: 'Capítulo 2', title: 'La despensa de los dioses', xp: 200, start: 'a',
-    unlock: (c) => c.level >= 6 && c.trophies >= 1, requirement: 'Nivel 6 y derrotar 1 jefe del viernes',
+    unlock: (c) => c.level >= 6 && c.trophies >= 1, requirement: 'Nivel 6 y derrotar 1 jefe del viernes', minLevel: 6,
     memory: 'Una mesa larga. Gente riendo. Tú también reías, antes de dejar de hacerlo.',
     scenes: {
       a: {
@@ -247,7 +209,7 @@ export const CHAPTERS: Chapter[] = [
   // ───────────────────────── CAPÍTULO 3 ─────────────────────────
   {
     id: 'cap3', num: 'Capítulo 3', title: 'El Camino Gris', xp: 250, start: 'a',
-    unlock: (c) => c.level >= 10 && c.trophies >= 2, requirement: 'Nivel 10 y derrotar 2 jefes del viernes',
+    unlock: (c) => c.level >= 10 && c.trophies >= 2, requirement: 'Nivel 10 y derrotar 2 jefes del viernes', minLevel: 10,
     memory: 'Un martillo golpeando piedra. Cada día. La misma hora. Alguien que no se rendía contigo.',
     scenes: {
       a: {
@@ -298,7 +260,13 @@ export const CHAPTERS: Chapter[] = [
   },
 ]
 
-export const NEXT_TEASER = { num: 'Capítulo 4', title: 'Quien apagó la primera Llama', note: '🔨 En construcción' }
+export const CHAPTERS: Chapter[] = [...ACT1, ...ACT2, ...ACT3, ...ACT4]
+export const ACTS: { name: string; from: string }[] = [
+  { name: 'Acto I · Ascua', from: 'prologo' },
+  { name: 'Acto II · El mundo de las Llamas', from: 'cap5' },
+  { name: 'Acto III · El Mundo en Pausa', from: 'cap13' },
+  { name: 'Acto IV · La Torre de Piedra', from: 'cap21' },
+]
 
 // Fragmentos de memoria: uno por cada jefe del viernes derrotado
 export const MEMORIES = [

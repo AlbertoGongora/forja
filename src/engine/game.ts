@@ -58,7 +58,7 @@ export const EPIC_UNLOCKS: { level: number; icon: string; name: string; desc: st
   { level: 50, icon: '🛡️', name: 'Equipo dorado', desc: 'Variantes doradas de todos los avatares.', building: true },
   { level: 60, icon: '⚔️', name: 'Segunda clase', desc: 'Combina dos clases y sus técnicas en combate.', building: true },
   { level: 70, icon: '🐉', name: 'Montura', desc: 'Una montura que te acompaña en el mapa y en los combates.', building: true },
-  { level: 80, icon: '🗺️', name: 'Arco final de la historia', desc: 'Los últimos capítulos del modo historia.', building: true },
+  { level: 80, icon: '🗺️', name: 'Arco final de la historia', desc: 'Se abre la Torre de Piedra en el modo historia.', building: false },
   { level: 90, icon: '👑', name: 'Jefes legendarios', desc: 'Jefes mensuales con retos de varias semanas.', building: true },
   { level: 99, icon: '⭐', name: 'Renacer', desc: 'Vuelve al nivel 1 con una estrella, conservando avatar, trofeos y bestiario.', building: true },
 ]
