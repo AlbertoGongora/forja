@@ -73,3 +73,24 @@ export function InstallButton({ compact = false }: { compact?: boolean }) {
     </div>
   )
 }
+
+// Versión instalada y botón para buscar actualización a mano
+export function VersionInfo() {
+  const [state, setState] = useState<'idle' | 'busy' | 'ok'>('idle')
+  const check = async () => {
+    setState('busy')
+    try {
+      const reg = await navigator.serviceWorker?.getRegistration()
+      await reg?.update()
+    } catch {}
+    setState('ok')
+    setTimeout(() => location.reload(), 800)
+  }
+  return (
+    <div className="small mt">
+      Versión <b className="mono">{__APP_VERSION__}</b>
+      <button className="btn sm ghost" style={{ marginLeft: 8 }} disabled={state === 'busy'} onClick={check}>{state === 'busy' ? 'Buscando…' : state === 'ok' ? 'Recargando…' : '🔄 Buscar actualización'}</button>
+      <div className="sub small">Se actualiza sola al abrirla. Nunca hace falta desinstalarla, y tus datos no se tocan.</div>
+    </div>
+  )
+}

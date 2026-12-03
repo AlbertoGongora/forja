@@ -5,6 +5,7 @@ import { addDays, dayShort, fmt, mondayOf, today, parse } from '../engine/dates'
 import { dayType, effective, isBlockDone, phaseFor, planSession, weekNumber } from '../engine/program'
 import { EX } from '../engine/exercises'
 import { Grimoire } from './Grimoire'
+import { Countdown, Elapsed, beep, parseDuration, useWakeLock } from '../timer'
 import { db } from '../db'
 import type { Block, Joint, Session, StrengthBlock } from '../types'
 
@@ -89,7 +90,7 @@ function Logger({ s }: { s: Session }) {
       if (Date.now() >= rest.end) {
         setRest(null)
         toast('⏱️ ¡Descanso terminado! Siguiente serie')
-        try { navigator.vibrate?.([200, 100, 200]) } catch {}
+        beep()
       }
     }, 500)
     return () => clearInterval(id)
@@ -102,9 +103,12 @@ function Logger({ s }: { s: Session }) {
     if (!was && isBlockDone(b)) { toast('⚔️ ¡Enemigo derrotado!'); checkpoint() }
   }
   const done = s.status === 'hecha'
+  useWakeLock(!done) // la pantalla no se apaga mientras entrenas
+  useEffect(() => { if (!done && !s.startedAt) save({ startedAt: Date.now() }) }, [s.id])
 
   return (
-    <Win title={s.title} right={done ? <span className="pill ok">COMPLETADA</span> : <span className="pill">{s.phase}</span>}>
+    <Win title={s.title} right={done ? <span className="pill ok">COMPLETADA{s.durationMin ? ` · ${s.durationMin} min` : ''}</span> : <span className="pill">{s.phase}</span>}>
+      {!done && s.startedAt && <div className="small center" style={{ marginBottom: 6 }}>Sesión en curso <b className="gold"><Elapsed since={s.startedAt} /></b> · pantalla siempre encendida</div>}
       {s.blocks.map((b, i) => (
         <div className="item" key={i}>
           {b.kind === 'fuerza' && <StrengthLog b={b} onChange={(nb) => setBlock(i, nb)} onSet={() => { toast('¡Golpe certero!'); setRest({ end: Date.now() + b.restSec * 1000, total: b.restSec }) }} />}
@@ -112,6 +116,9 @@ function Logger({ s }: { s: Session }) {
             <div>
               <div className="row between"><b>{EX[b.exerciseId].name}</b><span className="sub small">{b.targetMin} min · FC ≤ {b.targetHr}</span></div>
               <div className="sub small">{EX[b.exerciseId].cue}</div>
+              {!b.done && <Countdown seconds={b.targetMin * 60} label="cardio"
+                onDone={() => { setBlock(i, { ...b, minutes: b.targetMin, done: true }); toast('🫀 ¡Cardio completado!') }}
+                onStop={(el) => { const mins = Math.max(1, Math.round(el / 60)); setBlock(i, { ...b, minutes: mins, done: true }); toast(`🫀 ${mins} min guardados`) }} />}
               <div className="row mt">
                 <label className="f grow">Minutos<input type="number" inputMode="numeric" value={b.minutes || ''} placeholder={String(b.targetMin)} onChange={(e) => setBlock(i, { ...b, minutes: +e.target.value })} /></label>
                 <label className="f grow">FC media<input type="number" inputMode="numeric" value={b.avgHr || ''} onChange={(e) => setBlock(i, { ...b, avgHr: +e.target.value })} /></label>
@@ -120,9 +127,12 @@ function Logger({ s }: { s: Session }) {
             </div>
           )}
           {b.kind === 'movilidad' && (
-            <div className="row between">
-              <MobInfo id={b.exerciseId} sets={b.targetSets} reps={b.targetReps} />
-              <button className={`check ${b.done ? 'on' : ''}`} onClick={() => setBlock(i, { ...b, done: !b.done })}>✔</button>
+            <div>
+              <div className="row between">
+                <MobInfo id={b.exerciseId} sets={b.targetSets} reps={b.targetReps} />
+                <button className={`check ${b.done ? 'on' : ''}`} onClick={() => setBlock(i, { ...b, done: !b.done })}>✔</button>
+              </div>
+              {!b.done && (() => { const d = parseDuration(b.targetReps); return d ? <Countdown small seconds={d.sec} label={d.sides > 1 ? 'por lado' : b.targetSets > 1 ? `serie (×${b.targetSets})` : undefined} /> : null })()}
             </div>
           )}
         </div>
@@ -145,7 +155,7 @@ function Logger({ s }: { s: Session }) {
         ))}
       </div>
       <button className={`btn block mt ${done ? 'ghost' : 'gold'}`} onClick={() => {
-        save({ status: done ? 'planificada' : 'hecha' })
+        save(done ? { status: 'planificada' } : { status: 'hecha', durationMin: s.startedAt ? Math.max(1, Math.round((Date.now() - s.startedAt) / 60000)) : s.durationMin })
         if (!done) toast('¡Misión cumplida! +XP')
         checkpoint()
       }}>{done ? 'Reabrir sesión' : '🏁 Terminar sesión'}</button>
@@ -178,6 +188,11 @@ function StrengthLog({ b, onChange, onSet }: { b: StrengthBlock; onChange: (b: S
       </div>
       <div className="sub small" style={{ marginTop: 4 }}>{ex.cue}</div>
       {b.note && <div className="small gold" style={{ marginTop: 4 }}>{b.note}</div>}
+      {iso && b.sets.some((x) => !x.done) && (
+        <Countdown seconds={b.repMax} label={`aguante · serie ${b.sets.findIndex((x) => !x.done) + 1}`}
+          onDone={() => { const k = b.sets.findIndex((x) => !x.done); upd(k, { reps: b.repMax, done: true }); onSet() }}
+          onStop={(el) => { const k = b.sets.findIndex((x) => !x.done); if (el > 0) { upd(k, { reps: el, done: true }); onSet() } }} />
+      )}
       <div className="sets">
         <span className="h">#</span><span className="h">kg</span><span className="h">{iso ? 'seg' : 'reps'}</span><span className="h">RIR</span><span className="h" />
         {b.sets.map((st, k) => (

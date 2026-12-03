@@ -182,3 +182,11 @@ details summary::-webkit-details-marker { display: none; }
 @keyframes dmg { 0% { opacity: 0; transform: translateY(10px) } 30% { opacity: 1; transform: translateY(-10px) } 100% { opacity: 1; transform: translateY(0) } }
 @keyframes flash { 50% { filter: brightness(1.6) } }
 @media (prefers-reduced-motion: reduce) { .bs-hero.lunge, .shake, .hit, .bs-flash, .bs-fx { animation: none } }
+
+/* Cronómetros */
+.timer { display: flex; gap: 6px; align-items: center; margin-top: 6px; }
+.timer-main { position: relative; flex: 1; overflow: hidden; border: 2px solid #8f97d6; border-radius: 6px; background: #050a2e; padding: 8px 10px; font-family: var(--mono); font-weight: 700; font-size: 15px; cursor: pointer; text-align: left; }
+.timer.small .timer-main { padding: 5px 8px; font-size: 13px; }
+.timer.run .timer-main { border-color: var(--gold); }
+.timer-bar { position: absolute; inset: 0 auto 0 0; background: linear-gradient(90deg, rgba(255,215,94,.25), rgba(255,215,94,.45)); transition: width .25s linear; }
+.timer-txt { position: relative; }

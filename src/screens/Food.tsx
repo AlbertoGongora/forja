@@ -5,6 +5,7 @@ import { addDays, dayShort, fmt, mondayOf, today } from '../engine/dates'
 import { REC, mealIng, mealMacros } from '../engine/recipes'
 import { FOODS, household, substitutes } from '../engine/foods'
 import { db } from '../db'
+import { Countdown, stepMinutes } from '../timer'
 import { dayMacros, shoppingList } from '../engine/mealplan'
 import type { MealPlan, PlannedMeal } from '../types'
 import { familyMeal, portions, sideFor, type Portion } from '../engine/household'
@@ -191,7 +192,10 @@ function MealCard({ m, pors, you, disliked, onSwap }: { m: PlannedMeal; pors: Po
         <h3 style={{ marginTop: 14 }}>Cómo se hace</h3>
         {fam && Object.keys(fam.sides).length > 0 && <div className="small gold" style={{ marginBottom: 6 }}>➕ Guarnición: {Object.keys(fam.sides).map((f) => SIDE_HOW[f]).join(' ')}</div>}
         {subs.length > 0 && <div className="small gold" style={{ marginBottom: 6 }}>🔁 En los pasos, usa {subs.map(([o, [n]]) => `${FOODS[n].name.toLowerCase()} donde ponga ${FOODS[o].name.toLowerCase()}`).join('; ')}.</div>}
-        <ol className="small" style={{ paddingLeft: 20, margin: 0 }}>{r.steps.map((s, i) => <li key={i} style={{ marginBottom: 7, lineHeight: 1.45 }}>{s}</li>)}</ol>
+        <ol className="small" style={{ paddingLeft: 20, margin: 0 }}>{r.steps.map((s, i) => {
+          const min = stepMinutes(s)
+          return <li key={i} style={{ marginBottom: 7, lineHeight: 1.45 }}>{s}{min ? <Countdown small seconds={min * 60} label={`paso ${i + 1}`} /> : null}</li>
+        })}</ol>
         {r.batch && <div className="small ok mt">📦 Conservación: táper hermético en la nevera hasta 3 días. Recalienta 2-3 min en el micro, tapado.</div>}
       </details>
     </section>

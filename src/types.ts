@@ -92,6 +92,7 @@ export interface Session {
   blocks: Block[]
   status: 'planificada' | 'hecha' | 'saltada'
   durationMin?: number
+  startedAt?: number // marca de tiempo al abrir la sesión
   feeling?: number // 1-5
 }
 
