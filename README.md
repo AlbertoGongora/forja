@@ -82,3 +82,9 @@ src/
 - [ ] Recetas propias y alimentos personalizados
 - [ ] Nuevas actividades y clases: capoeira, natación, WOD
 - [ ] Sincronización opcional en la nube
+
+## Licencia
+
+© 2026 Alberto Góngora González. **Todos los derechos reservados.**
+
+Este repositorio es público para que se pueda consultar como parte de mi portfolio. No se concede ninguna licencia: queda prohibido copiar, modificar, redistribuir o usar el código, los textos (incluida la historia «Las Cuatro Llamas») y los gráficos, total o parcialmente, sin mi permiso por escrito.
