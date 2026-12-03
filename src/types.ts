@@ -54,6 +54,7 @@ export interface StrengthBlock {
   method?: string
   sets: SetLog[]
   pain?: Joint | null
+  adjust?: 'dolor' | 'costaba' | 'sobraba' | null // por qué cambiaste el peso
   note?: string
 }
 
@@ -109,6 +110,7 @@ export interface PlannedMeal {
   factor: number // multiplicador de la ración base
   batchLabel?: string // "Lote A (lun-mié)"
   cookToday?: boolean
+  subs?: Record<string, [string, number]> // ingrediente original → [sustituto, gramos por ración]
 }
 
 export interface DayMenu {

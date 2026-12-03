@@ -1,7 +1,7 @@
 import type { DayMenu, MealPlan, MealSlot, PlannedMeal, Profile } from '../types'
 import { addDays } from './dates'
 import { FOODS } from './foods'
-import { REC, RECIPES, recipeMacros, sumMacros, type Recipe } from './recipes'
+import { REC, RECIPES, mealIng, mealMacros, recipeMacros, sumMacros, type Recipe } from './recipes'
 import type { Targets } from './nutrition'
 
 // PRNG con semilla: la misma semana + semilla da el mismo menú; "regenerar" cambia la semilla.
@@ -101,7 +101,7 @@ export function generatePlan(p: Profile, t: Targets, weekStart: string, seed = D
 }
 
 export function dayMacros(d: DayMenu) {
-  return sumMacros(d.meals.map((m) => recipeMacros(REC[m.recipeId], m.factor)))
+  return sumMacros(d.meals.map((m) => mealMacros(m)))
 }
 
 export interface ShopItem { food: string; name: string; grams: number; label: string; aisle: string }
@@ -110,7 +110,7 @@ export function shoppingList(plan: MealPlan, diners: number): ShopItem[] {
   const acc: Record<string, number> = {}
   for (const d of plan.days)
     for (const m of d.meals)
-      for (const [f, g] of REC[m.recipeId].ing) acc[f] = (acc[f] ?? 0) + g * m.factor * diners
+      for (const [f, g] of mealIng(m)) acc[f] = (acc[f] ?? 0) + g * m.factor * diners
   return Object.entries(acc)
     .map(([f, g]) => {
       const food = FOODS[f]

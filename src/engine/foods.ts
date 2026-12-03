@@ -86,3 +86,54 @@ export function household(key: string, grams: number): string | null {
   const label = w + (frac ? 0.5 : 0) > 1 ? many : one
   return `${w || ''}${frac}${w || frac ? ' ' : ''}${label}`.trim()
 }
+
+// ===== Sustituciones =====
+export type FoodCat = 'carne' | 'pescado' | 'huevo' | 'lacteo' | 'queso' | 'verdura' | 'hoja' | 'grasa' | 'fruto_seco' | 'fruta' | 'salsa'
+
+export const CAT: Record<string, FoodCat> = {
+  muslo_pollo: 'carne', pechuga: 'carne', ternera_picada: 'carne', cerdo_lomo: 'carne', cordero: 'carne', panceta: 'carne', chorizo: 'carne',
+  salmon: 'pescado', bacalao: 'pescado', gambas: 'pescado', atun_lata: 'pescado',
+  huevo: 'huevo',
+  yogur_griego: 'lacteo', skyr: 'lacteo', nata: 'lacteo', leche_coco: 'lacteo',
+  queso_curado: 'queso', mozzarella: 'queso', feta: 'queso', parmesano: 'queso',
+  brocoli: 'verdura', coliflor: 'verdura', calabacin: 'verdura', champinon: 'verdura', pimiento: 'verdura', col: 'verdura', judia_verde: 'verdura',
+  esparrago: 'verdura', berenjena: 'verdura', pepino: 'verdura', tomate: 'verdura', cebolla: 'verdura',
+  espinaca: 'hoja', lechuga: 'hoja',
+  aceite: 'grasa', mantequilla: 'grasa', aguacate: 'grasa', aceitunas: 'grasa', tahini: 'grasa',
+  almendra: 'fruto_seco', nuez: 'fruto_seco', chia: 'fruto_seco', crema_cacahuete: 'fruto_seco', harina_almendra: 'fruto_seco',
+  frutos_rojos: 'fruta', limon: 'fruta',
+  tomate_triturado: 'salsa', pasta_curry: 'salsa', salsa_soja: 'salsa', cacao: 'salsa', ajo: 'salsa',
+}
+
+// Qué categorías pueden sustituirse entre sí
+const FAMILY: Record<FoodCat, FoodCat[]> = {
+  carne: ['carne', 'pescado'], pescado: ['pescado', 'carne'], huevo: ['huevo', 'carne', 'pescado'],
+  lacteo: ['lacteo'], queso: ['queso'], verdura: ['verdura', 'hoja'], hoja: ['hoja', 'verdura'],
+  grasa: ['grasa'], fruto_seco: ['fruto_seco'], fruta: ['fruta'], salsa: ['salsa'],
+}
+
+export interface SubOption { food: string; grams: number; dKcal: number; dProt: number; dCarb: number; warn?: string }
+
+// Gramos equivalentes: proteínas igualan proteína, verduras igualan peso, grasas y quesos igualan calorías
+export function substitutes(orig: string, grams: number, disliked: string[] = []): SubOption[] {
+  const cat = CAT[orig]
+  const o = FOODS[orig]
+  const fam = FAMILY[cat] ?? [cat]
+  const bad = (k: string) => disliked.some((d) => FOODS[k].name.toLowerCase().includes(d.toLowerCase()))
+  return Object.keys(FOODS)
+    .filter((k) => k !== orig && fam.includes(CAT[k]) && !bad(k))
+    .map((k) => {
+      const f = FOODS[k]
+      let g: number
+      if (['carne', 'pescado', 'huevo'].includes(cat)) g = f.p > 0 ? (grams * o.p) / f.p : grams
+      else if (['verdura', 'hoja', 'fruta', 'salsa'].includes(cat)) g = grams
+      else g = f.kcal > 0 ? (grams * o.kcal) / f.kcal : grams
+      g = Math.round(g / 5) * 5 || 5
+      const dKcal = Math.round((f.kcal * g - o.kcal * grams) / 100)
+      const dProt = Math.round((f.p * g - o.p * grams) / 100)
+      const dCarb = Math.round(((f.c * g - o.c * grams) / 100) * 10) / 10
+      const warn = dCarb > 3 ? `+${dCarb} g HC` : dKcal > 120 ? `+${dKcal} kcal` : undefined
+      return { food: k, grams: g, dKcal, dProt, dCarb, warn }
+    })
+    .sort((a, b) => Math.abs(a.dKcal) + Math.max(0, a.dCarb) * 20 - (Math.abs(b.dKcal) + Math.max(0, b.dCarb) * 20))
+}

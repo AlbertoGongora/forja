@@ -3,8 +3,7 @@ import { db } from './db'
 import type { MealLog, MealPlan, MealSlot, PlannedMeal, Profile, Session } from './types'
 import { planSession } from './engine/program'
 import { generatePlan } from './engine/mealplan'
-import { recipeMacros } from './engine/recipes'
-import { REC } from './engine/recipes'
+import { mealMacros } from './engine/recipes'
 import { mondayOf } from './engine/dates'
 import type { Targets } from './engine/nutrition'
 
@@ -47,7 +46,7 @@ export async function ensurePlan(p: Profile, t: Targets, plans: MealPlan[], date
 }
 
 export async function logMeal(date: string, m: PlannedMeal, status: MealLog['status'], custom?: { kcal: number; protein: number; netCarbs: number }) {
-  const mac = recipeMacros(REC[m.recipeId], m.factor)
+  const mac = mealMacros(m)
   const id = `${date}|${m.slot}`
   if (status === 'saltado') return db.meals.put({ id, date, slot: m.slot as MealSlot, status, kcal: 0, protein: 0, netCarbs: 0, fat: 0 })
   const v = custom ?? mac

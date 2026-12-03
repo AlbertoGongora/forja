@@ -1,4 +1,4 @@
-import type { Macros, MealSlot } from '../types'
+import type { Macros, MealSlot, PlannedMeal } from '../types'
 import { FOODS } from './foods'
 
 export interface Recipe {
@@ -92,9 +92,21 @@ export const RECIPES: Recipe[] = [
 
 export const REC = Object.fromEntries(RECIPES.map((r) => [r.id, r])) as Record<string, Recipe>
 
+// Ingredientes de una comida planificada, con sustituciones aplicadas (gramos por ración base)
+export function mealIng(m: PlannedMeal): [string, number, string?][] {
+  return REC[m.recipeId].ing.map(([f, g]) => (m.subs?.[f] ? [m.subs[f][0], m.subs[f][1], f] : [f, g]))
+}
+export function mealMacros(m: PlannedMeal): Macros {
+  return ingMacros(mealIng(m), m.factor)
+}
+
 export function recipeMacros(r: Recipe, factor = 1): Macros {
+  return ingMacros(r.ing, factor)
+}
+
+function ingMacros(ing: [string, number, string?][], factor: number): Macros {
   let kcal = 0, protein = 0, fat = 0, netCarbs = 0
-  for (const [f, g] of r.ing) {
+  for (const [f, g] of ing) {
     const food = FOODS[f]
     const k = (g * factor) / 100
     kcal += food.kcal * k

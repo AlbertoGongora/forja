@@ -8,6 +8,8 @@ PWA para el móvil que programa el entrenamiento de gimnasio, genera menús keto
 - **Cuidado articular:** articulaciones sensibles, botón de molestia (baja la carga un 20 %; si se repite, cambia a una variante más amable) y ejercicios vetados.
 - **Nutrición:** cálculo Mifflin-St Jeor, objetivo con ajuste automático según la tendencia de peso de 14 días, modos keto / low-carb / normal.
 - **Menús automáticos:** optimizador por día (kcal, proteína, carbos), cocina por lotes, raciones escaladas y lista de la compra por pasillos.
+- **Sustituciones:** cambia cualquier ingrediente por un equivalente (gramos recalculados por proteína, peso o calorías), para un día o todo el lote.
+- **Informe semanal:** rango S-D, lo que fue bien, dónde fallaste y qué mejorar (asistencia, dieta, proteína, carbos, pesajes, molestias y ajustes de peso).
 - **Progreso:** peso con media móvil de 7 días, cintura y % de grasa, 1RM por ejercicio, volumen semanal y récords.
 - **Capa RPG:** XP, niveles, estadísticas (FUE, VIT, DEF, ESP) calculadas con datos reales, encuentros diarios, jefe del viernes con trofeos 🥉🥈🥇, logros, clases y racha con comodín.
 - **Offline y privado:** los datos viven en el móvil (IndexedDB) con almacenamiento persistente.

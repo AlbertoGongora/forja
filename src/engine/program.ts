@@ -90,6 +90,9 @@ export function suggestWeight(sessions: Session[], exId: string, date: string, p
   if (!done.length) return { weight: last.suggestedWeight, reason: 'Última vez sin datos: repetimos.' }
   if (ex.increment === 0) return { weight: w, reason: 'Peso corporal: progresa en reps o tiempo.' }
   if (last.pain) return { weight: roundTo(w * 0.8, ex.increment), reason: `Molestia de ${last.pain} la última vez: bajamos un 20 %.` }
+  if (last.adjust === 'dolor') return { weight: w, reason: 'La última vez bajaste por dolor: mantenemos ese peso hasta que vaya fino.' }
+  if (last.adjust === 'costaba') return { weight: w, reason: 'Te costó la última vez: repetimos peso y buscamos mejor técnica.' }
+  if (last.adjust === 'sobraba' && !ph.deload) return { weight: w + ex.increment, reason: `Te sobraba: +${ex.increment} kg.` }
   if (ph.deload) return { weight: roundTo(w * 0.9, ex.increment), reason: 'Semana de descarga: -10 %.' }
   const allTop = done.length >= last.targetSets && done.every((s) => s.reps >= last.repMax)
   const avgRpe = done.reduce((a, s) => a + (s.rpe ?? last.targetRpe), 0) / done.length

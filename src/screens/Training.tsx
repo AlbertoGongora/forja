@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useApp } from '../store'
 import { Win, ensureSession, KIND_ICON } from '../ui'
 import { addDays, dayShort, fmt, mondayOf, today, parse } from '../engine/dates'
-import { dayType, phaseFor, planSession, weekNumber } from '../engine/program'
+import { dayType, isBlockDone, phaseFor, planSession, weekNumber } from '../engine/program'
 import { EX } from '../engine/exercises'
 import { Grimoire } from './Grimoire'
 import { db } from '../db'
@@ -73,7 +73,7 @@ function Preview({ b }: { b: Block }) {
 const JOINTS: Joint[] = ['hombro', 'rodilla', 'espalda']
 
 function Logger({ s }: { s: Session }) {
-  const { toast } = useApp()
+  const { toast, checkpoint } = useApp()
   const [rest, setRest] = useState<{ end: number; total: number } | null>(null)
   const [, tick] = useState(0)
   useEffect(() => {
@@ -90,7 +90,11 @@ function Logger({ s }: { s: Session }) {
   }, [rest])
   const left = rest ? Math.max(0, Math.ceil((rest.end - Date.now()) / 1000)) : 0
   const save = (patch: Partial<Session>) => db.sessions.update(s.id!, patch)
-  const setBlock = (i: number, b: Block) => save({ blocks: s.blocks.map((x, j) => (j === i ? b : x)) })
+  const setBlock = async (i: number, b: Block) => {
+    const was = isBlockDone(s.blocks[i])
+    await save({ blocks: s.blocks.map((x, j) => (j === i ? b : x)) })
+    if (!was && isBlockDone(b)) { toast('⚔️ ¡Enemigo derrotado!'); checkpoint() }
+  }
   const done = s.status === 'hecha'
 
   return (
@@ -137,6 +141,7 @@ function Logger({ s }: { s: Session }) {
       <button className={`btn block mt ${done ? 'ghost' : 'gold'}`} onClick={() => {
         save({ status: done ? 'planificada' : 'hecha' })
         if (!done) toast('¡Misión cumplida! +XP')
+        checkpoint()
       }}>{done ? 'Reabrir sesión' : '🏁 Terminar sesión'}</button>
       <p className="sub small center">{parse(s.date).toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' })}</p>
     </Win>
@@ -177,7 +182,19 @@ function StrengthLog({ b, onChange, onSet }: { b: StrengthBlock; onChange: (b: S
         <button className="btn sm ghost" onClick={() => onChange({ ...b, sets: [...b.sets, { reps: 0, weight: b.sets.at(-1)?.weight ?? 0, done: false }] })}>+ serie</button>
         <span className="sub small grow" style={{ textAlign: 'right' }}>¿Molestia?</span>
         {JOINTS.map((j) => (
-          <button key={j} className={`btn sm ${b.pain === j ? 'warn' : 'ghost'}`} onClick={() => onChange({ ...b, pain: b.pain === j ? null : j })}>{j}</button>
+          <button key={j} className={`btn sm ${b.pain === j ? 'warn' : 'ghost'}`} onClick={() => {
+            const pain = b.pain === j ? null : j
+            // Si marcas molestia y has usado menos peso del sugerido, se registra como ajuste por dolor
+            const used = Math.max(0, ...b.sets.map((x) => x.weight))
+            const adjust = pain && b.suggestedWeight && used < b.suggestedWeight ? 'dolor' : b.adjust
+            onChange({ ...b, pain, adjust })
+          }}>{j}</button>
+        ))}
+      </div>
+      <div className="row mt wrap">
+        <span className="sub small">¿Cambiaste el peso?</span>
+        {([['dolor', '⬇ por dolor'], ['costaba', '⬇ me costaba'], ['sobraba', '⬆ me sobraba']] as const).map(([k, l]) => (
+          <button key={k} className={`btn sm ${b.adjust === k ? (k === 'sobraba' ? 'on' : 'warn') : 'ghost'}`} onClick={() => onChange({ ...b, adjust: b.adjust === k ? null : k })}>{l}</button>
         ))}
       </div>
     </div>

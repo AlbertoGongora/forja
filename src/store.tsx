@@ -17,6 +17,7 @@ interface Ctx {
   toast: (msg: string) => void
   backup: { status: BackupStatus; last?: string; folder?: string }
   refreshBackup: () => Promise<void>
+  checkpoint: () => void
 }
 const C = createContext<Ctx | null>(null)
 export const useApp = () => useContext(C)!
@@ -45,16 +46,22 @@ export function Provider({ profile, children }: { profile: Profile; children: Re
   const [backup, setBackup] = useState<Ctx['backup']>({ status: 'none' })
   const refreshBackup = async () => setBackup(await backupInfo())
   useEffect(() => { requestPersistence(); refreshBackup() }, [])
-  const first = useRef(true)
-  useEffect(() => {
-    if (first.current) { first.current = false; return }
-    const id = window.setTimeout(async () => {
+  // La copia se guarda en momentos clave (bloque completado, sesión terminada, comida registrada,
+  // pesaje, cambio en el menú) y también al salir o minimizar la app.
+  const pending = useRef<number>(0)
+  const checkpoint = () => {
+    clearTimeout(pending.current)
+    pending.current = window.setTimeout(async () => {
       const info = await backupInfo()
       if (info.status === 'ok') await writeBackup()
       setBackup(await backupInfo())
-    }, 3000)
-    return () => clearTimeout(id)
-  }, [profile, sessions, body, meals, plans])
+    }, 1200)
+  }
+  useEffect(() => {
+    const onHide = () => { if (document.visibilityState === 'hidden') writeBackup().then(refreshBackup) }
+    document.addEventListener('visibilitychange', onHide)
+    return () => document.removeEventListener('visibilitychange', onHide)
+  }, [])
 
   // Subida de nivel
   const [lvlUp, setLvlUp] = useState<number | null>(null)
@@ -69,7 +76,7 @@ export function Provider({ profile, children }: { profile: Profile; children: Re
   }, [game.xp, game.level])
 
   return (
-    <C.Provider value={{ profile, sessions, body, meals, plans, t, game, toast, backup, refreshBackup }}>
+    <C.Provider value={{ profile, sessions, body, meals, plans, t, game, toast, backup, refreshBackup, checkpoint }}>
       {children}
       {msg && <div className="toast"><div className="win">{msg}</div></div>}
       {lvlUp && (

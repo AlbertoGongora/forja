@@ -2,13 +2,14 @@ import { useEffect, useState } from 'react'
 import { useApp } from '../store'
 import { Win, ensurePlan, SLOT_ICON } from '../ui'
 import { addDays, dayShort, fmt, mondayOf, today } from '../engine/dates'
-import { REC, recipeMacros } from '../engine/recipes'
-import { FOODS, household } from '../engine/foods'
+import { REC, mealIng, mealMacros } from '../engine/recipes'
+import { FOODS, household, substitutes } from '../engine/foods'
+import { db } from '../db'
 import { dayMacros, shoppingList } from '../engine/mealplan'
-import type { PlannedMeal } from '../types'
+import type { MealPlan, PlannedMeal } from '../types'
 
 export function Food() {
-  const { profile: p, t, plans, toast } = useApp()
+  const { profile: p, t, plans, toast, checkpoint } = useApp()
   const [ws, setWs] = useState(mondayOf(today()))
   const [sel, setSel] = useState(today())
   const [view, setView] = useState<'menu' | 'compra'>('menu')
@@ -55,7 +56,11 @@ export function Food() {
               Total día: {tot.kcal} kcal · P{tot.protein} · G{tot.fat} · HC{tot.netCarbs}
             </div>
           )}
-          {day.meals.map((m) => <MealCard key={m.slot} m={m} diners={p.diners} />)}
+          {day.meals.map((m) => <MealCard key={m.slot} m={m} diners={p.diners} disliked={p.dislikedFoods} onSwap={async (orig, sub, batch) => {
+            await swapIngredient(plan!, day.date, m, orig, sub, batch)
+            toast(sub ? '🔁 Ingrediente cambiado' : 'Ingrediente original restaurado')
+            checkpoint()
+          }} />)}
         </>
       )}
       {view === 'compra' && plan && <Shopping ws={ws} />}
@@ -63,13 +68,32 @@ export function Food() {
   )
 }
 
-function MealCard({ m, diners }: { m: PlannedMeal; diners: number }) {
+async function swapIngredient(plan: MealPlan, date: string, target: PlannedMeal, orig: string, sub: [string, number] | null, batch: boolean) {
+  const days = plan.days.map((d) => ({
+    ...d,
+    meals: d.meals.map((m) => {
+      const hit = (d.date === date && m.slot === target.slot) || (batch && !!target.batchLabel && m.batchLabel === target.batchLabel && m.recipeId === target.recipeId)
+      if (!hit) return m
+      const subs = { ...(m.subs ?? {}) }
+      if (sub) subs[orig] = sub
+      else delete subs[orig]
+      return { ...m, subs }
+    }),
+  }))
+  await db.plans.put({ ...plan, days })
+}
+
+function MealCard({ m, diners, disliked, onSwap }: { m: PlannedMeal; diners: number; disliked: string[]; onSwap: (orig: string, sub: [string, number] | null, batch: boolean) => void }) {
   const r = REC[m.recipeId]
-  const mac = recipeMacros(r, m.factor)
+  const mac = mealMacros(m)
   const batchDays = m.batchLabel?.includes('lun-mié') || m.batchLabel?.includes('jue-sáb') ? 3 : m.batchLabel ? 2 : 1
   const cookMult = m.cookToday && m.batchLabel ? batchDays : 1
+  const [swap, setSwap] = useState<{ orig: string; cur: string; grams: number } | null>(null)
+  const subs = Object.entries(m.subs ?? {})
   return (
     <section className="win">
+      {swap && <SwapModal orig={swap.orig} cur={swap.cur} baseGrams={REC[m.recipeId].ing.find(([f]) => f === swap.orig)![1]} factor={m.factor} disliked={disliked} batch={!!m.batchLabel}
+        onClose={() => setSwap(null)} onPick={(sub, batch) => { onSwap(swap.orig, sub, batch); setSwap(null) }} />}
       <details open>
         <summary>
           <div className="sub small">{SLOT_ICON[m.slot]} {m.slot.toUpperCase()} · {r.cuisine} · {r.minutes} min {m.batchLabel && <span className="pill gold">{m.batchLabel}</span>}</div>
@@ -80,21 +104,48 @@ function MealCard({ m, diners }: { m: PlannedMeal; diners: number }) {
         </summary>
         <hr />
         <h3>Ingredientes {cookMult * diners > 1 ? `(para ${cookMult * diners} raciones)` : '(1 ración)'}</h3>
-        {r.ing.map(([f, g]) => {
+        <div className="sub small" style={{ marginBottom: 4 }}>¿Te falta algo? Toca 🔁 para cambiarlo por un equivalente.</div>
+        {mealIng(m).map(([f, g, was]) => {
           const grams = Math.round(g * m.factor * cookMult * diners)
           const hh = household(f, grams)
           return (
-            <div key={f} className="row between small" style={{ padding: '3px 0' }}>
-              <span>{FOODS[f].name}</span>
+            <div key={was ?? f} className="row between small" style={{ padding: '4px 0', gap: 6 }}>
+              <span className="grow">{FOODS[f].name}{was && <span className="gold small"> (en vez de {FOODS[was].name.toLowerCase()})</span>}</span>
               <span className="mono" style={{ textAlign: 'right' }}>{grams} g{hh && <span className="gold"> · ≈ {hh}</span>}</span>
+              <button className="btn sm ghost" style={{ padding: '3px 7px' }} aria-label="Sustituir" onClick={(e) => { e.preventDefault(); setSwap({ orig: was ?? f, cur: f, grams: g }) }}>🔁</button>
             </div>
           )
         })}
         <h3 style={{ marginTop: 14 }}>Cómo se hace</h3>
+        {subs.length > 0 && <div className="small gold" style={{ marginBottom: 6 }}>🔁 En los pasos, usa {subs.map(([o, [n]]) => `${FOODS[n].name.toLowerCase()} donde ponga ${FOODS[o].name.toLowerCase()}`).join('; ')}.</div>}
         <ol className="small" style={{ paddingLeft: 20, margin: 0 }}>{r.steps.map((s, i) => <li key={i} style={{ marginBottom: 7, lineHeight: 1.45 }}>{s}</li>)}</ol>
         {r.batch && <div className="small ok mt">📦 Conservación: táper hermético en la nevera hasta 3 días. Recalienta 2-3 min en el micro, tapado.</div>}
       </details>
     </section>
+  )
+}
+
+function SwapModal({ orig, cur, baseGrams, factor, disliked, batch, onClose, onPick }: { orig: string; cur: string; baseGrams: number; factor: number; disliked: string[]; batch: boolean; onClose: () => void; onPick: (sub: [string, number] | null, batch: boolean) => void }) {
+  const [all, setAll] = useState(batch)
+  const opts = substitutes(orig, baseGrams, disliked)
+  return (
+    <div className="overlay" onClick={onClose} style={{ alignItems: 'flex-start', overflowY: 'auto' }}>
+      <div className="win" onClick={(e) => e.stopPropagation()} style={{ marginTop: 20 }}>
+        <div className="row between"><h2>🔁 Sustituir</h2><button className="btn sm ghost" onClick={onClose}>✕</button></div>
+        <div className="small">Original: <b>{FOODS[orig].name}</b> · {Math.round(baseGrams * factor)} g por ración</div>
+        <div className="sub small">Las cantidades se ajustan para mantener la ración: las proteínas igualan la proteína, las verduras el peso, y las grasas y quesos las calorías.</div>
+        {batch && <label className="row small mt"><input type="checkbox" style={{ width: 'auto' }} checked={all} onChange={(e) => setAll(e.target.checked)} /> Aplicar a todos los días de este lote</label>}
+        {cur !== orig && <button className="btn sm block mt" onClick={() => onPick(null, all)}>↩ Volver a {FOODS[orig].name.toLowerCase()}</button>}
+        <div className="col mt">
+          {opts.map((o) => (
+            <button key={o.food} className={`btn ghost ${o.food === cur ? 'on' : ''}`} style={{ textAlign: 'left', fontWeight: 400 }} onClick={() => onPick(o.food === orig ? null : [o.food, o.grams], all)}>
+              <div className="row between"><b>{FOODS[o.food].name}</b><span className="mono">{Math.round(o.grams * factor)} g{household(o.food, o.grams * factor) ? ` ≈ ${household(o.food, o.grams * factor)}` : ''}</span></div>
+              <div className="small mono sub">{o.dKcal >= 0 ? '+' : ''}{Math.round(o.dKcal * factor)} kcal · {o.dProt >= 0 ? '+' : ''}{Math.round(o.dProt * factor)} P · {o.dCarb >= 0 ? '+' : ''}{Math.round(o.dCarb * factor * 10) / 10} HC {o.warn && <span className="danger">⚠ {o.warn}</span>}</div>
+            </button>
+          ))}
+        </div>
+      </div>
+    </div>
   )
 }
 

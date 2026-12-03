@@ -3,15 +3,16 @@ import { useApp } from '../store'
 import { Bar, Win, ensurePlan, logMeal, SLOT_ICON, KIND_ICON } from '../ui'
 import { dayLong, today, fmt, parse } from '../engine/dates'
 import { dayType, planSession, phaseFor, weekNumber } from '../engine/program'
-import { REC, recipeMacros } from '../engine/recipes'
+import { REC, mealMacros } from '../engine/recipes'
 import { db } from '../db'
 import type { PlannedMeal } from '../types'
 import { RARITY_ICON } from '../engine/encounters'
 import { reconnectBackup } from '../backup'
+import { LastWeekCard } from './Report'
 import { Sprite } from '../sprites'
 
 export function Today({ go }: { go: (tab: string, date?: string) => void }) {
-  const { profile: p, game, sessions, plans, meals, t, body, toast, backup, refreshBackup } = useApp()
+  const { profile: p, game, sessions, plans, meals, t, body, toast, backup, refreshBackup, checkpoint } = useApp()
   const d = today()
   const dt = dayType(p, d)
   const saved = sessions.find((s) => s.date === d)
@@ -64,6 +65,8 @@ export function Today({ go }: { go: (tab: string, date?: string) => void }) {
         <Bar kind="mp" value={diet?.protein ?? 0} max={t.protein} label="MP · Proteína" right={`${Math.round(diet?.protein ?? 0)}/${t.protein} g`} />
         <Bar kind="xp" value={lvlPct} max={lvlMax} label="EXP" right={`${lvlPct}/${lvlMax}`} />
       </Win>
+
+      <LastWeekCard />
 
       <Win title="⚔️ Encuentro de hoy" right={<span className="mono small">{game.encounter.defeated}/{game.encounter.enemies.length}</span>}>
         {game.encounter.cleared && <div className="pill gold" style={{ marginBottom: 8 }}>✨ ¡Campo limpio! +50 XP</div>}
@@ -122,7 +125,7 @@ export function Today({ go }: { go: (tab: string, date?: string) => void }) {
         {!menu && <div className="sub">Preparando el menú…</div>}
         {menu?.meals.map((m) => {
           const r = REC[m.recipeId]
-          const mac = recipeMacros(r, m.factor)
+          const mac = mealMacros(m)
           const log = meals.find((x) => x.id === `${d}|${m.slot}`)
           return (
             <div className="item" key={m.slot}>
@@ -136,7 +139,7 @@ export function Today({ go }: { go: (tab: string, date?: string) => void }) {
                   <button className="btn sm ghost" onClick={() => db.meals.delete(log.id!)}>{log.status === 'comido' ? '✔' : log.status === 'cambiado' ? '↺' : '✖'}</button>
                 ) : (
                   <div className="row">
-                    <button className="btn sm on" onClick={() => { logMeal(d, m, 'comido'); toast('¡Ración consumida!') }}>✔</button>
+                    <button className="btn sm on" onClick={async () => { await logMeal(d, m, 'comido'); toast('¡Ración consumida!'); checkpoint() }}>✔</button>
                     <button className="btn sm ghost" onClick={() => setEdit(m)}>↺</button>
                   </div>
                 )}
@@ -157,18 +160,19 @@ export function Today({ go }: { go: (tab: string, date?: string) => void }) {
               const prev = await db.body.get(d)
               await db.body.put({ ...prev, date: d, weightKg: Number(w.replace(',', '.')) })
               setW('')
+              checkpoint()
             }}>Guardar</button>
           </div>
         )}
       </Win>
 
-      {edit && <SwapMeal meal={edit} date={d} onClose={() => setEdit(null)} />}
+      {edit && <SwapMeal meal={edit} date={d} onClose={() => { setEdit(null); checkpoint() }} />}
     </>
   )
 }
 
 function SwapMeal({ meal, date, onClose }: { meal: PlannedMeal; date: string; onClose: () => void }) {
-  const mac = recipeMacros(REC[meal.recipeId], meal.factor)
+  const mac = mealMacros(meal)
   const [v, setV] = useState({ kcal: String(mac.kcal), protein: String(mac.protein), netCarbs: String(mac.netCarbs) })
   return (
     <div className="overlay" onClick={onClose}>

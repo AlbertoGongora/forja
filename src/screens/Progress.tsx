@@ -7,6 +7,7 @@ import { weightTrend } from '../engine/nutrition'
 import { bestE1rm, sessionVolume } from '../engine/program'
 import { EX } from '../engine/exercises'
 import { db } from '../db'
+import { ReportHistory } from './Report'
 import type { StrengthBlock } from '../types'
 
 const axis = { stroke: '#a9b0e0', fontSize: 11 }
@@ -34,6 +35,7 @@ export function Progress() {
 
   return (
     <>
+      <ReportHistory />
       <Win title="⚖️ Peso corporal">
         {last ? (
           <div className="grid3 mono center">
@@ -129,7 +131,7 @@ export function Progress() {
 }
 
 function MeasureForm() {
-  const { toast } = useApp()
+  const { toast, checkpoint } = useApp()
   const [v, setV] = useState({ waistCm: '', bodyFatPct: '', chestCm: '', armCm: '', thighCm: '' })
   const set = (k: keyof typeof v) => (e: React.ChangeEvent<HTMLInputElement>) => setV({ ...v, [k]: e.target.value })
   return (
@@ -147,6 +149,7 @@ function MeasureForm() {
           await db.body.put({ ...prev, date: d, waistCm: num(v.waistCm) ?? prev?.waistCm, bodyFatPct: num(v.bodyFatPct) ?? prev?.bodyFatPct, chestCm: num(v.chestCm) ?? prev?.chestCm, armCm: num(v.armCm) ?? prev?.armCm, thighCm: num(v.thighCm) ?? prev?.thighCm })
           setV({ waistCm: '', bodyFatPct: '', chestCm: '', armCm: '', thighCm: '' })
           toast('Medidas guardadas')
+          checkpoint()
         }}>Guardar</button>
       </div>
       <div className="sub small mt">Mide la cintura a la altura del ombligo, de pie y relajado, una vez por semana. Es mejor indicador que la báscula de grasa.</div>
