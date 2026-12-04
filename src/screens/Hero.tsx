@@ -6,6 +6,7 @@ import { EPIC_UNLOCKS, TITLES } from '../engine/game'
 import { Sprite } from '../sprites'
 import { InjuryChips } from './Injuries'
 import { SportsPicker } from './Sports'
+import { CookPrefs } from './CookPrefs'
 import { REC } from '../engine/recipes'
 import { sportById } from '../engine/sports'
 import { StoryPanel } from './Story'
@@ -297,6 +298,11 @@ function Settings() {
             <option value={1.2}>Sedentaria</option><option value={1.375}>Ligera (entreno 3-5 días)</option><option value={1.55}>Moderada / trabajo de pie</option><option value={1.725}>Alta</option>
           </select></label>
         </div>
+        <details className="mt">
+          <summary className="sub small">🍳 Tipo de cocina y nivel — toca para cambiar</summary>
+          <div className="mt"><CookPrefs p={p} onChange={(v) => save(v)} /></div>
+          <div className="sub small mt">Se aplica al generar el menú. Para verlo ya, pulsa 🎲 Regenerar menú en Comida.</div>
+        </details>
         <label className="row small mt"><input type="checkbox" style={{ width: 'auto' }} checked={p.batchCooking} onChange={(e) => save({ batchCooking: e.target.checked })} /> Cocinar por lotes (2-3 días)</label>
         <label className="f mt">🎁 Premio real al derrotar al jefe del viernes<input placeholder="Ej.: cena fuera, un capricho…" value={p.rewardText ?? ''} onChange={(e) => save({ rewardText: e.target.value })} /></label>
         {(p.bannedRecipes ?? []).length > 0 && (

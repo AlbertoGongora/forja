@@ -32,6 +32,8 @@ export interface Profile {
   household?: Member[]
   menuMode?: 'solo' | 'familia'
   rewardText?: string // premio real al derrotar al jefe del viernes
+  cookStyles?: ('clasica' | 'internacional' | 'exotica')[] // estilos de cocina para comidas y cenas
+  cookLevel?: 1 | 2 | 3 // 1 sencillo, 2 me defiendo, 3 me encanta cocinar
   bannedRecipes?: string[] // platos que no quiere que vuelvan a salir en el menú
   sports?: string[] // deportes que practica (ids de engine/sports.ts o personalizados)
   customSports?: { id: string; name: string; icon: string }[] // deportes añadidos con "Otro"
@@ -130,6 +132,8 @@ export interface PlannedMeal {
   batchLabel?: string // "Lote A (lun-mié)"
   cookToday?: boolean
   subs?: Record<string, [string, number]> // ingrediente original → [sustituto, gramos por ración]
+  side?: [string, number] // guarnición de hidratos para ti si no haces keto: [alimento, gramos]
+  fatTrim?: number // fracción de grasa añadida (aceite, mantequilla, nata) que se quita en low-carb/normal
 }
 
 export interface DayMenu {

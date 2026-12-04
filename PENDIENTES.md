@@ -12,6 +12,10 @@ Lista viva de mejoras. Lo hecho se tacha y se anota la versión.
 - [x] ~~Sesiones libres de otras actividades: minutos, intensidad, XP, atributos y calorías del día.~~ (v0.15)
 - [ ] Logros épicos de nivel 50+ (ahora "en construcción"): equipo dorado, segunda clase, montura, jefes legendarios, renacer.
 - [x] ~~Más recetas y ejercicios.~~ (v0.15)
+- [x] ~~Estilos de cocina (clásica, internacional, exótica), nivel en la cocina, «qué es» en platos exóticos y 11 recetas clásicas.~~ (v0.17)
+- [x] ~~Low-carb y normal: guarnición de hidratos para ti y menos grasa añadida; valores nutricionales revisados con USDA y tablas Moreiras.~~ (v0.17)
+- [ ] Más recetas internacionales y exóticas de nivel sencillo (ahora hay pocas).
+- [ ] Dieta normal: con recetas keto de base los hidratos quedan en ~32 % (objetivo 40 %). Añadir recetas pensadas para dieta normal (legumbres, arroz, pasta integral).
 - [x] ~~Cambiar un plato entero del menú (misma ración en kcal, encajan / no encajan) y descartar platos.~~ (v0.16)
 - [ ] Revisar la medida casera del arroz y la frecuencia de la ventana de subida de nivel.
 - [ ] Que una actividad libre pueda derrotar a un enemigo del día (enemigo extra de bonificación).

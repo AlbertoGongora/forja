@@ -128,6 +128,7 @@ function MealCard({ m, pors, you, disliked, onSwap, onReplace }: { m: PlannedMea
         <summary>
           <div className="sub small">{SLOT_ICON[m.slot]} {m.slot.toUpperCase()} · {r.cuisine} · {r.minutes} min {m.batchLabel && <span className="pill gold">{m.batchLabel}</span>}</div>
           <div style={{ fontWeight: 700, marginTop: 2 }}>{r.name}</div>
+          {r.whatIs && <div className="small" style={{ color: 'var(--mp)' }}>💡 {r.whatIs}</div>}
           <div className="sub small mono">{mac.kcal} kcal · P{mac.protein} · G{mac.fat} · HC{mac.netCarbs} · ración ×{m.factor}</div>
           <div className="row between" style={{ marginTop: 4 }}>
             <span className="sub small">▾ toca para plegar/desplegar</span>
@@ -139,7 +140,7 @@ function MealCard({ m, pors, you, disliked, onSwap, onReplace }: { m: PlannedMea
         {fam && (
           <div className="small" style={{ marginBottom: 8 }}>
             <h3>👨‍👩‍👧‍👦 Reparto</h3>
-            <div className="row between"><span>{you}</span><span className="mono">1 ración (keto)</span></div>
+            <div className="row between"><span>{you}</span><span className="mono" style={{ textAlign: 'right' }}>1 ración{m.side ? <span className="gold"> + {m.side[1]} g {FOODS[m.side[0]].name.toLowerCase().replace(' (en crudo)', '')}</span> : ' (keto)'}</span></div>
             {pors!.map((x) => {
               const side = sideFor(m, x)
               return (
@@ -192,6 +193,13 @@ function MealCard({ m, pors, you, disliked, onSwap, onReplace }: { m: PlannedMea
             </div>
           )
         })}
+        {m.side && (
+          <div className="row between small" style={{ padding: '4px 0' }}>
+            <span className="grow">➕ {FOODS[m.side[0]].name} <span className="sub">(tu guarnición de hidratos, aparte)</span></span>
+            <span className="mono">{m.side[1]} g{household(m.side[0], m.side[1]) ? <span className="gold"> · ≈ {household(m.side[0], m.side[1])}</span> : ''}</span>
+          </div>
+        )}
+        {!!m.fatTrim && <div className="sub small">🫒 Grasa añadida (aceite, mantequilla, nata) reducida un {Math.round(m.fatTrim * 100)} % para tu dieta {m.side ? 'con hidratos' : ''}: las cantidades de arriba ya lo tienen en cuenta.</div>}
         {fam && Object.entries(fam.sides).map(([f, g]) => (
           <div key={f} className="row between small" style={{ padding: '4px 0' }}>
             <span className="grow">➕ {FOODS[f].name} <span className="sub">(guarnición, aparte)</span></span>
@@ -199,7 +207,7 @@ function MealCard({ m, pors, you, disliked, onSwap, onReplace }: { m: PlannedMea
           </div>
         ))}
         <h3 style={{ marginTop: 14 }}>Cómo se hace</h3>
-        {fam && Object.keys(fam.sides).length > 0 && <div className="small gold" style={{ marginBottom: 6 }}>➕ Guarnición: {Object.keys(fam.sides).map((f) => SIDE_HOW[f]).join(' ')}</div>}
+        {(() => { const sides = [...new Set([...(fam ? Object.keys(fam.sides) : []), ...(m.side ? [m.side[0]] : [])])]; return sides.length > 0 && <div className="small gold" style={{ marginBottom: 6 }}>➕ Guarnición: {sides.map((f) => SIDE_HOW[f]).join(' ')}</div> })()}
         {subs.length > 0 && <div className="small gold" style={{ marginBottom: 6 }}>🔁 En los pasos, usa {subs.map(([o, [n]]) => `${FOODS[n].name.toLowerCase()} donde ponga ${FOODS[o].name.toLowerCase()}`).join('; ')}.</div>}
         <ol className="small" style={{ paddingLeft: 20, margin: 0 }}>{r.steps.map((s, i) => {
           const min = stepMinutes(s)

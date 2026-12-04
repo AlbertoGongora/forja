@@ -4,6 +4,7 @@ import { db, importAll } from '../db'
 import { BACKUP_NAME, backupSupported, linkBackupFolder } from '../backup'
 import { InjuryList } from './Injuries'
 import { SportsPicker } from './Sports'
+import { CookPrefs } from './CookPrefs'
 import { InstallButton } from '../install'
 import { AvatarPicker } from './Avatar'
 import { MemberForm } from './Household'
@@ -191,6 +192,7 @@ export function Onboarding() {
             <label className="row small"><input type="checkbox" style={{ width: 'auto' }} checked={p.batchCooking} onChange={(e) => set({ batchCooking: e.target.checked })} /> Cocinar por lotes (un día cocinas para 2-3)</label>
             <label className="f mt">Alimentos que no tomas<input value={dislikes} placeholder="anchoa, salmón…" onChange={(e) => setDislikes(e.target.value)} /></label>
             <div className="sub small mt">Separa los alimentos con comas. Las recetas que los lleven no aparecerán. Si es una alergia, revisa siempre las etiquetas.</div>
+            <div className="mt"><CookPrefs p={p} onChange={set} /></div>
 
           </Win>
           {backupSupported() && (

@@ -1,5 +1,7 @@
-// Valores aproximados por 100 g (kcal, proteína, grasa, carbos netos).
-// Fuente: tablas nutricionales estándar (BEDCA/USDA), redondeados.
+// Valores por 100 g en crudo (kcal, proteína, grasa, carbos netos = HC − fibra).
+// Fuentes: USDA FoodData Central (SR Legacy) y Tablas de Composición de Alimentos
+// de Moreiras y col. (fichas del Ministerio de Agricultura, Pesca y Alimentación).
+// Revisado dic. 2026: contramuslo, panceta, atún, cordero, merluza, queso curado, pavo y jamón.
 export interface Food {
   name: string
   kcal: number
@@ -12,26 +14,26 @@ export interface Food {
 }
 
 export const FOODS: Record<string, Food> = {
-  muslo_pollo: { name: 'Contramuslo de pollo sin piel', kcal: 177, p: 24, f: 9, c: 0, hh: ['contramuslo', 'contramuslos', 100], aisle: 'Carne y pescado' },
+  muslo_pollo: { name: 'Contramuslo de pollo sin piel', kcal: 121, p: 19.7, f: 4.1, c: 0, hh: ['contramuslo', 'contramuslos', 100], aisle: 'Carne y pescado' },
   pechuga: { name: 'Pechuga de pollo', kcal: 120, p: 23, f: 2.6, c: 0, hh: ['filete', 'filetes', 150], aisle: 'Carne y pescado' },
   ternera_picada: { name: 'Carne picada de ternera 15 %', kcal: 215, p: 19, f: 15, c: 0, aisle: 'Carne y pescado' },
   cerdo_lomo: { name: 'Lomo de cerdo', kcal: 160, p: 22, f: 8, c: 0, hh: ['filete', 'filetes', 100], aisle: 'Carne y pescado' },
-  panceta: { name: 'Panceta / bacon', kcal: 420, p: 13, f: 40, c: 1, hh: ['loncha', 'lonchas', 15], aisle: 'Carne y pescado' },
+  panceta: { name: 'Panceta / bacon', kcal: 393, p: 13.7, f: 37, c: 0, hh: ['loncha', 'lonchas', 15], aisle: 'Carne y pescado' },
   chorizo: { name: 'Chorizo', kcal: 455, p: 24, f: 38, c: 2, hh: ['rodaja', 'rodajas', 5], aisle: 'Carne y pescado' },
   salmon: { name: 'Salmón', kcal: 208, p: 20, f: 13, c: 0, hh: ['lomo', 'lomos', 150], aisle: 'Carne y pescado' },
   bacalao: { name: 'Bacalao fresco', kcal: 82, p: 18, f: 0.7, c: 0, hh: ['lomo', 'lomos', 150], aisle: 'Carne y pescado' },
   gambas: { name: 'Gambas peladas', kcal: 85, p: 20, f: 0.5, c: 0, hh: ['gamba', 'gambas', 10], aisle: 'Carne y pescado' },
-  atun_lata: { name: 'Atún en aceite (escurrido)', kcal: 190, p: 26, f: 9, c: 0, unit: { label: 'lata', g: 52 }, hh: ['lata', 'latas', 52], aisle: 'Despensa' },
-  cordero: { name: 'Cordero (pierna)', kcal: 230, p: 20, f: 16, c: 0, aisle: 'Carne y pescado' },
-  pavo: { name: 'Pechuga de pavo', kcal: 110, p: 24, f: 1.5, c: 0, hh: ['filete', 'filetes', 120], aisle: 'Carne y pescado' },
-  jamon: { name: 'Jamón serrano', kcal: 240, p: 31, f: 13, c: 0, hh: ['loncha', 'lonchas', 15], aisle: 'Carne y pescado' },
-  merluza: { name: 'Merluza', kcal: 73, p: 16, f: 1, c: 0, hh: ['lomo', 'lomos', 150], aisle: 'Carne y pescado' },
+  atun_lata: { name: 'Atún en aceite (escurrido)', kcal: 198, p: 29, f: 8.2, c: 0, unit: { label: 'lata', g: 52 }, hh: ['lata', 'latas', 52], aisle: 'Despensa' },
+  cordero: { name: 'Cordero (pierna)', kcal: 230, p: 17.9, f: 17.1, c: 0, aisle: 'Carne y pescado' },
+  pavo: { name: 'Pechuga de pavo', kcal: 114, p: 23.7, f: 1.5, c: 0, hh: ['filete', 'filetes', 120], aisle: 'Carne y pescado' },
+  jamon: { name: 'Jamón serrano', kcal: 241, p: 31, f: 13, c: 0, hh: ['loncha', 'lonchas', 15], aisle: 'Carne y pescado' },
+  merluza: { name: 'Merluza', kcal: 89, p: 15.9, f: 2.8, c: 0, hh: ['lomo', 'lomos', 150], aisle: 'Carne y pescado' },
   sardinas: { name: 'Sardinas en aceite (escurridas)', kcal: 210, p: 24, f: 12.5, c: 0, unit: { label: 'lata', g: 85 }, hh: ['lata', 'latas', 85], aisle: 'Despensa' },
   salmon_ahumado: { name: 'Salmón ahumado', kcal: 180, p: 22, f: 10, c: 0, hh: ['loncha', 'lonchas', 20], aisle: 'Carne y pescado' },
   huevo: { name: 'Huevos', kcal: 143, p: 12.6, f: 9.5, c: 0.7, unit: { label: 'ud', g: 60 }, hh: ['huevo', 'huevos', 60], aisle: 'Huevos y lácteos' },
   yogur_griego: { name: 'Yogur griego natural', kcal: 120, p: 5, f: 10, c: 4, hh: ['yogur', 'yogures', 125], aisle: 'Huevos y lácteos' },
   skyr: { name: 'Skyr natural', kcal: 63, p: 11, f: 0.2, c: 4, hh: ['tarrina', 'tarrinas', 150], aisle: 'Huevos y lácteos' },
-  queso_curado: { name: 'Queso curado', kcal: 400, p: 25, f: 33, c: 1, hh: ['loncha fina', 'lonchas finas', 15], aisle: 'Huevos y lácteos' },
+  queso_curado: { name: 'Queso curado', kcal: 420, p: 32, f: 32, c: 0.5, hh: ['loncha fina', 'lonchas finas', 15], aisle: 'Huevos y lácteos' },
   mozzarella: { name: 'Mozzarella', kcal: 280, p: 22, f: 21, c: 2, hh: ['bola', 'bolas', 125], aisle: 'Huevos y lácteos' },
   feta: { name: 'Queso feta', kcal: 265, p: 14, f: 21, c: 4, hh: ['cucharada desmigada', 'cucharadas desmigadas', 15], aisle: 'Huevos y lácteos' },
   queso_crema: { name: 'Queso crema', kcal: 250, p: 6, f: 24, c: 3.5, hh: ['cucharada', 'cucharadas', 15], aisle: 'Huevos y lácteos' },
@@ -92,7 +94,7 @@ export function household(key: string, grams: number): string | null {
   if (!f.hh) return null
   const [one, many, g] = f.hh
   const n = grams / g
-  if (n < 0.12) return g >= 50 ? 'un poco' : 'una pizca'
+  if (n < 0.16) return g >= 50 ? 'un trozo pequeño' : 'una pizca'
   const big = n >= 8 || g < 6 || WHOLE.includes(key) // cosas que se cuentan enteras
   if (big) { const r = Math.round(n); return `${r} ${r === 1 ? one : many}` }
   const whole = Math.floor(n)

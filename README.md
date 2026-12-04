@@ -16,7 +16,9 @@ PWA para el móvil que programa el entrenamiento de gimnasio, genera menús keto
 - **Niveles 1-99:** 15 títulos y hitos épicos a partir del 50 (en construcción).
 - **Bestiario:** 63 criaturas de mitología y folclore (4 rangos por nivel) + 12 jefes, con sprites propios y colección para completar.
 - **Otros deportes:** catálogo de 17 deportes (natación, pádel, escalada, boxeo, yoga…) y deportes propios con «Otro». Cada uno trae su clase de héroe (en masculino y femenino), sube los atributos que trabaja y da XP. Las sesiones libres (minutos e intensidad) estiman las calorías extra y suben el objetivo del día.
-- **Variedad:** 38 recetas keto y ejercicios alternativos que rotan cada 4 semanas en la fase Forja (también el cardio: bici, elíptica, remo, escaladora).
+- **Cocina a tu gusto:** estilos (clásica de casa, internacional, exótica) y nivel en la cocina; los platos poco conocidos explican qué son. En low-carb y normal, mismo plato + guarnición de hidratos y menos grasa añadida, sin bajar la proteína.
+- **Valores nutricionales:** USDA FoodData Central y Tablas de Composición de Alimentos (Moreiras y col.).
+- **Variedad:** 49 recetas keto y ejercicios alternativos que rotan cada 4 semanas en la fase Forja (también el cardio: bici, elíptica, remo, escaladora).
 - **Avatares:** 36 avatares pixel art originales estilo SNES 16×24 con sombreado de 3 tonos (6 clases × 6 variantes) para tu héroe y los NPCs.
 - **Modo familia:** miembros del hogar con edad, peso, altura, deporte y dieta (menores siempre normal). Mismo plato para todos + guarnición de hidratos por persona; menú y compra en 'Solo yo' o 'Familia'. Cada NPC puede tener alimentos que no come: se le pone un sustituto solo en su ración.
 - **Sustituciones:** cambia cualquier ingrediente por un equivalente (gramos recalculados por proteína, peso o calorías), para un día o todo el lote.

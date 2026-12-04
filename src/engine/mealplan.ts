@@ -1,9 +1,9 @@
 import type { DayMenu, MealPlan, MealSlot, PlannedMeal, Profile } from '../types'
 import { addDays } from './dates'
 import { FOODS } from './foods'
-import { REC, RECIPES, mealIng, mealMacros, recipeMacros, sumMacros, type Recipe } from './recipes'
+import { REC, RECIPES, ADDED_FATS, mealIng, mealMacros, recipeMacros, sideMacros, sumMacros, styleOf, levelOf, STYLES, type Recipe } from './recipes'
 import type { Targets } from './nutrition'
-import { memberIng, sideFor, type Portion } from './household'
+import { memberIng, sideFor, SIDE, type Portion } from './household'
 
 // PRNG con semilla: la misma semana + semilla da el mismo menú; "regenerar" cambia la semilla.
 function rng(seed: number) {
@@ -34,6 +34,62 @@ export function recipeAllowed(p: Profile, rec: Recipe) {
   if ((p.bannedRecipes ?? []).includes(rec.id)) return false
   return !rec.ing.some(([f]) => p.dislikedFoods.some((d) => FOODS[f].name.toLowerCase().includes(d.toLowerCase())))
 }
+export const DEFAULT_STYLES: ('clasica' | 'internacional' | 'exotica')[] = ['clasica', 'internacional']
+/** ¿Encaja con sus gustos de cocina? El estilo solo filtra comidas y cenas; el nivel, todo menos los snacks. */
+export function recipeTaste(p: Profile, rec: Recipe): string | null {
+  const styles = p.cookStyles?.length ? p.cookStyles : DEFAULT_STYLES
+  const main = rec.slots.includes('comida') || rec.slots.includes('cena')
+  if (main && !rec.slots.includes('desayuno') && !styles.includes(styleOf(rec))) return `otro estilo (${STYLES.find((x) => x.id === styleOf(rec))!.name.toLowerCase()})`
+  // Los platos de lote se cocinan una vez para varios días: se permite un nivel más
+  if (!rec.slots.includes('snack') && levelOf(rec) > (p.cookLevel ?? 2) + (rec.batch ? 1 : 0)) return levelOf(rec) === 3 ? 'receta elaborada' : 'receta de nivel medio'
+  return null
+}
+
+// ===== Low-carb y normal: mismo plato + guarnición de hidratos y menos grasa añadida =====
+// Criterio: proteína alta para conservar músculo en déficit (ISSN 2017: 1,6-2,4 g/kg), hidratos hasta tu
+// objetivo (low-carb 50-130 g/día; normal ≥40 % de la energía) y grasa en la franja de la EFSA (20-35 %).
+const SIDE_SHARE_ME: Partial<Record<MealSlot, number>> = { desayuno: 0.25, comida: 0.4, cena: 0.35 }
+const SIDE_DEFAULT: Record<string, string> = { desayuno: 'pan', comida: 'arroz', cena: 'pan' }
+const round5 = (x: number) => Math.max(10, Math.round(x / 5) * 5)
+export const sideFoodFor = (recipeId: string, slot: MealSlot) => SIDE[recipeId] ?? SIDE_DEFAULT[slot] ?? 'pan'
+
+export function adaptDay(p: Profile, t: Targets, meals: PlannedMeal[]): PlannedMeal[] {
+  if (p.dietMode === 'keto') return meals
+  const base = sumMacros(meals.map(mealMacros))
+  const gap = t.carbLimit * 0.95 - base.netCarbs
+  if (gap <= 5) return meals
+  // 1) Guarnición de hidratos repartida entre desayuno, comida y cena
+  let out = meals.map((m) => {
+    const share = SIDE_SHARE_ME[m.slot]
+    if (!share) return m
+    const food = sideFoodFor(m.recipeId, m.slot)
+    return { ...m, side: [food, round5((gap * share) / (FOODS[food].c / 100))] as [string, number] }
+  })
+  const sideK = sumMacros(out.map((m) => sideMacros(m) ?? { kcal: 0, protein: 0, fat: 0, netCarbs: 0 })).kcal
+  let over = base.kcal + sideK - t.kcal
+  // 2) Primero se quita grasa añadida (aceite, mantequilla, nata), hasta un 70 %
+  if (over > 0) {
+    const fatK = out.reduce((a, m) => a + REC[m.recipeId].ing.filter(([f]) => ADDED_FATS.includes(f) && !m.subs?.[f]).reduce((b, [f, g]) => b + (FOODS[f].kcal * g * m.factor) / 100, 0), 0)
+    const trim = fatK > 0 ? Math.round(clamp(over / fatK, 0, 0.7) * 100) / 100 : 0
+    out = out.map((m) => ({ ...m, fatTrim: trim || undefined }))
+    over -= fatK * trim
+  }
+  // 3) Si aún sobra, se reducen un poco las raciones, pero sin bajar de la proteína objetivo
+  //    (la proteína manda en déficit); lo que falte por cuadrar se quita de la guarnición.
+  if (over > 0) {
+    const plate = sumMacros(out.map((m) => mealMacros({ ...m, side: undefined })))
+    const sideP = sumMacros(out.map((m) => sideMacros(m) ?? { kcal: 0, protein: 0, fat: 0, netCarbs: 0 })).protein
+    const sProt = plate.protein > 0 ? (t.protein * 0.97 - sideP) / plate.protein : 0.6
+    const s = clamp(Math.max((plate.kcal - over) / plate.kcal, sProt), 0.6, 1)
+    out = out.map((m) => ({ ...m, factor: round(m.factor * s) }))
+    over -= plate.kcal * (1 - s)
+    if (over > 15) {
+      const k = clamp(1 - over / sideK, 0.3, 1)
+      out = out.map((m) => (m.side ? { ...m, side: [m.side[0], round5(m.side[1] * k)] as [string, number] } : m))
+    }
+  }
+  return out
+}
 
 // ===== Cambiar un plato del menú =====
 export interface ReplaceOption {
@@ -54,8 +110,14 @@ export function replaceOptions(p: Profile, t: Targets, day: DayMenu, target: Pla
   const out: ReplaceOption[] = []
   for (const rec of RECIPES) {
     if (rec.id === target.recipeId || !rec.slots.includes(target.slot) || !recipeAllowed(p, rec)) continue
-    const factor = round(clamp(cur.kcal / recipeMacros(rec).kcal, 0.5, 2))
-    const meal: PlannedMeal = { slot: target.slot, recipeId: rec.id, factor, batchLabel: wholeBatch ? target.batchLabel : undefined, cookToday: wholeBatch ? target.cookToday : undefined }
+    // Misma guarnición (en hidratos) y mismo recorte de grasa si no haces keto
+    const oldSide = sideMacros(target)
+    let side: [string, number] | undefined
+    if (target.side && oldSide) { const food = sideFoodFor(rec.id, target.slot); side = [food, round5((oldSide.netCarbs / FOODS[food].c) * 100)] }
+    const sideK = side ? (FOODS[side[0]].kcal * side[1]) / 100 : 0
+    const unit = mealMacros({ slot: target.slot, recipeId: rec.id, factor: 1, fatTrim: target.fatTrim }).kcal
+    const factor = round(clamp((cur.kcal - sideK) / unit, 0.5, 2))
+    const meal: PlannedMeal = { slot: target.slot, recipeId: rec.id, factor, side, fatTrim: target.fatTrim, batchLabel: wholeBatch ? target.batchLabel : undefined, cookToday: wholeBatch ? target.cookToday : undefined }
     const mac = mealMacros(meal)
     const dayCarbs = round(restMac.netCarbs + mac.netCarbs)
     const dayProtein = Math.round(restMac.protein + mac.protein)
@@ -63,6 +125,8 @@ export function replaceOptions(p: Profile, t: Targets, day: DayMenu, target: Pla
     if (dayCarbs > t.carbLimit) reasons.push(`te pasas ${round(dayCarbs - t.carbLimit)} g de HC`)
     if (mac.protein < cur.protein * 0.8 && dayProtein < t.protein * 0.9) reasons.push(`se queda corto de proteína (${Math.round(mac.protein - cur.protein)} g)`)
     if (wholeBatch && !rec.batch) reasons.push('no aguanta varios días en táper')
+    const taste = recipeTaste(p, rec)
+    if (taste) reasons.push(taste)
     out.push({ recipe: rec, meal, mac, dayCarbs, dayProtein, fits: reasons.length === 0, reasons })
   }
   // Primero los que encajan; dentro de cada grupo, los que más se parecen en proteína
@@ -91,12 +155,18 @@ export function applyReplace(plan: MealPlan, date: string, target: PlannedMeal, 
 export function generatePlan(p: Profile, t: Targets, weekStart: string, seed = Date.now()): MealPlan {
   const r = rng(seed)
   const ok = (rec: Recipe) => recipeAllowed(p, rec)
-  const pool = (slot: MealSlot, batch?: boolean) =>
-    shuffle(RECIPES.filter((x) => x.slots.includes(slot) && ok(x) && (batch === undefined || x.batch === batch)), r)
+  // Primero las recetas de su gusto; si no llegan al mínimo para variar, se completa con las más cercanas
+  const pool = (slot: MealSlot, batch?: boolean, min = 3) => {
+    const base = RECIPES.filter((x) => x.slots.includes(slot) && ok(x) && (batch === undefined || x.batch === batch))
+    const liked = shuffle(base.filter((x) => !recipeTaste(p, x)), r)
+    if (liked.length >= min) return liked
+    const rest = shuffle(base.filter((x) => recipeTaste(p, x)), r).sort((a, b) => levelOf(a) - levelOf(b))
+    return [...liked, ...rest].slice(0, Math.max(min, liked.length))
+  }
 
   const breakfasts = pool('desayuno')
   const batchLunch = pool('comida', true)
-  const quick = pool('cena', false)
+  const quick = pool('cena', false, 5)
   const snacks = pool('snack')
 
   // Lotes: A = lun-mar-mié, B = jue-vie-sáb, domingo se cocina del día
@@ -145,7 +215,7 @@ export function generatePlan(p: Profile, t: Targets, weekStart: string, seed = D
         const meals = [scaled[0], lunchMeal, ...(dinnerBatch ? [dinnerMeal] : []), ...scaled.slice(1)]
         const tot = sumMacros(meals.map((m) => recipeMacros(REC[m.recipeId], m.factor)))
         const score =
-          Math.max(0, tot.netCarbs - t.carbLimit) * 4 +
+          Math.max(0, tot.netCarbs - t.carbLimit) * 8 +
           Math.max(0, t.protein - tot.protein) * 1.5 +
           Math.abs(tot.kcal - t.kcal) / 20 +
           (bf.id === prevBf ? 6 : 0) + r() * 2
@@ -153,7 +223,7 @@ export function generatePlan(p: Profile, t: Targets, weekStart: string, seed = D
       }
     }
     const order: MealSlot[] = ['desayuno', 'comida', 'snack', 'cena']
-    const meals = best!.meals.sort((a, b) => order.indexOf(a.slot) - order.indexOf(b.slot))
+    const meals = adaptDay(p, t, best!.meals.sort((a, b) => order.indexOf(a.slot) - order.indexOf(b.slot)))
     prevBf = meals[0].recipeId
     days.push({ date, meals })
   }
@@ -172,6 +242,7 @@ export function shoppingList(plan: MealPlan, pors: Portion[] | null): ShopItem[]
   for (const d of plan.days)
     for (const m of d.meals) {
       for (const [f, g] of mealIng(m)) acc[f] = (acc[f] ?? 0) + g * m.factor
+      if (m.side) acc[m.side[0]] = (acc[m.side[0]] ?? 0) + m.side[1]
       for (const x of pors ?? []) {
         for (const [f, g] of memberIng(m, x).ing) acc[f] = (acc[f] ?? 0) + g * m.factor * x.plate
         const side = sideFor(m, x)

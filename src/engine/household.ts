@@ -20,7 +20,9 @@ export const SIDE: Record<string, string> = {
   'pollo-pesto': 'pasta', 'lasana-calabacin': 'pasta', 'pizza-keto': 'pan', 'pavo-curry': 'arroz', 'merluza-verde': 'patata', 'pollo-limon': 'patata',
   'crema-calabacin': 'pan', 'sardinas-ensalada': 'pan', 'pinchos-morunos': 'pan_pita', 'huevos-jamon': 'pan', 'tortitas-almendra': 'platano',
   shakshuka: 'pan', 'tortilla-feta': 'pan', 'revuelto-aguacate': 'pan',
-  'yogur-bowl': 'platano', 'chia-pudding': 'platano',
+  'yogur-bowl': 'platano', 'chia-pudding': 'platano', 'salmon-crema': 'pan',
+  'pollo-ajillo': 'patata', 'pollo-pepitoria': 'arroz', 'pollo-pimientos': 'patata', 'pisto-huevo': 'pan', 'berenjenas-rellenas': 'arroz',
+  'tortilla-calabacin': 'pan', 'huevos-rellenos': 'pan', 'merluza-gallega': 'patata', 'guiso-pavo': 'arroz', 'salpicon-marisco': 'pan', 'revuelto-champis': 'pan',
 }
 const SIDE_SHARE: Record<string, number> = { desayuno: 0.25, comida: 0.375, cena: 0.375, snack: 0 }
 

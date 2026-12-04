@@ -39,6 +39,7 @@ export function ReplaceMeal({ plan, date, meal, onClose }: { plan: MealPlan; dat
   const Row = ({ o }: { o: ReplaceOption }) => (
     <button className="item" style={{ display: 'block', width: '100%', textAlign: 'left', background: 'none', border: 0, borderBottom: '1px dashed #3a3f6a', padding: '8px 2px', cursor: 'pointer', opacity: o.fits ? 1 : 0.75 }} onClick={() => pick(o)}>
       <div style={{ fontWeight: 700 }}>{o.recipe.name} <span className="sub small" style={{ fontWeight: 400 }}>· {o.recipe.cuisine} · {o.recipe.minutes} min{o.recipe.batch ? ' · 📦 lote' : ''}</span></div>
+      {o.recipe.whatIs && <div className="small sub">💡 {o.recipe.whatIs}</div>}
       <div className="small mono">{o.mac.kcal} kcal · P{o.mac.protein} · HC{o.mac.netCarbs} <span className="sub">· día: {o.dayCarbs}/{t.carbLimit} g HC · {o.dayProtein}/{t.protein} g P</span></div>
       {!o.fits && <div className="small warn-text">⚠️ {o.reasons.join(' · ')}</div>}
     </button>
