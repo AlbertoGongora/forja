@@ -35,12 +35,12 @@ export interface Chapter {
 }
 
 // Personajes
-export const BRANN = { who: 'Maese Brann', sprite: 'av-guerrero-h6' }
-export const ILSE = { who: 'Ilse', sprite: 'av-maga-h3' }
+export const BRANN = { who: 'Maese Brann', sprite: 'av-guerrero-h6-h' }
+export const ILSE = { who: 'Ilse', sprite: 'av-maga-h3-m' }
 export const HERALDO = { who: 'El Heraldo', sprite: 'Liche del Estancamiento' }
-export const KAIA = { who: 'Kaia', sprite: 'av-arquera-h2' }
-export const TOR = { who: 'Tor', sprite: 'av-monje-h6' }
-export const VELKAN = { who: 'Velkan', sprite: 'av-maga-h5' }
+export const KAIA = { who: 'Kaia', sprite: 'av-arquera-h2-m' }
+export const TOR = { who: 'Tor', sprite: 'av-monje-h6-h' }
+export const VELKAN = { who: 'Velkan', sprite: 'av-maga-h5-h' }
 export const N = (text: string): Line => ({ text })
 export const S = (who: { who: string; sprite: string }, text: string): Line => ({ ...who, text })
 export const YO = (c: Ctx, text: string): Line => ({ who: c.name, sprite: c.avatar, text })

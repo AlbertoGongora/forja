@@ -1,3 +1,4 @@
+import { setAvatarSex } from './sprites'
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from './db'
@@ -32,6 +33,7 @@ export function useProfile() {
 }
 
 export function Provider({ profile, children }: { profile: Profile; children: ReactNode }) {
+  setAvatarSex(profile.sex === 'm' ? 'm' : 'h')
   const sessions = useLiveQuery(() => db.sessions.toArray(), [], [])
   const body = useLiveQuery(() => db.body.toArray(), [], [])
   const meals = useLiveQuery(() => db.meals.toArray(), [], [])

@@ -1,3 +1,5 @@
+import MANIFEST from './sprite-manifest.json'
+
 // Sprites pixel art originales (16×16). '.' = transparente.
 // k = contorno, a = color base, b = sombra, c = brillo, e = ojos, w = blanco/hueso, r = acento
 const G: Record<string, string[]> = {
@@ -633,20 +635,41 @@ function rects(tpl: string, pal: string) {
   return (cache[key] = out)
 }
 
-export function Sprite({ name, size = 48, dead = false, flip = false, className = '' }: { name: string; size?: number; dead?: boolean; flip?: boolean; className?: string }) {
+// ===== Sprites HD (imágenes en public/sprites, ver tools/build_sprites.py) =====
+const HD = MANIFEST as unknown as Record<string, [string, number, number]>
+let avatarSex: 'h' | 'm' = 'h'
+/** Sexo del héroe del jugador: elige el sprite de avatar masculino o femenino */
+export function setAvatarSex(s: 'h' | 'm') { avatarSex = s }
+function hdKey(name: string, sex?: 'h' | 'm') {
+  if (!name.startsWith('av-') || name.split('-').length === 4) return name // 'av-clase-hN-m' ya trae el sexo
+  return `${name}-${sex ?? avatarSex}`
+}
+const spriteUrl = (f: string) => `${import.meta.env.BASE_URL}sprites/${f}`
+
+export function Sprite({ name, size = 48, dead = false, flip = false, className = '', sex }: { name: string; size?: number; dead?: boolean; flip?: boolean; className?: string; sex?: 'h' | 'm' }) {
+  const hd = HD[hdKey(name, sex)]
+  const fx = { transform: flip ? 'scaleX(-1)' : undefined, filter: dead ? 'grayscale(1) brightness(.6)' : undefined, opacity: dead ? 0.35 : 1, display: 'block' }
+  if (hd) {
+    // cabe en el mismo hueco de antes (size × size), sin agrandarse
+    const [f, w, h] = hd
+    const k = Math.min(size / h, size / w)
+    return <img className={className} src={spriteUrl(f)} alt="" draggable={false} width={Math.round(w * k)} height={Math.round(h * k)} style={{ imageRendering: 'pixelated', ...fx }} />
+  }
   const def = SPRITES[name] ?? ['slime', 'gris']
   const h = G[def[0]].length
   return (
     <svg
       className={className}
       width={(size * 16) / h} height={size} viewBox={`0 0 16 ${h}`} shapeRendering="crispEdges"
-      style={{ imageRendering: 'pixelated', transform: flip ? 'scaleX(-1)' : undefined, filter: dead ? 'grayscale(1) brightness(.6)' : undefined, opacity: dead ? 0.35 : 1, display: 'block' }}
+      style={{ imageRendering: 'pixelated', ...fx }}
       dangerouslySetInnerHTML={{ __html: rects(def[0], def[1]) }}
     />
   )
 }
 
 export function spriteSvg(name: string, size = 48) {
+  const hd = HD[hdKey(name)]
+  if (hd) { const [f, w, h] = hd; const k = Math.min(size / h, size / w); return `<img src="${spriteUrl(f)}" width="${Math.round(w * k)}" height="${Math.round(h * k)}" style="image-rendering:pixelated" alt="">` }
   const def = SPRITES[name] ?? ['slime', 'gris']
   const h = G[def[0]].length
   return `<svg width="${(size * 16) / h}" height="${size}" viewBox="0 0 16 ${h}" shape-rendering="crispEdges">${rects(def[0], def[1])}</svg>`

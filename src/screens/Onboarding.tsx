@@ -157,7 +157,7 @@ export function Onboarding() {
               <div className="mt">
                 {(p.household ?? []).map((m) => (
                   <div key={m.id} className="item row" onClick={() => setEditM(m)} style={{ cursor: 'pointer' }}>
-                    <Sprite name={m.avatar ?? 'av-monje-h2'} size={36} />
+                    <Sprite name={m.avatar ?? 'av-monje-h2'} sex={m.sex} size={36} />
                     <div className="grow"><b className="small">{m.name}</b> <span className="sub small">· {m.relation} · {memberDiet(m)} · ~{memberKcal(m)} kcal</span></div>
                     <span className="sub">✎</span>
                   </div>

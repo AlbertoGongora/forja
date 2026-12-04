@@ -1,0 +1,737 @@
+{
+"av-guerrero-h1-h": [
+"av-guerrero-h1-h.webp",
+61,
+64
+],
+"av-guerrero-h2-h": [
+"av-guerrero-h2-h.webp",
+61,
+64
+],
+"av-guerrero-h3-h": [
+"av-guerrero-h3-h.webp",
+61,
+64
+],
+"av-guerrero-h4-h": [
+"av-guerrero-h4-h.webp",
+61,
+64
+],
+"av-guerrero-h5-h": [
+"av-guerrero-h5-h.webp",
+61,
+64
+],
+"av-guerrero-h6-h": [
+"av-guerrero-h6-h.webp",
+61,
+64
+],
+"av-guerrero-h1-m": [
+"av-guerrero-h1-m.webp",
+41,
+64
+],
+"av-guerrero-h2-m": [
+"av-guerrero-h2-m.webp",
+41,
+64
+],
+"av-guerrero-h3-m": [
+"av-guerrero-h3-m.webp",
+41,
+64
+],
+"av-guerrero-h4-m": [
+"av-guerrero-h4-m.webp",
+41,
+64
+],
+"av-guerrero-h5-m": [
+"av-guerrero-h5-m.webp",
+41,
+64
+],
+"av-guerrero-h6-m": [
+"av-guerrero-h6-m.webp",
+41,
+64
+],
+"av-maga-h1-h": [
+"av-maga-h1-h.webp",
+42,
+64
+],
+"av-maga-h2-h": [
+"av-maga-h2-h.webp",
+42,
+64
+],
+"av-maga-h3-h": [
+"av-maga-h3-h.webp",
+42,
+64
+],
+"av-maga-h4-h": [
+"av-maga-h4-h.webp",
+42,
+64
+],
+"av-maga-h5-h": [
+"av-maga-h5-h.webp",
+42,
+64
+],
+"av-maga-h6-h": [
+"av-maga-h6-h.webp",
+42,
+64
+],
+"av-maga-h1-m": [
+"av-maga-h1-m.webp",
+39,
+64
+],
+"av-maga-h2-m": [
+"av-maga-h2-m.webp",
+39,
+64
+],
+"av-maga-h3-m": [
+"av-maga-h3-m.webp",
+39,
+64
+],
+"av-maga-h4-m": [
+"av-maga-h4-m.webp",
+39,
+64
+],
+"av-maga-h5-m": [
+"av-maga-h5-m.webp",
+39,
+64
+],
+"av-maga-h6-m": [
+"av-maga-h6-m.webp",
+39,
+64
+],
+"av-monje-h1-h": [
+"av-monje-h1-h.webp",
+42,
+64
+],
+"av-monje-h2-h": [
+"av-monje-h2-h.webp",
+42,
+64
+],
+"av-monje-h3-h": [
+"av-monje-h3-h.webp",
+42,
+64
+],
+"av-monje-h4-h": [
+"av-monje-h4-h.webp",
+42,
+64
+],
+"av-monje-h5-h": [
+"av-monje-h5-h.webp",
+42,
+64
+],
+"av-monje-h6-h": [
+"av-monje-h6-h.webp",
+42,
+64
+],
+"av-monje-h1-m": [
+"av-monje-h1-m.webp",
+48,
+64
+],
+"av-monje-h2-m": [
+"av-monje-h2-m.webp",
+48,
+64
+],
+"av-monje-h3-m": [
+"av-monje-h3-m.webp",
+48,
+64
+],
+"av-monje-h4-m": [
+"av-monje-h4-m.webp",
+48,
+64
+],
+"av-monje-h5-m": [
+"av-monje-h5-m.webp",
+48,
+64
+],
+"av-monje-h6-m": [
+"av-monje-h6-m.webp",
+48,
+64
+],
+"av-arquera-h1-h": [
+"av-arquera-h1-h.webp",
+46,
+64
+],
+"av-arquera-h2-h": [
+"av-arquera-h2-h.webp",
+46,
+64
+],
+"av-arquera-h3-h": [
+"av-arquera-h3-h.webp",
+46,
+64
+],
+"av-arquera-h4-h": [
+"av-arquera-h4-h.webp",
+46,
+64
+],
+"av-arquera-h5-h": [
+"av-arquera-h5-h.webp",
+46,
+64
+],
+"av-arquera-h6-h": [
+"av-arquera-h6-h.webp",
+46,
+64
+],
+"av-arquera-h1-m": [
+"av-arquera-h1-m.webp",
+40,
+64
+],
+"av-arquera-h2-m": [
+"av-arquera-h2-m.webp",
+40,
+64
+],
+"av-arquera-h3-m": [
+"av-arquera-h3-m.webp",
+40,
+64
+],
+"av-arquera-h4-m": [
+"av-arquera-h4-m.webp",
+40,
+64
+],
+"av-arquera-h5-m": [
+"av-arquera-h5-m.webp",
+40,
+64
+],
+"av-arquera-h6-m": [
+"av-arquera-h6-m.webp",
+40,
+64
+],
+"av-caballero-h1-h": [
+"av-caballero-h1-h.webp",
+55,
+64
+],
+"av-caballero-h2-h": [
+"av-caballero-h2-h.webp",
+55,
+64
+],
+"av-caballero-h3-h": [
+"av-caballero-h3-h.webp",
+55,
+64
+],
+"av-caballero-h4-h": [
+"av-caballero-h4-h.webp",
+55,
+64
+],
+"av-caballero-h5-h": [
+"av-caballero-h5-h.webp",
+55,
+64
+],
+"av-caballero-h6-h": [
+"av-caballero-h6-h.webp",
+55,
+64
+],
+"av-caballero-h1-m": [
+"av-caballero-h1-m.webp",
+54,
+64
+],
+"av-caballero-h2-m": [
+"av-caballero-h2-m.webp",
+54,
+64
+],
+"av-caballero-h3-m": [
+"av-caballero-h3-m.webp",
+54,
+64
+],
+"av-caballero-h4-m": [
+"av-caballero-h4-m.webp",
+54,
+64
+],
+"av-caballero-h5-m": [
+"av-caballero-h5-m.webp",
+54,
+64
+],
+"av-caballero-h6-m": [
+"av-caballero-h6-m.webp",
+54,
+64
+],
+"av-picaro-h1-h": [
+"av-picaro-h1-h.webp",
+58,
+64
+],
+"av-picaro-h2-h": [
+"av-picaro-h2-h.webp",
+58,
+64
+],
+"av-picaro-h3-h": [
+"av-picaro-h3-h.webp",
+58,
+64
+],
+"av-picaro-h4-h": [
+"av-picaro-h4-h.webp",
+58,
+64
+],
+"av-picaro-h5-h": [
+"av-picaro-h5-h.webp",
+58,
+64
+],
+"av-picaro-h6-h": [
+"av-picaro-h6-h.webp",
+58,
+64
+],
+"av-picaro-h1-m": [
+"av-picaro-h1-m.webp",
+50,
+64
+],
+"av-picaro-h2-m": [
+"av-picaro-h2-m.webp",
+50,
+64
+],
+"av-picaro-h3-m": [
+"av-picaro-h3-m.webp",
+50,
+64
+],
+"av-picaro-h4-m": [
+"av-picaro-h4-m.webp",
+50,
+64
+],
+"av-picaro-h5-m": [
+"av-picaro-h5-m.webp",
+50,
+64
+],
+"av-picaro-h6-m": [
+"av-picaro-h6-m.webp",
+50,
+64
+],
+"Limo Gelatinoso": [
+"limo-gelatinoso.webp",
+52,
+40
+],
+"Fuego Fatuo": [
+"fuego-fatuo.webp",
+31,
+40
+],
+"Mandrágora Gritona": [
+"mandragora-gritona.webp",
+29,
+40
+],
+"Kobold Ladrón": [
+"kobold-ladron.webp",
+45,
+40
+],
+"Gremlin del Picoteo": [
+"gremlin-del-picoteo.webp",
+51,
+40
+],
+"Cangrejo Ermitaño": [
+"cangrejo-ermitano.webp",
+45,
+40
+],
+"Ojo Vigía": [
+"ojo-vigia.webp",
+39,
+40
+],
+"Duende Travieso": [
+"duende-travieso.webp",
+45,
+40
+],
+"Escarabajo Pelotero": [
+"escarabajo-pelotero.webp",
+54,
+40
+],
+"Zombi del Lunes": [
+"zombi-del-lunes.webp",
+25,
+40
+],
+"Cocatriz": [
+"cocatriz.webp",
+39,
+40
+],
+"Basilisco": [
+"basilisco.webp",
+31,
+40
+],
+"Licántropo": [
+"licantropo.webp",
+48,
+40
+],
+"Gnomo Gruñón": [
+"gnomo-grunon.webp",
+45,
+40
+],
+"Ent Joven": [
+"ent-joven.webp",
+35,
+40
+],
+"Kappa": [
+"kappa.webp",
+45,
+40
+],
+"Tengu": [
+"tengu.webp",
+39,
+40
+],
+"Sílfide Burlona": [
+"silfide-burlona.webp",
+31,
+40
+],
+"Minotauro": [
+"minotauro.webp",
+30,
+40
+],
+"Cíclope": [
+"ciclope.webp",
+38,
+40
+],
+"Troll de Cueva": [
+"troll-de-cueva.webp",
+44,
+40
+],
+"Momia Pesada": [
+"momia-pesada.webp",
+25,
+40
+],
+"Lamia": [
+"lamia.webp",
+31,
+40
+],
+"Mantícora": [
+"manticora.webp",
+48,
+40
+],
+"Ent Anciano": [
+"ent-anciano.webp",
+35,
+40
+],
+"Oni Rojo": [
+"oni-rojo.webp",
+30,
+40
+],
+"Cangrejo Gigante": [
+"cangrejo-gigante.webp",
+45,
+40
+],
+"Oni Azul": [
+"oni-azul.webp",
+30,
+40
+],
+"Yeti": [
+"yeti.webp",
+44,
+40
+],
+"Wendigo": [
+"wendigo.webp",
+48,
+40
+],
+"Salamandra": [
+"salamandra.webp",
+31,
+40
+],
+"Wyvern": [
+"wyvern.webp",
+41,
+40
+],
+"Grifo": [
+"grifo.webp",
+39,
+40
+],
+"Efrit Ígneo": [
+"efrit-igneo.webp",
+44,
+40
+],
+"Banshee": [
+"banshee.webp",
+34,
+40
+],
+"Ojo Abismal": [
+"ojo-abismal.webp",
+39,
+40
+],
+"Naga": [
+"naga.webp",
+31,
+40
+],
+"Fénix Oscuro": [
+"fenix-oscuro.webp",
+39,
+40
+],
+"Elemental de Fuego": [
+"elemental-de-fuego.webp",
+31,
+40
+],
+"Tiamat del Exceso": [
+"tiamat-del-exceso.webp",
+97,
+96
+],
+"Minotauro del Laberinto": [
+"minotauro-del-laberinto.webp",
+71,
+96
+],
+"Kraken Abisal": [
+"kraken-abisal.webp",
+100,
+96
+],
+"Grifo de la Tormenta": [
+"grifo-de-la-tormenta.webp",
+93,
+96
+],
+"Limo Perezoso": [
+"limo-perezoso.webp",
+52,
+40
+],
+"Rata del Sofá": [
+"rata-del-sofa.webp",
+33,
+40
+],
+"Murciélago Nocturno": [
+"murcielago-nocturno.webp",
+78,
+40
+],
+"Diablillo del Antojo": [
+"diablillo-del-antojo.webp",
+51,
+40
+],
+"Seta Somnolienta": [
+"seta-somnolienta.webp",
+37,
+40
+],
+"Caracol Lento": [
+"caracol-lento.webp",
+52,
+40
+],
+"Goblin Saqueanevera": [
+"goblin-saqueanevera.webp",
+45,
+40
+],
+"Lobo de la Desgana": [
+"lobo-de-la-desgana.webp",
+48,
+40
+],
+"Esqueleto Crujiente": [
+"esqueleto-crujiente.webp",
+39,
+40
+],
+"Arpía del Snack": [
+"arpia-del-snack.webp",
+39,
+40
+],
+"Gusano de Azúcar": [
+"gusano-de-azucar.webp",
+26,
+40
+],
+"Araña de la Excusa": [
+"arana-de-la-excusa.webp",
+54,
+40
+],
+"Orco del Atracón": [
+"orco-del-atracon.webp",
+45,
+40
+],
+"Gárgola Rígida": [
+"gargola-rigida.webp",
+51,
+40
+],
+"Mímico de la Despensa": [
+"mimico-de-la-despensa.webp",
+32,
+40
+],
+"Ogro Sedentario": [
+"ogro-sedentario.webp",
+45,
+40
+],
+"Escorpión del Cansancio": [
+"escorpion-del-cansancio.webp",
+54,
+40
+],
+"Serpiente del Mañana": [
+"serpiente-del-manana.webp",
+31,
+40
+],
+"Elemental de la Pereza": [
+"elemental-de-la-pereza.webp",
+30,
+40
+],
+"Caballero Oxidado": [
+"caballero-oxidado.webp",
+36,
+40
+],
+"Quimera del Estancamiento": [
+"quimera-del-estancamiento.webp",
+48,
+40
+],
+"Golem de Grasa": [
+"golem-de-grasa.webp",
+42,
+40
+],
+"Kraken del Sofá": [
+"kraken-del-sofa.webp",
+42,
+40
+],
+"Vampiro del Sueño": [
+"vampiro-del-sueno.webp",
+51,
+40
+],
+"Rey Gólem de la Pereza": [
+"rey-golem-de-la-pereza.webp",
+101,
+96
+],
+"Hidra del Azúcar": [
+"hidra-del-azucar.webp",
+97,
+96
+],
+"Liche del Estancamiento": [
+"liche-del-estancamiento.webp",
+85,
+96
+],
+"Behemot del Cansancio": [
+"behemot-del-cansancio.webp",
+99,
+96
+],
+"Espectro de la Excusa": [
+"espectro-de-la-excusa.webp",
+81,
+96
+],
+"Dragón del Atracón": [
+"dragon-del-atracon.webp",
+99,
+96
+],
+"Titán del Sofá": [
+"titan-del-sofa.webp",
+101,
+96
+],
+"Leviatán del Mañana": [
+"leviatan-del-manana.webp",
+75,
+96
+]
+}

@@ -28,7 +28,7 @@ export function HouseholdPanel() {
           const por = pors.find((x) => x.member.id === m.id)
           return (
             <div key={m.id} className="item row between" onClick={() => setEdit(m)} style={{ cursor: 'pointer' }}>
-              <Sprite name={m.avatar ?? 'av-monje-h2'} size={36} />
+              <Sprite name={m.avatar ?? 'av-monje-h2'} sex={m.sex} size={36} />
               <div className="grow">
                 <b className="small">{m.name}</b> <span className="sub small">· {m.relation} · {ageFrom(m.birthDate)} años · {memberDiet(m)}</span>
                 <div className="sub small mono">~{por?.kcal} kcal/día · ración ×{por?.plate.toString().replace('.', ',')}{por && por.sideCarbsDay > 0 ? ` + ${por.sideCarbsDay} g HC` : ''}</div>

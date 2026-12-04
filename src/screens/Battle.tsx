@@ -31,7 +31,7 @@ export function BossBattle({ onClose }: { onClose: () => void }) {
     <div className="overlay" style={{ alignItems: 'flex-start', overflowY: 'auto' }}>
       <div className="win" style={{ marginTop: 20, padding: 8 }}>
         <div className={`battle-stage ${phase === 'attack' ? 'hit' : ''}`} style={{ ['--fx' as string]: tech ? FX_COLOR[tech.fx] : '#fff' }}>
-          <div className={`bs-boss ${phase === 'win' ? 'gone' : ''} ${phase === 'attack' ? 'shake' : ''}`}><Sprite name={boss.name} size={120} /></div>
+          <div className={`bs-boss ${phase === 'win' ? 'gone' : ''} ${phase === 'attack' ? 'shake' : ''}`}><Sprite name={boss.name} size={120} flip /></div>
           <div className={`bs-hero ${phase === 'attack' ? 'lunge' : ''}`}><Sprite name={p.avatar ?? DEFAULT_AVATAR} size={72} flip /></div>
           {phase === 'attack' && <div className="bs-flash" />}
           {phase === 'attack' && tech && <div className={`bs-fx fx-${tech.fx}`} />}

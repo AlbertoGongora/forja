@@ -9,7 +9,7 @@ export function AvatarPicker({ value, onChange, sex = 'h' }: { value?: string; o
     <div>
       <div className="row" style={{ gap: 12, alignItems: 'center' }}>
         <div style={{ background: 'linear-gradient(180deg,#24407a,#2f5a34)', border: '1px solid #8f97d6', borderRadius: 6, padding: 6 }}>
-          <Sprite name={cur} size={72} />
+          <Sprite name={cur} sex={sex} size={72} />
         </div>
         <div className="row wrap grow" style={{ gap: 8 }}>
           {HERO_CLASSES.map(([id, male, female]) => (
@@ -23,7 +23,7 @@ export function AvatarPicker({ value, onChange, sex = 'h' }: { value?: string; o
           return (
             <button key={v} aria-label={`Variante ${v}`} onClick={() => onChange(id)}
               style={{ background: '#050a2e', border: `2px solid ${id === cur ? 'var(--gold)' : '#5d66a8'}`, borderRadius: 6, padding: 2, cursor: 'pointer' }}>
-              <Sprite name={id} size={40} />
+              <Sprite name={id} sex={sex} size={40} />
             </button>
           )
         })}
