@@ -27,6 +27,7 @@ Lista viva de mejoras. Lo hecho se tacha y se anota la versión.
 - [x] ~~Recetario en Comida: todas las recetas con búsqueda, ⭐ favoritas (salen más en el menú; estrella también en cada plato del menú), descartadas para recuperarlas y 🔥 veces cocinada.~~ (v0.21)
 - [x] ~~Recetario abajo en Comida y en Ajustes; ★ sin marco; al rehacer elegir ★ favoritas / 🎲 mezcla / ✨ platos nuevos; cada favorita una vez por semana, una por día (dos a partir de 8 favoritas), snack aparte.~~ (v0.22)
 - [x] ~~Repaso de márgenes y zonas táctiles en toda la app (botones ≥38 px, chips y días con más aire, gramos en dos líneas, cabeceras que no se pisan).~~ (v0.22.1)
+- [x] ~~Enviar la lista de la compra por WhatsApp o compartirla (por secciones, sin lo ya marcado salvo que quieras).~~ (v0.23)
 
 ## Ideas RPG (por prioridad)
 - [ ] 1. Tienda con oro y premios reales: las misiones dan oro; tú pones los premios y su precio (cena fuera, carta de Magic…).

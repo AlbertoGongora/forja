@@ -293,8 +293,9 @@ const SIDE_HOW: Record<string, string> = {
 }
 
 function Shopping({ ws, pors, initial }: { ws: string; pors: Portion[]; initial: 'solo' | 'familia' }) {
-  const { plans, profile: p } = useApp()
+  const { plans, profile: p, toast } = useApp()
   const plan = plans.find((x) => x.weekStart === ws)!
+  const [withChecked, setWithChecked] = useState(false)
   const hasFamily = pors.length > 0
   const [mode, setMode] = useState<'solo' | 'familia'>(initial)
   const list = shoppingList(plan, mode === 'familia' ? pors : null)
@@ -308,6 +309,23 @@ function Shopping({ ws, pors, initial }: { ws: string; pors: Portion[]; initial:
     try { localStorage.setItem(key, JSON.stringify(n)) } catch {}
   }
   const aisles = [...new Set(list.map((x) => x.aisle))]
+  // Texto para WhatsApp o compartir: por secciones, por defecto sin lo ya marcado
+  const toSend = list.filter((x) => withChecked || !checked.includes(x.food))
+  const pending = toSend.length
+  const shareText = [
+    `🛒 *Lista de la compra* · semana del ${fmt(ws)}${mode === 'familia' ? ' · familia' : ''}`,
+    ...aisles.filter((a) => toSend.some((x) => x.aisle === a)).map((a) => `\n*${a}*\n` + toSend.filter((x) => x.aisle === a).map((x) => `• ${x.name} — ${x.label}`).join('\n')),
+    '\n_Hecha con Forja_',
+  ].join('\n')
+  const share = async () => {
+    try {
+      if (navigator.share) { await navigator.share({ title: 'Lista de la compra', text: shareText }); return }
+      await navigator.clipboard.writeText(shareText)
+      toast('📋 Lista copiada: pégala donde quieras')
+    } catch (e) {
+      if ((e as Error).name !== 'AbortError') toast('No se pudo compartir')
+    }
+  }
   return (
     <>
       {hasFamily && (
@@ -325,6 +343,16 @@ function Shopping({ ws, pors, initial }: { ws: string; pors: Portion[]; initial:
           ))}
         </Win>
       ))}
+      <section className="win">
+        <h2>📤 Enviar la lista</h2>
+        <label className="row small" style={{ gap: 8, minHeight: 38 }}><input type="checkbox" style={{ width: 'auto' }} checked={withChecked} onChange={(e) => setWithChecked(e.target.checked)} /> Incluir lo ya marcado ☑</label>
+        {pending === 0
+          ? <div className="sub small">Lo tienes todo marcado: no queda nada por comprar.</div>
+          : <div className="sub small">Se envían {pending} {pending === 1 ? 'producto' : 'productos'}{!withChecked && list.some((x) => checked.includes(x.food)) ? ' (sin lo que ya marcaste)' : ''}.</div>}
+        <a className={`btn block mt ${pending ? 'gold' : 'ghost'}`} style={{ display: 'block', boxSizing: 'border-box', textAlign: 'center', textDecoration: 'none', pointerEvents: pending ? 'auto' : 'none', opacity: pending ? 1 : 0.5 }}
+          href={`https://wa.me/?text=${encodeURIComponent(shareText)}`} target="_blank" rel="noopener noreferrer">💬 Enviar por WhatsApp</a>
+        <button className="btn ghost block mt" disabled={!pending} onClick={share}>📤 Compartir…</button>
+      </section>
       <div className="sub small center">{mode === 'familia' ? `Para ${p.name} y ${pors.map((x) => x.member.name).join(', ')}, guarniciones incluidas.` : `Solo para ${p.name}.`} Añade sal, especias y hierbas a tu gusto.</div>
     </>
   )
