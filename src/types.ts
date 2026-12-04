@@ -139,6 +139,7 @@ export interface PlannedMeal {
 export interface DayMenu {
   date: string
   meals: PlannedMeal[]
+  pinned?: boolean // 📌 fijado: no se toca al rehacer la semana
 }
 
 export interface MealPlan {

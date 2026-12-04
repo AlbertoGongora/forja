@@ -23,6 +23,9 @@ Lista viva de mejoras. Lo hecho se tacha y se anota la versión.
 - [ ] Que una actividad libre pueda derrotar a un enemigo del día (enemigo extra de bonificación).
 - [x] ~~Keto: afinar el optimizador de HC.~~ (v0.19: máx. 29,8 g con todos los estilos; 33 g si solo clásica y nivel sencillo)
 
+- [x] ~~Rehacer día o lo que queda de semana sin tocar lo registrado, con lotes cocinados, compensación suave y 📌 fijar día.~~ (v0.20)
+- [ ] ⏭️ SIGUIENTE: Recetario dentro de Comida: ver todas las recetas, marcar ⭐ favoritas (lista de favoritos, que salgan más en el menú) y sección de descartadas para recuperarlas.
+
 ## Ideas RPG (por prioridad)
 - [ ] 1. Tienda con oro y premios reales: las misiones dan oro; tú pones los premios y su precio (cena fuera, carta de Magic…).
 - [ ] 2. Evento de temporada «La Invasión de las Fiestas» (20 dic – 6 ene): jefe que se gana sobreviviendo (3 entrenos/semana, pesarse, registrar aunque te pases). Trofeo y avatar de temporada; un evento distinto cada año. ⏰ Si se quiere este año, hay que hacerlo antes del 20 de diciembre.

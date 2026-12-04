@@ -7,6 +7,8 @@ import { Sprite } from '../sprites'
 import { InjuryChips } from './Injuries'
 import { SportsPicker } from './Sports'
 import { CookPrefs } from './CookPrefs'
+import { LEVELS, STYLES } from '../engine/recipes'
+import { DEFAULT_STYLES } from '../engine/mealplan'
 import { REC } from '../engine/recipes'
 import { sportById } from '../engine/sports'
 import { StoryPanel } from './Story'
@@ -298,11 +300,6 @@ function Settings() {
             <option value={1.2}>Sedentaria</option><option value={1.375}>Ligera (entreno 3-5 días)</option><option value={1.55}>Moderada / trabajo de pie</option><option value={1.725}>Alta</option>
           </select></label>
         </div>
-        <details className="mt">
-          <summary className="sub small">🍳 Tipo de cocina y nivel — toca para cambiar</summary>
-          <div className="mt"><CookPrefs p={p} onChange={(v) => save(v)} /></div>
-          <div className="sub small mt">Se aplica al generar el menú. Para verlo ya, pulsa 🎲 Regenerar menú en Comida.</div>
-        </details>
         <label className="row small mt"><input type="checkbox" style={{ width: 'auto' }} checked={p.batchCooking} onChange={(e) => save({ batchCooking: e.target.checked })} /> Cocinar por lotes (2-3 días)</label>
         <label className="f mt">🎁 Premio real al derrotar al jefe del viernes<input placeholder="Ej.: cena fuera, un capricho…" value={p.rewardText ?? ''} onChange={(e) => save({ rewardText: e.target.value })} /></label>
         {(p.bannedRecipes ?? []).length > 0 && (
@@ -314,6 +311,15 @@ function Settings() {
           </div>
         )}
         <label className="f mt">Alimentos que no quieres (separados por coma)<input value={p.dislikedFoods.join(', ')} onChange={(e) => save({ dislikedFoods: e.target.value.split(',').map((x) => x.trim()).filter(Boolean) })} /></label>
+      </Win>
+      <Win title="🍳 Cocina">
+        <div className="small">{(p.cookStyles?.length ? p.cookStyles : DEFAULT_STYLES).map((id) => { const st = STYLES.find((x) => x.id === id)!; return `${st.icon} ${st.name}` }).join(' · ')}</div>
+        <div className="small">Nivel: <b>{LEVELS.find((l) => l.v === (p.cookLevel ?? 2))!.name}</b></div>
+        <details className="mt">
+          <summary className="sub small">Cambiar tipo de cocina y nivel</summary>
+          <div className="mt"><CookPrefs p={p} onChange={(v) => save(v)} /></div>
+        </details>
+        <div className="sub small mt">Se aplica a los menús nuevos. Para verlo ya, en Comida pulsa 🎲 Rehacer semana o 🎲 Rehacer día (lo que ya registraste no se toca).</div>
       </Win>
       <Win title="Entreno">
         <div className="sub small">Días de entreno</div>

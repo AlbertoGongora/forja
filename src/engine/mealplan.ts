@@ -1,4 +1,4 @@
-import type { DayMenu, MealPlan, MealSlot, PlannedMeal, Profile } from '../types'
+import type { DayMenu, MealLog, MealPlan, MealSlot, PlannedMeal, Profile } from '../types'
 import { addDays } from './dates'
 import { FOODS } from './foods'
 import { REC, RECIPES, ADDED_FATS, mealIng, mealMacros, recipeMacros, sideMacros, sumMacros, styleOf, levelOf, STYLES, type Recipe } from './recipes'
@@ -157,8 +157,11 @@ export function applyReplace(plan: MealPlan, date: string, target: PlannedMeal, 
   return { ...plan, days }
 }
 
-export function generatePlan(p: Profile, t: Targets, weekStart: string, seed = Date.now()): MealPlan {
-  const r = rng(seed)
+// ===== Generador de menús =====
+type Mac = { kcal: number; protein: number; netCarbs: number; fat: number }
+const ZERO: Mac = { kcal: 0, protein: 0, netCarbs: 0, fat: 0 }
+
+function buildPools(p: Profile, r: () => number) {
   const ok = (rec: Recipe) => recipeAllowed(p, rec)
   // Primero las recetas de su gusto; si no llegan al mínimo para variar, se completa con las más cercanas
   const pool = (slot: MealSlot, batch?: boolean, min = 3) => {
@@ -168,86 +171,188 @@ export function generatePlan(p: Profile, t: Targets, weekStart: string, seed = D
     const rest = shuffle(base.filter((x) => recipeTaste(p, x)), r).sort((a, b) => levelOf(a) - levelOf(b))
     return [...liked, ...rest].slice(0, Math.max(min, liked.length))
   }
-
-  const breakfasts = pool('desayuno')
-  const quick = pool('cena', false, 5)
-  const snacks = pool('snack')
-  const U: Record<string, ReturnType<typeof recipeMacros>> = Object.fromEntries(RECIPES.map((x) => [x.id, recipeMacros(x)]))
+  const U: Record<string, Mac> = Object.fromEntries(RECIPES.map((x) => [x.id, recipeMacros(x)]))
   const density = (x: Recipe) => (U[x.id].netCarbs / U[x.id].kcal) * 700 // HC por cada 700 kcal
   // En keto, los lotes (que no se pueden ajustar día a día) se eligen entre los más bajos en hidratos
   let batchLunch = pool('comida', true)
   if (p.dietMode === 'keto') { const low = batchLunch.filter((x) => density(x) <= 12); if (low.length >= 3) batchLunch = low }
+  return { breakfasts: pool('desayuno'), quick: pool('cena', false, 5), snacks: pool('snack'), batchLunch, U }
+}
+type Pools = ReturnType<typeof buildPools>
 
-  // Lotes: A = lun-mar-mié, B = jue-vie-sáb, domingo se cocina del día
+const macrosOf = (U: Record<string, Mac>, ms: PlannedMeal[]): Mac => {
+  let kcal = 0, protein = 0, netCarbs = 0, fat = 0
+  for (const m of ms) { const u = U[m.recipeId]; kcal += u.kcal * m.factor; protein += u.protein * m.factor; netCarbs += u.netCarbs * m.factor; fat += u.fat * m.factor }
+  return { kcal, protein, netCarbs, fat }
+}
+
+/**
+ * Elige los platos que faltan en un día.
+ * fixed: platos que se quedan tal cual (lotes, comidas ya registradas); fixedMac: lo que ya suma el día
+ * (para lo registrado, los valores reales del registro). fill: huecos a rellenar.
+ */
+function optimizeDay(p: Profile, t: Targets, pools: Pools, r: () => number, fixed: PlannedMeal[], fixedMac: Mac, fill: MealSlot[], dayKcal: number, prevBf: string, used: Set<string>, adaptAll = false): PlannedMeal[] {
+  const { breakfasts, quick, snacks, U } = pools
+  const fresh = (list: Recipe[], n: number, avoid: string[]) => {
+    const a = list.filter((x) => !used.has(x.id) && !avoid.includes(x.id))
+    return (a.length >= 3 ? a : list.filter((x) => !avoid.includes(x.id))).slice(0, n)
+  }
+  const fixedIds = fixed.map((m) => m.recipeId)
+  const bfOpts: (Recipe | null)[] = fill.includes('desayuno') ? breakfasts : [null]
+  const luOpts: (Recipe | null)[] = fill.includes('comida') ? fresh(quick.filter((x) => x.slots.includes('comida')), 6, fixedIds) : [null]
+  const diOpts: (Recipe | null)[] = fill.includes('cena') ? fresh(quick, 8, fixedIds) : [null]
+  const snOpts: (Recipe | null)[] = fill.includes('snack') ? [null, ...snacks] : [null]
+  // Lo que queda por cubrir del día, quitando lo fijo
+  const left = { kcal: dayKcal - fixedMac.kcal, protein: t.protein - fixedMac.protein, carbs: t.carbLimit - fixedMac.netCarbs, fat: t.fat - fixedMac.fat }
+  let best: { meals: PlannedMeal[]; score: number } | null = null
+  for (const bf of bfOpts)
+    for (const lu of luOpts)
+      for (const di of diOpts) {
+        if (lu && di && lu.id === di.id) continue
+        for (const sn of snOpts) {
+          const flex: PlannedMeal[] = [
+            ...(bf ? [{ slot: 'desayuno' as MealSlot, recipeId: bf.id, factor: factorFor(bf, 'desayuno', dayKcal) }] : []),
+            ...(lu ? [{ slot: 'comida' as MealSlot, recipeId: lu.id, factor: factorFor(lu, 'comida', dayKcal) }] : []),
+            ...(di ? [{ slot: 'cena' as MealSlot, recipeId: di.id, factor: factorFor(di, 'cena', dayKcal) }] : []),
+            ...(sn ? [{ slot: 'snack' as MealSlot, recipeId: sn.id, factor: 1 }] : []),
+          ]
+          if (!flex.length) continue
+          const sc = clamp(left.kcal / macrosOf(U, flex).kcal, 0.5, 1.6)
+          const scaled = flex.map((m) => ({ ...m, factor: round(clamp(m.factor * sc, 0.5, 1.8)) }))
+          const tot = macrosOf(U, scaled)
+          const fatOver = p.dietMode === 'keto' ? 0 : Math.max(0, tot.fat - left.fat)
+          const score =
+            fatOver * 0.2 +
+            Math.max(0, tot.netCarbs - left.carbs) * 10 +
+            Math.max(0, left.protein - tot.protein) * 1.5 +
+            Math.abs(tot.kcal - left.kcal) / 20 +
+            (bf && bf.id === prevBf ? 6 : 0) + (lu && used.has(lu.id) ? 8 : 0) + (di && used.has(di.id) ? 8 : 0) + r() * 2
+          if (!best || score < best.score) best = { meals: scaled, score }
+        }
+      }
+  const fresh_ = best?.meals ?? []
+  // Low-carb / normal: guarnición y recorte de grasa. En un menú nuevo, sobre todo el día (lotes incluidos);
+  // al rehacer, solo sobre los platos nuevos y con lo que queda del día.
+  if (adaptAll) return adaptDay(p, { ...t, kcal: dayKcal }, [...fixed, ...fresh_])
+  const adapted = adaptDay(p, { ...t, kcal: Math.round(left.kcal), protein: Math.max(0, Math.round(left.protein)), carbLimit: Math.max(0, left.carbs) }, fresh_)
+  return [...fixed, ...adapted]
+}
+
+const ORDER: MealSlot[] = ['desayuno', 'comida', 'snack', 'cena']
+const sortMeals = (ms: PlannedMeal[]) => [...ms].sort((a, b) => ORDER.indexOf(a.slot) - ORDER.indexOf(b.slot))
+const LOT_A = 'Lote A (lun-mié)', LOT_B = 'Lote B (jue-sáb)', LOT_C = 'Lote C (mié-jue)'
+
+export function generatePlan(p: Profile, t: Targets, weekStart: string, seed = Date.now()): MealPlan {
+  const r = rng(seed)
+  const pools = buildPools(p, r)
+  const { batchLunch, U } = pools
+  // Lotes: A = lun-mar-mié, B = jue-vie-sáb, C = cenas de mié-jue; el domingo se cocina del día
   const lotA = batchLunch[0]
   const lotB = batchLunch[1] ?? batchLunch[0]
   const lotDinner = batchLunch[2] ?? batchLunch[0]
-
-  const macrosOf = (ms: PlannedMeal[]) => {
-    let kcal = 0, protein = 0, netCarbs = 0
-    for (const m of ms) { const u = U[m.recipeId]; kcal += u.kcal * m.factor; protein += u.protein * m.factor; netCarbs += u.netCarbs * m.factor }
-    return { kcal, protein, netCarbs }
-  }
 
   const days: DayMenu[] = []
   let prevBf = ''
   const used = new Set<string>() // platos del día (no lote) ya usados esta semana
   for (let i = 0; i < 7; i++) {
     const date = addDays(weekStart, i)
-
-    // Comida: lote (fijo) o del día (la elige el optimizador)
-    let lunchFixed: PlannedMeal | null = null
+    const fixed: PlannedMeal[] = []
     if (p.batchCooking && i < 6) {
       const lunch = i < 3 ? lotA : lotB
-      lunchFixed = { slot: 'comida', recipeId: lunch.id, factor: factorFor(lunch, 'comida', t.kcal), batchLabel: i < 3 ? 'Lote A (lun-mié)' : 'Lote B (jue-sáb)', cookToday: i === 0 || i === 3 }
+      fixed.push({ slot: 'comida', recipeId: lunch.id, factor: factorFor(lunch, 'comida', t.kcal), batchLabel: i < 3 ? LOT_A : LOT_B, cookToday: i === 0 || i === 3 })
     }
-    // Cena: lote los miércoles y jueves; si no, la elige el optimizador
-    let dinnerFixed: PlannedMeal | null = null
-    if (p.batchCooking && (i === 2 || i === 3)) dinnerFixed = { slot: 'cena', recipeId: lotDinner.id, factor: factorFor(lotDinner, 'cena', t.kcal), batchLabel: 'Lote C (mié-jue)', cookToday: i === 2 }
-
-    const fresh = (list: Recipe[], n: number, avoid: string[]) => {
-      const a = list.filter((x) => !used.has(x.id) && !avoid.includes(x.id))
-      return (a.length >= 3 ? a : list.filter((x) => !avoid.includes(x.id))).slice(0, n)
-    }
-    const lunchOpts: (Recipe | null)[] = lunchFixed ? [null] : fresh(quick.filter((x) => x.slots.includes('comida')), 6, [])
-    const dinnerOpts: (Recipe | null)[] = dinnerFixed ? [null] : fresh(quick, 8, lunchFixed ? [lunchFixed.recipeId] : [])
-
-    // Optimizador: prueba desayuno × comida del día × cena × (snack o nada) y ajusta raciones.
-    // Penaliza pasarse de hidratos, quedarse corto de proteína, desviarse de kcal y repetir platos.
-    let best: { meals: PlannedMeal[]; score: number } | null = null
-    for (const bf of breakfasts)
-      for (const lu of lunchOpts)
-        for (const di of dinnerOpts) {
-          if (lu && di && lu.id === di.id) continue
-          for (const sn of [null, ...snacks]) {
-            const fixed = [lunchFixed, dinnerFixed].filter(Boolean) as PlannedMeal[]
-            const flex: PlannedMeal[] = [
-              { slot: 'desayuno', recipeId: bf.id, factor: factorFor(bf, 'desayuno', t.kcal) },
-              ...(lu ? [{ slot: 'comida' as MealSlot, recipeId: lu.id, factor: factorFor(lu, 'comida', t.kcal) }] : []),
-              ...(di ? [{ slot: 'cena' as MealSlot, recipeId: di.id, factor: factorFor(di, 'cena', t.kcal) }] : []),
-              ...(sn ? [{ slot: 'snack' as MealSlot, recipeId: sn.id, factor: 1 }] : []),
-            ]
-            const sc = clamp((t.kcal - macrosOf(fixed).kcal) / macrosOf(flex).kcal, 0.6, 1.6)
-            const scaled = flex.map((m) => ({ ...m, factor: round(clamp(m.factor * sc, 0.5, 1.8)) }))
-            const meals = [...scaled, ...fixed]
-            const tot = macrosOf(meals)
-            const fatOver = p.dietMode === 'keto' ? 0 : Math.max(0, (tot.kcal - tot.protein * 4 - tot.netCarbs * 4) / 9 - t.fat)
-            const score =
-              fatOver * 0.2 +
-              Math.max(0, tot.netCarbs - t.carbLimit) * 10 +
-              Math.max(0, t.protein - tot.protein) * 1.5 +
-              Math.abs(tot.kcal - t.kcal) / 20 +
-              (bf.id === prevBf ? 6 : 0) + (lu && used.has(lu.id) ? 8 : 0) + (di && used.has(di.id) ? 8 : 0) + r() * 2
-            if (!best || score < best.score) best = { meals, score }
-          }
-        }
-    const order: MealSlot[] = ['desayuno', 'comida', 'snack', 'cena']
-    const meals = adaptDay(p, t, best!.meals.sort((a, b) => order.indexOf(a.slot) - order.indexOf(b.slot)))
-    prevBf = meals[0].recipeId
+    if (p.batchCooking && (i === 2 || i === 3)) fixed.push({ slot: 'cena', recipeId: lotDinner.id, factor: factorFor(lotDinner, 'cena', t.kcal), batchLabel: LOT_C, cookToday: i === 2 })
+    const fill = (['desayuno', 'comida', 'cena', 'snack'] as MealSlot[]).filter((s) => !fixed.some((m) => m.slot === s))
+    const meals = sortMeals(optimizeDay(p, t, pools, r, fixed, macrosOf(U, fixed), fill, t.kcal, prevBf, used, true))
+    prevBf = meals.find((m) => m.slot === 'desayuno')?.recipeId ?? prevBf
     for (const m of meals) if (!m.batchLabel && (m.slot === 'comida' || m.slot === 'cena')) used.add(m.recipeId)
     days.push({ date, meals })
   }
   return { weekStart, kcalTarget: t.kcal, days }
+}
+
+// ===== Rehacer el menú respetando lo que ya has registrado =====
+export interface RebuildSummary {
+  kept: number // comidas registradas que no se tocan
+  rebuilt: number // comidas nuevas
+  days: string[] // días que se rehacen
+  pinnedSkipped: string[] // días fijados que se respetan
+  keptLots: string[] // lotes ya cocinados que se mantienen
+  newLots: string[] // lotes aún sin cocinar que cambian de receta
+  excess: number // kcal por encima (+) o por debajo (−) del objetivo en los días pasados de la semana
+  adj: number // kcal/día que se ajustan en lo que queda
+}
+
+/**
+ * scope 'week': rehace desde hoy hasta el domingo (o la semana entera si es futura).
+ * scope 'day': rehace solo ese día (los platos de lote se mantienen).
+ * Nunca toca días pasados, comidas ya registradas ni días fijados (salvo que rehagas ese día a propósito).
+ */
+export function rebuildPlan(p: Profile, t: Targets, plan: MealPlan, logs: MealLog[], todayIso: string, scope: { kind: 'week' } | { kind: 'day'; date: string }, seed = Date.now()): { plan: MealPlan; summary: RebuildSummary } {
+  const r = rng(seed)
+  const pools = buildPools(p, r)
+  const { U } = pools
+  const logOf = (d: string, slot: MealSlot) => logs.find((l) => l.id === `${d}|${slot}`)
+  const dayLogs = (d: string) => logs.filter((l) => l.date === d)
+  const loggedMac = (d: string): Mac => dayLogs(d).filter((l) => l.status !== 'saltado').reduce((a, l) => ({ kcal: a.kcal + l.kcal, protein: a.protein + l.protein, netCarbs: a.netCarbs + l.netCarbs, fat: a.fat + l.fat }), { ...ZERO })
+
+  // Lotes ya cocinados: su día de cocinar ya pasó, o hoy ya lo registraste
+  const cooked = new Set<string>()
+  for (const d of plan.days) for (const m of d.meals) if (m.batchLabel && m.cookToday && (d.date < todayIso || logOf(d.date, m.slot))) cooked.add(m.batchLabel)
+
+  // Compensación: días pasados de esta semana con al menos 3 comidas registradas
+  const pastDays = plan.days.filter((d) => d.date < todayIso && dayLogs(d.date).filter((l) => l.slot !== 'extra').length >= 3)
+  const excess = Math.round(pastDays.reduce((a, d) => a + loggedMac(d.date).kcal - t.kcal, 0))
+  const remaining = plan.days.filter((d) => d.date >= todayIso).length || 1
+  let adj = clamp(Math.round(-excess / remaining / 10) * 10, -200, 100)
+  if (t.kcal + adj < t.bmr) adj = Math.min(0, t.bmr - t.kcal)
+
+  const targets = scope.kind === 'day' ? [scope.date] : plan.days.filter((d) => d.date >= todayIso && !d.pinned).map((d) => d.date)
+  const pinnedSkipped = scope.kind === 'week' ? plan.days.filter((d) => d.date >= todayIso && d.pinned).map((d) => d.date) : []
+
+  // Semana: los lotes que aún no se han cocinado y caen enteros en los días a rehacer cambian de receta
+  const newLotRecipe: Record<string, Recipe> = {}
+  if (scope.kind === 'week') {
+    const lots = [...new Set(plan.days.flatMap((d) => d.meals.filter((m) => m.batchLabel).map((m) => m.batchLabel!)))]
+    const taken = new Set(plan.days.flatMap((d) => d.meals.filter((m) => m.batchLabel && cooked.has(m.batchLabel)).map((m) => m.recipeId)))
+    for (const lot of lots) {
+      if (cooked.has(lot)) continue
+      const lotDays = plan.days.filter((d) => d.meals.some((m) => m.batchLabel === lot)).map((d) => d.date)
+      if (!lotDays.every((d) => targets.includes(d))) continue
+      const pick = pools.batchLunch.find((x) => !taken.has(x.id)) ?? pools.batchLunch[0]
+      if (pick) { newLotRecipe[lot] = pick; taken.add(pick.id) }
+    }
+  }
+
+  let kept = 0, rebuilt = 0
+  let prevBf = ''
+  const used = new Set(plan.days.filter((d) => !targets.includes(d.date)).flatMap((d) => d.meals.filter((m) => !m.batchLabel && (m.slot === 'comida' || m.slot === 'cena')).map((m) => m.recipeId)))
+  const days = plan.days.map((day) => {
+    if (!targets.includes(day.date)) { prevBf = day.meals.find((m) => m.slot === 'desayuno')?.recipeId ?? prevBf; return day }
+    const fixed: PlannedMeal[] = []
+    let fixedMac: Mac = loggedMac(day.date) // lo registrado (comidas y extras) cuenta con sus valores reales
+    for (const m of day.meals) {
+      if (logOf(day.date, m.slot)) { fixed.push(m); kept++; continue }
+      if (m.batchLabel && (cooked.has(m.batchLabel) || scope.kind === 'day' || !newLotRecipe[m.batchLabel])) {
+        fixed.push(m); const mm = mealMacros(m); fixedMac = { kcal: fixedMac.kcal + mm.kcal, protein: fixedMac.protein + mm.protein, netCarbs: fixedMac.netCarbs + mm.netCarbs, fat: fixedMac.fat + mm.fat }; continue
+      }
+      if (m.batchLabel && newLotRecipe[m.batchLabel]) {
+        const rec = newLotRecipe[m.batchLabel]
+        const nm: PlannedMeal = { slot: m.slot, recipeId: rec.id, factor: factorFor(rec, m.slot, t.kcal), batchLabel: m.batchLabel, cookToday: m.cookToday }
+        fixed.push(nm); rebuilt++
+        const mm = macrosOf(U, [nm]); fixedMac = { kcal: fixedMac.kcal + mm.kcal, protein: fixedMac.protein + mm.protein, netCarbs: fixedMac.netCarbs + mm.netCarbs, fat: fixedMac.fat + mm.fat }
+      }
+    }
+    // Huecos: las comidas sin registrar y sin lote. El snack solo si aún no hay nada registrado en ese hueco.
+    const fill = (['desayuno', 'comida', 'cena', 'snack'] as MealSlot[]).filter((s) => !fixed.some((m) => m.slot === s))
+    const meals = sortMeals(optimizeDay(p, t, pools, r, fixed, fixedMac, fill, t.kcal + adj, prevBf, used))
+    rebuilt += meals.length - fixed.length
+    prevBf = meals.find((m) => m.slot === 'desayuno')?.recipeId ?? prevBf
+    for (const m of meals) if (!m.batchLabel && (m.slot === 'comida' || m.slot === 'cena')) used.add(m.recipeId)
+    return { ...day, meals }
+  })
+  const keptLots = [...cooked].filter((lot) => days.some((d) => targets.includes(d.date) && d.meals.some((m) => m.batchLabel === lot)))
+  return { plan: { ...plan, days }, summary: { kept, rebuilt, days: targets, pinnedSkipped, keptLots, newLots: Object.keys(newLotRecipe), excess, adj } }
 }
 
 export function dayMacros(d: DayMenu) {

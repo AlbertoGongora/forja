@@ -12,6 +12,7 @@ import type { MealPlan, PlannedMeal } from '../types'
 import { familyMeal, portions, sideFor, type Portion } from '../engine/household'
 import { ReplaceMeal } from './ReplaceMeal'
 import { ExtrasPanel } from './Extras'
+import { RebuildConfirm } from './Rebuild'
 
 export function Food() {
   const { profile: p, t, plans, toast, checkpoint, activities } = useApp()
@@ -28,6 +29,7 @@ export function Food() {
   const day = plan?.days.find((d) => d.date === sel) ?? plan?.days[0]
   const tot = day ? dayMacros(day) : null
   const [replace, setReplace] = useState<PlannedMeal | null>(null)
+  const [rebuild, setRebuild] = useState<{ kind: 'week' } | { kind: 'day'; date: string } | null>(null)
   const burned = activities.filter((l) => l.date === sel).reduce((a, l) => a + l.kcal, 0)
 
   return (
@@ -71,7 +73,9 @@ export function Food() {
             })}
           </div>
         )}
-        <button className="btn ghost sm block mt" onClick={async () => { await ensurePlan(p, t, plans, ws, true); toast('Nuevo menú generado') }}>🎲 Regenerar menú de la semana</button>
+        {plan && addDays(ws, 6) >= today() && (
+          <button className="btn ghost sm block mt" onClick={() => setRebuild({ kind: 'week' })}>🎲 {ws > today() ? 'Rehacer menú de la semana' : 'Rehacer lo que queda de semana'}</button>
+        )}
       </Win>
 
       {view === 'menu' && day && (
@@ -79,6 +83,15 @@ export function Food() {
           {tot && (
             <div className="sub small mono center" style={{ marginBottom: 8 }}>
               Total día: {tot.kcal} kcal · P{tot.protein} · G{tot.fat} · HC{tot.netCarbs}
+            </div>
+          )}
+          {day.date >= today() && (
+            <div className="row" style={{ gap: 6, marginBottom: 10 }}>
+              <button className="btn sm ghost grow" onClick={() => setRebuild({ kind: 'day', date: day.date })}>🎲 Rehacer este día</button>
+              <button className={`btn sm grow ${day.pinned ? 'on' : 'ghost'}`} onClick={async () => {
+                await db.plans.put({ ...plan!, days: plan!.days.map((d) => (d.date === day.date ? { ...d, pinned: !d.pinned } : d)) })
+                toast(day.pinned ? 'Día desfijado' : '📌 Día fijado: no se toca al rehacer la semana')
+              }}>📌 {day.pinned ? 'Fijado' : 'Fijar día'}</button>
             </div>
           )}
           {day.meals.map((m) => <MealCard key={m.slot + m.recipeId} m={m} onReplace={() => setReplace(m)} pors={mode === 'familia' ? pors : null} you={p.name} disliked={p.dislikedFoods} onSwap={async (orig, sub, batch, msg) => {
@@ -89,6 +102,7 @@ export function Food() {
           <section className="win"><h2>🍿 Extras del día</h2><ExtrasPanel date={day.date} /></section>
         </>
       )}
+      {rebuild && plan && <RebuildConfirm plan={plan} scope={rebuild} onClose={() => setRebuild(null)} />}
       {replace && plan && day && <ReplaceMeal plan={plan} date={day.date} meal={replace} onClose={() => setReplace(null)} />}
       {view === 'compra' && plan && <Shopping ws={ws} pors={pors} initial={hasFamily ? p.menuMode ?? 'solo' : 'solo'} />}
     </>
