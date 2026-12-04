@@ -8,7 +8,8 @@ PWA para el móvil que programa el entrenamiento de gimnasio, genera menús keto
 
 - **Programación inteligente:** fases progresivas (Despertar → Cimientos → Forja con descargas), doble progresión, RPE y 1RM estimado.
 - **Cuidado articular:** articulaciones sensibles, botón de molestia (baja la carga un 20 %; si se repite, cambia a una variante más amable) y ejercicios vetados.
-- **Nutrición:** cálculo Mifflin-St Jeor, objetivo con ajuste automático según la tendencia de peso de 14 días, modos keto / low-carb / normal.
+- **Nutrición:** Mifflin-St Jeor o Katch-McArdle si registras tu % de grasa; con 14 días de comidas y pesajes, el objetivo pasa a calcularse con tu gasto real. Reajuste semanal suave si te pasaste (máx. −200 kcal/día, nunca por debajo del metabolismo basal). Modos keto / low-carb / normal.
+- **Extras:** bebidas, picoteo o lo que comas fuera del menú (catálogo con búsqueda, recientes y entrada libre); cuenta para el día, el informe y el cálculo del gasto.
 - **Menús automáticos:** optimizador por día (kcal, proteína, carbos), cocina por lotes, raciones escaladas y lista de la compra por pasillos.
 - **Lesiones:** catálogo de 19 lesiones habituales (hombro, codo, muñeca, espalda, cadera, rodilla, tobillo); cada una cambia ejercicios, cargas y consejos.
 - **Modo historia «Las Cuatro Llamas»:** 4 actos y 28 capítulos (nivel 1 → 99) ramificados, con 3 finales que usan tus datos reales (kilos, dieta, racha, lesiones) y tus decisiones; 12 recuerdos que se desbloquean con cada jefe. Entre capítulos, ⛺ campamento: semanas de entrenamiento con escenas de hoguera según tu grupo.

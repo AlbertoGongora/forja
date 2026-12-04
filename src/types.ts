@@ -149,9 +149,12 @@ export interface MealPlan {
 }
 
 export interface MealLog {
-  id?: string // date|slot
+  id?: string // date|slot  ·  extras: date|extra|marca de tiempo
   date: string
-  slot: MealSlot
+  slot: MealSlot | 'extra'
+  name?: string // solo extras: "Monster Zero / Ultra"
+  extraId?: string // id del catálogo de extras (para "recientes")
+  units?: number // cantidad en unidades del extra
   status: 'comido' | 'cambiado' | 'saltado'
   kcal: number
   protein: number

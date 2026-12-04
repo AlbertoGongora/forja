@@ -11,6 +11,7 @@ import { dayMacros, shoppingList } from '../engine/mealplan'
 import type { MealPlan, PlannedMeal } from '../types'
 import { familyMeal, portions, sideFor, type Portion } from '../engine/household'
 import { ReplaceMeal } from './ReplaceMeal'
+import { ExtrasPanel } from './Extras'
 
 export function Food() {
   const { profile: p, t, plans, toast, checkpoint, activities } = useApp()
@@ -38,7 +39,15 @@ export function Food() {
           <div><b>{t.fat}</b><div className="sub small">grasa g</div></div>
           <div><b>≤{t.carbLimit}</b><div className="sub small">HC net</div></div>
         </div>
-        <div className="sub small mt">Metabolismo basal {t.bmr} · gasto total {t.tdee} kcal. {t.note}</div>
+        <div className="sub small mt">Metabolismo basal {t.bmr} · gasto total {t.tdee} kcal · {t.source === 'real' ? '📊 con tus datos reales' : t.source === 'katch' ? '📐 con tu % de grasa' : '📐 por fórmula'}. {t.note}</div>
+        <details className="mt">
+          <summary className="sub small">¿De dónde salen estos números?</summary>
+          <ul className="small" style={{ paddingLeft: 18, margin: '6px 0 0' }}>
+            {t.explain.map((x, i) => <li key={i} style={{ marginBottom: 4 }}>{x}</li>)}
+            <li>Proteína: {t.leanKg ? `2,2 g por kg de masa magra (${t.leanKg} kg)` : '2 g por kg de un peso de referencia (para no inflarla si hay mucho peso de más)'}.</li>
+          </ul>
+        </details>
+        {t.weekAdj ? <div className="small mt">⚖️ Reajuste de esta semana: <b className="gold">−{t.weekAdj} kcal/día</b> por el exceso de la semana pasada ({t.baseKcal} → {t.kcal}).</div> : null}
         {burned > 0 && <div className="small mt">🏅 Este día quemaste ~{burned} kcal en actividades libres: puedes sumar <b className="gold">+{Math.round(burned * EAT_BACK)} kcal</b>, mejor en proteína y grasa. Los carbohidratos no cambian.</div>}
       </Win>
 
@@ -77,6 +86,7 @@ export function Food() {
             toast(msg ?? (sub ? '🔁 Ingrediente cambiado' : 'Ingrediente original restaurado'))
             checkpoint()
           }} />)}
+          <section className="win"><h2>🍿 Extras del día</h2><ExtrasPanel date={day.date} /></section>
         </>
       )}
       {replace && plan && day && <ReplaceMeal plan={plan} date={day.date} meal={replace} onClose={() => setReplace(null)} />}

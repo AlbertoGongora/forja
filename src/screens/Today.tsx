@@ -12,6 +12,7 @@ import { LastWeekCard } from './Report'
 import { NewChapterCard } from './Story'
 import { ActivityPanel } from './Sports'
 import { ReplaceMeal } from './ReplaceMeal'
+import { ExtrasPanel } from './Extras'
 import { EAT_BACK } from '../engine/sports'
 import { BossBattle } from './Battle'
 import { className } from '../engine/battle'
@@ -169,6 +170,7 @@ export function Today({ go }: { go: (tab: string, date?: string) => void }) {
             </div>
           )
         })}
+        <ExtrasPanel date={d} />
         <button className="btn ghost block sm mt" onClick={() => go('comida')}>Ver recetas y lista de la compra</button>
       </Win>
 

@@ -16,6 +16,8 @@ Lista viva de mejoras. Lo hecho se tacha y se anota la versión.
 - [x] ~~Low-carb y normal: guarnición de hidratos para ti y menos grasa añadida; valores nutricionales revisados con USDA y tablas Moreiras.~~ (v0.17)
 - [ ] Más recetas internacionales y exóticas de nivel sencillo (ahora hay pocas).
 - [ ] Dieta normal: con recetas keto de base los hidratos quedan en ~32 % (objetivo 40 %). Añadir recetas pensadas para dieta normal (legumbres, arroz, pasta integral).
+- [x] ~~Extras fuera del menú (bebidas, picoteo, entrada libre) con aviso de hidratos.~~ (v0.18)
+- [x] ~~Objetivo con % de grasa (Katch-McArdle), gasto real con tus datos y reajuste semanal suave.~~ (v0.18)
 - [x] ~~Cambiar un plato entero del menú (misma ración en kcal, encajan / no encajan) y descartar platos.~~ (v0.16)
 - [ ] Revisar la medida casera del arroz y la frecuencia de la ventana de subida de nivel.
 - [ ] Que una actividad libre pueda derrotar a un enemigo del día (enemigo extra de bonificación).

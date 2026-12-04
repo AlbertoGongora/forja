@@ -3,6 +3,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from './db'
 import type { ActivityLog, BodyLog, MealLog, MealPlan, Profile, Session } from './types'
 import { targets, type Targets } from './engine/nutrition'
+import { today } from './engine/dates'
 import { computeGame, type GameState } from './engine/game'
 import { backupInfo, requestPersistence, writeBackup, type BackupStatus } from './backup'
 
@@ -39,7 +40,7 @@ export function Provider({ profile, children }: { profile: Profile; children: Re
   const metaRows = useLiveQuery(() => db.meta.toArray(), [], [])
   const fights = useMemo(() => Object.fromEntries(metaRows.filter((r) => r.key.startsWith('fight:')).map((r) => [r.key.slice(6), r.value])), [metaRows])
   const story: StoryState = useMemo(() => metaRows.find((r) => r.key === 'story')?.value ?? { done: [], flags: {}, log: [] }, [metaRows])
-  const t = useMemo(() => targets(profile, body), [profile, body])
+  const t = useMemo(() => targets(profile, body, meals, today(), activities), [profile, body, meals, activities])
   const game = useMemo(() => computeGame(profile, sessions, body, meals, plans, t, activities), [profile, sessions, body, meals, plans, t, activities])
 
   const [msg, setMsg] = useState<string | null>(null)

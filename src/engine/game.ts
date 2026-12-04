@@ -71,7 +71,7 @@ export function dietDays(meals: MealLog[], t: Targets, extra: Record<string, num
   for (const m of meals) {
     const d = (out[m.date] ??= { date: m.date, protein: 0, carbs: 0, kcal: 0, logged: 0, ok: false })
     if (m.status === 'saltado') continue
-    d.logged++
+    if (m.slot !== 'extra') d.logged++ // los extras suman calorías, pero no cuentan como comida registrada
     d.protein += m.protein
     d.carbs += m.netCarbs
     d.kcal += m.kcal
@@ -101,7 +101,7 @@ export function computeGame(p: Profile, sessions: Session[], body: BodyLog[], me
 
   const weighins = body.filter((b) => b.weightKg).length
   const measures = body.filter((b) => b.waistCm || b.bodyFatPct).length
-  const mealsLogged = meals.filter((m) => m.status !== 'saltado').length
+  const mealsLogged = meals.filter((m) => m.status !== 'saltado' && m.slot !== 'extra').length
   const dietOk = Object.values(dd).filter((d) => d.ok).length
 
   let xp =
