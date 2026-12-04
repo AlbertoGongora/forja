@@ -1,3 +1,5 @@
+import { ACTIVITY_OPTS } from './Hero'
+import { Select, DateInput } from '../Pickers'
 import { useRef, useState } from 'react'
 import { Win } from '../ui'
 import { db, importAll } from '../db'
@@ -94,7 +96,7 @@ export function Onboarding() {
           <AvatarPicker sex={p.sex} value={p.avatar} onChange={(a) => set({ avatar: a })} />
           <label className="f mt">Nombre<input value={p.name} placeholder="¿Cómo te llamas?" onChange={(e) => set({ name: e.target.value })} /></label>
           <div className="grid3 mt">
-            <label className="f">Nacimiento<input type="date" value={p.birthDate} onChange={(e) => set({ birthDate: e.target.value })} /></label>
+            <label className="f">Nacimiento<DateInput title="Fecha de nacimiento" value={p.birthDate} max={today()} startYear={1990} onChange={(v) => set({ birthDate: v })} /></label>
             <label className="f">Altura (cm)<input type="number" inputMode="numeric" value={p.heightCm || ''} placeholder="170" onChange={(e) => set({ heightCm: +e.target.value })} /></label>
             <label className="f">Peso (kg)<input type="number" inputMode="decimal" step="0.1" value={p.startWeightKg || ''} placeholder="80" onChange={(e) => set({ startWeightKg: +e.target.value.replace(',', '.') })} /></label>
           </div>
@@ -116,12 +118,7 @@ export function Onboarding() {
             ))}
           </div>
           <label className="f mt">Actividad fuera del gimnasio
-            <select value={p.activity} onChange={(e) => set({ activity: +e.target.value })}>
-              <option value={1.2}>Sedentaria (oficina, poco movimiento)</option>
-              <option value={1.375}>Ligera (algo de paseo, entreno 3-5 días)</option>
-              <option value={1.55}>Moderada (trabajo de pie o almacén)</option>
-              <option value={1.725}>Alta (trabajo físico duro)</option>
-            </select>
+            <Select title="Actividad fuera del gimnasio" value={p.activity} onChange={(v) => set({ activity: v })} options={ACTIVITY_OPTS} />
           </label>
           {p.dietMode === 'keto' && <div className="sub small mt">Si tienes diabetes, tomas medicación para la tensión o el azúcar, o estás embarazada o en lactancia, habla con tu médico antes de empezar keto.</div>}
         </Win>

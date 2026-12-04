@@ -1,3 +1,4 @@
+import { Select } from '../Pickers'
 import { useState } from 'react'
 import { db } from '../db'
 import { useApp } from '../store'
@@ -96,11 +97,10 @@ function ActivityForm({ date, weight, onClose, onSaved }: { date: string; weight
       <div className="win" style={{ width: '100%', maxWidth: 480 }} onClick={(e) => e.stopPropagation()}>
         <h2>🏅 Registrar actividad</h2>
         <div className="sub small">Deporte</div>
-        <select className="mt" value={sportId} onChange={(e) => setSportId(e.target.value)} style={{ width: '100%' }}>
-          <option value="" disabled>Elige…</option>
-          {mine.length > 0 && <optgroup label="Tus deportes">{mine.map((s) => <option key={s.id} value={s.id}>{s.icon} {s.name}</option>)}</optgroup>}
-          <optgroup label="Otros">{others.map((s) => <option key={s.id} value={s.id}>{s.icon} {s.name}</option>)}</optgroup>
-        </select>
+        <div className="mt"><Select title="¿Qué deporte?" value={sportId} placeholder="Elige…" onChange={(v) => setSportId(v)} options={[
+          ...mine.map((x) => ({ value: x.id, label: `${x.icon} ${x.name}`, group: 'Tus deportes' })),
+          ...others.map((x) => ({ value: x.id, label: `${x.icon} ${x.name}`, group: mine.length ? 'Otros' : undefined })),
+        ]} /></div>
         <div className="sub small mt">Minutos</div>
         <div className="row mt" style={{ gap: 6 }}>
           {[30, 45, 60, 90].map((m) => <button key={m} className={`btn sm grow ${minutes === m ? 'on' : 'ghost'}`} onClick={() => setMinutes(m)}>{m}</button>)}

@@ -1,3 +1,4 @@
+import { Select } from '../Pickers'
 import { useMemo, useState } from 'react'
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis, BarChart, Bar as RBar, Scatter, ComposedChart } from 'recharts'
 import { useApp } from '../store'
@@ -84,9 +85,7 @@ export function Progress() {
       <Win title="🏋️ Fuerza por ejercicio">
         {exIds.length === 0 ? <div className="sub">Completa sesiones para ver tu evolución.</div> : (
           <>
-            <select value={exSel} onChange={(e) => setEx(e.target.value)}>
-              {exIds.map((id) => <option key={id} value={id}>{EX[id]?.name ?? id}</option>)}
-            </select>
+            <Select title="Ejercicio" value={exSel} onChange={(v) => setEx(v)} options={exIds.map((id) => ({ value: id, label: EX[id]?.name ?? id }))} />
             <div className="chart mt">
               <ResponsiveContainer>
                 <LineChart data={exSeries}>

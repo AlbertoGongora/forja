@@ -1,3 +1,5 @@
+import { today } from '../engine/dates'
+import { Select, DateInput, type Opt } from '../Pickers'
 import { useState } from 'react'
 import { useApp } from '../store'
 import { Win } from '../ui'
@@ -76,23 +78,21 @@ export function MemberForm({ m: init, exists, onClose, onSave, onDelete }: { m: 
         <div className="grid2">
           <label className="f">Nombre<input value={m.name} onChange={(e) => set({ name: e.target.value })} /></label>
           <label className="f">Relación
-            <select value={m.relation} onChange={(e) => set({ relation: e.target.value })}>
-              {['Pareja', 'Hijo/a', 'Padre/madre', 'Otro'].map((r) => <option key={r}>{r}</option>)}
-            </select>
+            <Select title="Relación" value={m.relation} onChange={(v) => set({ relation: v })} options={['Pareja', 'Hijo/a', 'Padre/madre', 'Otro'].map((r) => ({ value: r, label: r }))} />
           </label>
-          <label className="f">Nacimiento<input type="date" value={m.birthDate} onChange={(e) => set({ birthDate: e.target.value })} /></label>
+          <label className="f">Nacimiento<DateInput title="Fecha de nacimiento" value={m.birthDate} max={today()} startYear={2010} onChange={(v) => set({ birthDate: v })} /></label>
           <label className="f">Sexo
-            <select value={m.sex} onChange={(e) => set({ sex: e.target.value as Member['sex'] })}><option value="h">Hombre / niño</option><option value="m">Mujer / niña</option></select>
+            <Select title="Sexo" value={m.sex} onChange={(v) => set({ sex: v })} options={[{ value: 'h', label: 'Hombre / niño' }, { value: 'm', label: 'Mujer / niña' }] as Opt<Member['sex']>[]} />
           </label>
           <label className="f">Peso (kg)<input type="number" inputMode="decimal" value={m.weightKg || ''} onChange={(e) => set({ weightKg: +e.target.value.replace(',', '.') })} /></label>
           <label className="f">Altura (cm)<input type="number" inputMode="numeric" value={m.heightCm || ''} onChange={(e) => set({ heightCm: +e.target.value })} /></label>
         </div>
         <label className="f mt">Deporte
-          <select value={m.sport} onChange={(e) => set({ sport: e.target.value as SportLevel })}>{SPORTS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
+          <Select title="Deporte" value={m.sport} onChange={(v) => set({ sport: v })} options={SPORTS.map(([v, l]) => ({ value: v, label: l })) as Opt<SportLevel>[]} />
         </label>
         {m.sport !== 'ninguno' && (
           <label className="f mt">Tipo de deporte
-            <select value={m.sportCat ?? ''} onChange={(e) => set({ sportCat: e.target.value })}><option value="">—</option>{CATS.map((c) => <option key={c}>{c}</option>)}</select>
+            <Select title="Tipo de deporte" value={m.sportCat ?? ''} placeholder="—" onChange={(v) => set({ sportCat: v })} options={CATS.map((c) => ({ value: c, label: c }))} />
           </label>
         )}
         <div className="sub small mt">Dieta</div>

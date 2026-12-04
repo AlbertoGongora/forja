@@ -29,6 +29,7 @@ Lista viva de mejoras. Lo hecho se tacha y se anota la versión.
 - [x] ~~Repaso de márgenes y zonas táctiles en toda la app (botones ≥38 px, chips y días con más aire, gramos en dos líneas, cabeceras que no se pisan).~~ (v0.22.1)
 - [x] ~~Enviar la lista de la compra por WhatsApp o compartirla (por secciones, sin lo ya marcado salvo que quieras).~~ (v0.23)
 - [x] ~~Compartir menú del día, un plato o una receta (simplificada o con explicación, con calorías y macros; cantidades según Solo yo / Grupo). «Familia» pasa a llamarse «Grupo».~~ (v0.24)
+- [x] ~~Desplegables y calendario propios con el estilo de la app (Ajustes, crear personaje, Hogar, Progreso, Deportes, RIR); sin flechitas en los números.~~ (v0.25)
 
 ## Ideas RPG (por prioridad)
 - [ ] 1. Tienda con oro y premios reales: las misiones dan oro; tú pones los premios y su precio (cena fuera, carta de Magic…).

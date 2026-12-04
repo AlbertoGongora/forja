@@ -1,3 +1,4 @@
+import { Select } from '../Pickers'
 import { ActivityPanel } from './Sports'
 import { useEffect, useState } from 'react'
 import { useApp } from '../store'
@@ -230,10 +231,8 @@ function SetRow({ k, st, b, upd, onSet }: { k: number; st: StrengthBlock['sets']
       <span className="mono">{k + 1}</span>
       <input type="number" inputMode="decimal" step="0.5" value={st.weight || ''} placeholder={b.suggestedWeight ? String(b.suggestedWeight) : 'kg'} onChange={(e) => upd(k, { weight: +e.target.value })} />
       <input type="number" inputMode="numeric" value={st.reps || ''} placeholder={`${b.repMin}-${b.repMax}`} onChange={(e) => upd(k, { reps: +e.target.value })} />
-      <select value={st.rpe ?? ''} onChange={(e) => upd(k, { rpe: e.target.value ? +e.target.value : undefined })} title="Repeticiones que te quedaban en recámara">
-        <option value="">–</option>
-        {[5, 4, 3, 2, 1, 0].map((r) => <option key={r} value={10 - r}>{r === 5 ? '5+' : r}</option>)}
-      </select>
+      <Select title="RIR: repeticiones que te quedaban en recámara" ariaLabel="RIR" value={st.rpe ?? ''} placeholder="–" onChange={(v) => upd(k, { rpe: v === 0 ? undefined : v })}
+        options={[{ value: 0, label: '– (sin anotar)' }, ...[5, 4, 3, 2, 1, 0].map((r) => ({ value: 10 - r, label: r === 5 ? '5+' : String(r), desc: r === 0 ? 'Al fallo: no salía ni una más' : r >= 4 ? 'Muy cómodo' : undefined }))]} />
       <button className={`check ${st.done ? 'on' : ''}`} onClick={() => {
         const reps = st.reps || b.repMin
         upd(k, { done: !st.done, reps })

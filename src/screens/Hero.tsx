@@ -1,3 +1,5 @@
+import { today } from '../engine/dates'
+import { Select, DateInput, type Opt } from '../Pickers'
 import { useRef, useState } from 'react'
 import { useApp } from '../store'
 import { Bar, Win } from '../ui'
@@ -273,6 +275,13 @@ function BackupPanel() {
   )
 }
 
+export const ACTIVITY_OPTS: Opt<number>[] = [
+  { value: 1.2, label: 'Sedentaria', desc: 'Oficina, poco movimiento' },
+  { value: 1.375, label: 'Ligera', desc: 'Algo de paseo, entreno 3-5 días' },
+  { value: 1.55, label: 'Moderada', desc: 'Trabajo de pie o almacén' },
+  { value: 1.725, label: 'Alta', desc: 'Trabajo físico duro' },
+]
+
 function Settings() {
   const { profile: p } = useApp()
   const [reset, setReset] = useState(false)
@@ -293,14 +302,12 @@ function Settings() {
       <Win title="Datos">
         <div className="grid2">
           <label className="f">Nombre<input value={p.name} onChange={(e) => save({ name: e.target.value })} /></label>
-          <label className="f">Nacimiento<input type="date" value={p.birthDate} onChange={(e) => save({ birthDate: e.target.value })} /></label>
+          <label className="f">Nacimiento<DateInput title="Fecha de nacimiento" value={p.birthDate} max={today()} onChange={(v) => save({ birthDate: v })} /></label>
           <label className="f">Altura cm<input type="number" value={p.heightCm} onChange={(e) => save({ heightCm: +e.target.value })} /></label>
           <label className="f">Peso inicial kg<input type="number" value={p.startWeightKg} onChange={(e) => save({ startWeightKg: +e.target.value })} /></label>
-          <label className="f">Objetivo<select value={p.goal} onChange={(e) => save({ goal: e.target.value as Profile['goal'] })}><option value="perder">Perder grasa</option><option value="mantener">Mantener</option><option value="ganar">Ganar músculo</option></select></label>
-          <label className="f">Dieta<select value={p.dietMode} onChange={(e) => save({ dietMode: e.target.value as Profile['dietMode'] })}><option value="keto">Keto (≤30 g HC)</option><option value="lowcarb">Low-carb (≤90 g)</option><option value="normal">Normal</option></select></label>
-          <label className="f" style={{ gridColumn: '1 / -1' }}>Actividad diaria<select value={p.activity} onChange={(e) => save({ activity: +e.target.value })}>
-            <option value={1.2}>Sedentaria</option><option value={1.375}>Ligera (entreno 3-5 días)</option><option value={1.55}>Moderada / trabajo de pie</option><option value={1.725}>Alta</option>
-          </select></label>
+          <label className="f">Objetivo<Select title="Objetivo" value={p.goal} onChange={(v) => save({ goal: v })} options={[{ value: 'perder', label: 'Perder grasa' }, { value: 'mantener', label: 'Mantener' }, { value: 'ganar', label: 'Ganar músculo' }] as Opt<Profile['goal']>[]} /></label>
+          <label className="f">Dieta<Select title="Dieta" value={p.dietMode} onChange={(v) => save({ dietMode: v })} options={[{ value: 'keto', label: 'Keto (≤30 g HC)' }, { value: 'lowcarb', label: 'Low-carb (≤90 g)' }, { value: 'normal', label: 'Normal' }] as Opt<Profile['dietMode']>[]} /></label>
+          <label className="f" style={{ gridColumn: '1 / -1' }}>Actividad diaria<Select title="Actividad diaria" value={p.activity} onChange={(v) => save({ activity: v })} options={ACTIVITY_OPTS} /></label>
         </div>
         <label className="row small mt"><input type="checkbox" style={{ width: 'auto' }} checked={p.batchCooking} onChange={(e) => save({ batchCooking: e.target.checked })} /> Cocinar por lotes (2-3 días)</label>
         <label className="f mt">🎁 Premio real al derrotar al jefe del viernes<input placeholder="Ej.: cena fuera, un capricho…" value={p.rewardText ?? ''} onChange={(e) => save({ rewardText: e.target.value })} /></label>
@@ -333,7 +340,7 @@ function Settings() {
         </details>
         <h3 style={{ marginTop: 14 }}>🩹 Lesiones</h3>
         <InjuryChips selected={p.injuries ?? legacyInjuries(p.sensitiveJoints)} onChange={(ids) => save({ injuries: ids, sensitiveJoints: [] })} />
-        <label className="f mt">Inicio del programa (lunes de la semana 1)<input type="date" value={p.programStart} onChange={(e) => save({ programStart: e.target.value })} /></label>
+        <label className="f mt">Inicio del programa (lunes de la semana 1)<DateInput title="Inicio del programa" mondaysOnly value={p.programStart} onChange={(v) => save({ programStart: v })} /></label>
         <details className="mt">
           <summary className="sub small">🚫 Ejercicios vetados ({p.bannedExercises.length}) — toca para editar</summary>
           <div className="col mt">
