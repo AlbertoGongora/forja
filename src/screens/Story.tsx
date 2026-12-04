@@ -9,6 +9,7 @@ import { xpToReach } from '../engine/game'
 import { mondayOf } from '../engine/dates'
 import { Bar } from '../ui'
 import { DEFAULT_AVATAR } from '../sprites'
+import { portraitFor } from '../portraits'
 import { className } from '../engine/battle'
 import { effective } from '../engine/program'
 import { daysBetween, today } from '../engine/dates'
@@ -73,6 +74,8 @@ export function StoryReader({ chapter, onClose }: { chapter: Chapter; onClose: (
   const line = lines[i]
   const full = shown >= line.text.length
   const lastLine = i >= lines.length - 1
+  const [broken, setBroken] = useState<Record<string, boolean>>({})
+  const portrait = portraitFor(line, ctx)
 
   useEffect(() => {
     setShown(0)
@@ -106,13 +109,18 @@ export function StoryReader({ chapter, onClose }: { chapter: Chapter; onClose: (
   return (
     <div className="overlay" style={{ alignItems: 'flex-end', padding: 0 }} onClick={advance}>
       <div style={{ width: '100%', maxWidth: 520, padding: 12, paddingBottom: 'calc(12px + env(safe-area-inset-bottom))' }} onClick={(e) => { e.stopPropagation(); advance() }}>
-        <div className="win center" style={{ padding: '6px 10px', marginBottom: 8 }}>
+        <div className="win center story-head" style={{ padding: '6px 10px' }}>
           <span className="sub small">{chapter.num} · </span><b className="gold small">{chapter.title}</b>
           <button className="btn sm ghost" style={{ float: 'right', padding: '0 8px' }} onClick={(e) => { e.stopPropagation(); onClose() }}>✕</button>
         </div>
-        <div className="win" style={{ minHeight: 150 }}>
+        <div className="portrait-stage">
+          {portrait && !broken[portrait] && (
+            <img key={portrait} className="portrait" src={portrait} alt={line.who} onError={() => setBroken({ ...broken, [portrait]: true })} />
+          )}
+        </div>
+        <div className="win dialog-win" style={{ minHeight: 150 }}>
           <div className="row" style={{ alignItems: 'flex-start', gap: 10 }}>
-            {line.sprite && <div style={{ background: 'linear-gradient(180deg,#24407a,#2f5a34)', border: '1px solid #8f97d6', borderRadius: 4, padding: 3, flex: 'none' }}><Sprite name={line.sprite} size={60} /></div>}
+            {line.sprite && (!portrait || broken[portrait]) && <div style={{ background: 'linear-gradient(180deg,#24407a,#2f5a34)', border: '1px solid #8f97d6', borderRadius: 4, padding: 3, flex: 'none' }}><Sprite name={line.sprite} size={60} /></div>}
             <div className="grow">
               {line.who && <div className="gold" style={{ fontWeight: 800, marginBottom: 4 }}>{line.who}</div>}
               <div style={{ lineHeight: 1.55, fontStyle: line.who ? 'normal' : 'italic' }}>{line.text.slice(0, shown)}</div>
@@ -229,7 +237,7 @@ export function CampCard() {
         <div className="mt">
           {lines.map((l, i) => (
             <div key={i} className="row" style={{ alignItems: 'flex-start', gap: 8, marginBottom: 8 }}>
-              {l.sprite && <Sprite name={l.sprite} size={36} />}
+              {l.sprite && <Face line={l} ctx={ctx} />}
               <div className="small">{l.who && <b className="gold">{l.who}: </b>}<span style={{ fontStyle: l.who ? 'normal' : 'italic' }}>{l.text}</span></div>
             </div>
           ))}
@@ -238,4 +246,12 @@ export function CampCard() {
       )}
     </Win>
   )
+}
+
+// Retrato pequeño (campamento): ilustración recortada en círculo, o sprite si no hay
+function Face({ line, ctx }: { line: Line; ctx: Ctx }) {
+  const src = portraitFor(line, ctx)
+  const [bad, setBad] = useState(false)
+  if (!src || bad) return <Sprite name={line.sprite!} size={36} />
+  return <img src={src} alt="" className="face" onError={() => setBad(true)} />
 }

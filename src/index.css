@@ -190,3 +190,19 @@ details summary::-webkit-details-marker { display: none; }
 .timer.run .timer-main { border-color: var(--gold); }
 .timer-bar { position: absolute; inset: 0 auto 0 0; background: linear-gradient(90deg, rgba(255,215,94,.25), rgba(255,215,94,.45)); transition: width .25s linear; }
 .timer-txt { position: relative; }
+
+/* Retratos ilustrados en diálogos (estilo RPG moderno) */
+.portrait-stage { position: relative; height: 0; }
+.portrait {
+  position: absolute; right: -4px; bottom: -18px; z-index: 1;
+  height: min(46vh, 340px); width: auto; max-width: 70%;
+  object-fit: contain; object-position: bottom right; pointer-events: none;
+  -webkit-mask-image: linear-gradient(180deg, #000 80%, transparent 100%);
+  mask-image: linear-gradient(180deg, #000 80%, transparent 100%);
+  filter: drop-shadow(0 6px 14px rgba(0,0,0,.6));
+  animation: portrait-in .28s ease-out;
+}
+.dialog-win { position: relative; z-index: 2; }
+@keyframes portrait-in { from { opacity: 0; transform: translateX(18px); } to { opacity: 1; transform: none; } }
+.face { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; object-position: 50% 8%; border: 1px solid #8f97d6; flex: none; background: #1a1d2b; }
+.story-head { position: fixed; top: calc(12px + env(safe-area-inset-top)); left: 12px; right: 12px; width: auto; max-width: 496px; margin: 0 auto; box-sizing: border-box; z-index: 3; }

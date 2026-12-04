@@ -13,6 +13,7 @@ export default defineConfig({
       registerType: 'autoUpdate',
       injectRegister: 'script-defer',
       includeAssets: ['icon-192.png', 'icon-512.png'],
+      workbox: { globPatterns: ['**/*.{js,css,html,png,webp,svg}'] },
       manifest: {
         name: 'Forja — Entreno y Keto',
         short_name: 'Forja',
