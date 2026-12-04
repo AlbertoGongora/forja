@@ -34,6 +34,7 @@ export interface Profile {
   rewardText?: string // premio real al derrotar al jefe del viernes
   cookStyles?: ('clasica' | 'internacional' | 'exotica')[] // estilos de cocina para comidas y cenas
   cookLevel?: 1 | 2 | 3 // 1 sencillo, 2 me defiendo, 3 me encanta cocinar
+  favRecipes?: string[] // ⭐ platos favoritos: salen más en el menú
   bannedRecipes?: string[] // platos que no quiere que vuelvan a salir en el menú
   sports?: string[] // deportes que practica (ids de engine/sports.ts o personalizados)
   customSports?: { id: string; name: string; icon: string }[] // deportes añadidos con "Otro"

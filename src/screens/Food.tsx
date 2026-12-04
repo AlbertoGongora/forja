@@ -13,12 +13,13 @@ import { familyMeal, portions, sideFor, type Portion } from '../engine/household
 import { ReplaceMeal } from './ReplaceMeal'
 import { ExtrasPanel } from './Extras'
 import { RebuildConfirm } from './Rebuild'
+import { Cookbook } from './Cookbook'
 
 export function Food() {
   const { profile: p, t, plans, toast, checkpoint, activities } = useApp()
   const [ws, setWs] = useState(mondayOf(today()))
   const [sel, setSel] = useState(today())
-  const [view, setView] = useState<'menu' | 'compra'>('menu')
+  const [view, setView] = useState<'menu' | 'recetario' | 'compra'>('menu')
   const hasFamily = (p.household?.length ?? 0) > 0
   const [mode, setMode] = useState<'solo' | 'familia'>(hasFamily ? p.menuMode ?? 'solo' : 'solo')
   const pors = portions(p, t)
@@ -29,6 +30,12 @@ export function Food() {
   const day = plan?.days.find((d) => d.date === sel) ?? plan?.days[0]
   const tot = day ? dayMacros(day) : null
   const [replace, setReplace] = useState<PlannedMeal | null>(null)
+  const toggleFav = async (id: string) => {
+    const favs = p.favRecipes ?? []
+    const on = !favs.includes(id)
+    await db.profile.update('me', { favRecipes: on ? [...favs, id] : favs.filter((x) => x !== id) })
+    toast(on ? `⭐ ${REC[id].name}: favorita (saldrá más en el menú)` : 'Quitada de favoritas')
+  }
   const [rebuild, setRebuild] = useState<{ kind: 'week' } | { kind: 'day'; date: string } | null>(null)
   const burned = activities.filter((l) => l.date === sel).reduce((a, l) => a + l.kcal, 0)
 
@@ -61,10 +68,12 @@ export function Food() {
       )}
       <div className="row" style={{ marginBottom: 12 }}>
         <button className={`btn grow ${view === 'menu' ? 'gold' : 'ghost'}`} onClick={() => setView('menu')}>Menú</button>
+        <button className={`btn grow ${view === 'recetario' ? 'gold' : 'ghost'}`} onClick={() => setView('recetario')}>📖 Recetas</button>
         <button className={`btn grow ${view === 'compra' ? 'gold' : 'ghost'}`} onClick={() => setView('compra')}>🛒 Compra</button>
       </div>
 
-      <Win title={`Semana del ${fmt(ws)}`} right={<div className="row"><button className="btn sm ghost" onClick={() => { setWs(addDays(ws, -7)); setSel(addDays(ws, -7)) }}>◀</button><button className="btn sm ghost" onClick={() => { setWs(addDays(ws, 7)); setSel(addDays(ws, 7)) }}>▶</button></div>}>
+      {view === 'recetario' && <Cookbook />}
+      {view !== 'recetario' && <Win title={`Semana del ${fmt(ws)}`} right={<div className="row"><button className="btn sm ghost" onClick={() => { setWs(addDays(ws, -7)); setSel(addDays(ws, -7)) }}>◀</button><button className="btn sm ghost" onClick={() => { setWs(addDays(ws, 7)); setSel(addDays(ws, 7)) }}>▶</button></div>}>
         {view === 'menu' && (
           <div className="week">
             {[0, 1, 2, 3, 4, 5, 6].map((i) => {
@@ -76,7 +85,7 @@ export function Food() {
         {plan && addDays(ws, 6) >= today() && (
           <button className="btn ghost sm block mt" onClick={() => setRebuild({ kind: 'week' })}>🎲 {ws > today() ? 'Rehacer menú de la semana' : 'Rehacer lo que queda de semana'}</button>
         )}
-      </Win>
+      </Win>}
 
       {view === 'menu' && day && (
         <>
@@ -94,7 +103,7 @@ export function Food() {
               }}>📌 {day.pinned ? 'Fijado' : 'Fijar día'}</button>
             </div>
           )}
-          {day.meals.map((m) => <MealCard key={m.slot + m.recipeId} m={m} onReplace={() => setReplace(m)} pors={mode === 'familia' ? pors : null} you={p.name} disliked={p.dislikedFoods} onSwap={async (orig, sub, batch, msg) => {
+          {day.meals.map((m) => <MealCard key={m.slot + m.recipeId} m={m} onReplace={() => setReplace(m)} fav={(p.favRecipes ?? []).includes(m.recipeId)} onFav={() => toggleFav(m.recipeId)} pors={mode === 'familia' ? pors : null} you={p.name} disliked={p.dislikedFoods} onSwap={async (orig, sub, batch, msg) => {
             await swapIngredient(plan!, day.date, m, orig, sub, batch)
             toast(msg ?? (sub ? '🔁 Ingrediente cambiado' : 'Ingrediente original restaurado'))
             checkpoint()
@@ -134,8 +143,9 @@ async function swapIngredient(plan: MealPlan, date: string, target: PlannedMeal,
     }
 }
 
-function MealCard({ m, pors, you, disliked, onSwap, onReplace }: { m: PlannedMeal; pors: Portion[] | null; you: string; disliked: string[]; onReplace: () => void; onSwap: (orig: string, sub: [string, number] | null, batch: boolean, msg?: string) => void }) {
+function MealCard({ m, pors, you, disliked, onSwap, onReplace, fav, onFav }: { m: PlannedMeal; pors: Portion[] | null; you: string; disliked: string[]; onReplace: () => void; fav: boolean; onFav: () => void; onSwap: (orig: string, sub: [string, number] | null, batch: boolean, msg?: string) => void }) {
   const r = REC[m.recipeId]
+  const [open, setOpen] = useState(true)
   const [editing, setEditing] = useState<string | null>(null)
   const [val, setVal] = useState('')
   const mac = mealMacros(m)
@@ -148,15 +158,18 @@ function MealCard({ m, pors, you, disliked, onSwap, onReplace }: { m: PlannedMea
     <section className="win">
       {swap && <SwapModal orig={swap.orig} cur={swap.cur} baseGrams={REC[m.recipeId].ing.find(([f]) => f === swap.orig)![1]} factor={m.factor} disliked={disliked} batch={!!m.batchLabel}
         onClose={() => setSwap(null)} onPick={(sub, batch) => { onSwap(swap.orig, sub, batch); setSwap(null) }} />}
-      <details open>
+      <details open={open} onToggle={(e) => setOpen((e.currentTarget as HTMLDetailsElement).open)}>
         <summary>
           <div className="sub small">{SLOT_ICON[m.slot]} {m.slot.toUpperCase()} · {r.cuisine} · {r.minutes} min {m.batchLabel && <span className="pill gold">{m.batchLabel}</span>}</div>
           <div style={{ fontWeight: 700, marginTop: 2 }}>{r.name}</div>
           {r.whatIs && <div className="small" style={{ color: 'var(--mp)' }}>💡 {r.whatIs}</div>}
           <div className="sub small mono">{mac.kcal} kcal · P{mac.protein} · G{mac.fat} · HC{mac.netCarbs} · ración ×{m.factor}</div>
           <div className="row between" style={{ marginTop: 4 }}>
-            <span className="sub small">▾ toca para plegar/desplegar</span>
-            <button className="btn sm ghost" onClick={(e) => { e.preventDefault(); onReplace() }}>🔄 Cambiar plato</button>
+            <span className="sub small">{open ? '▴ toca para plegar' : '▾ toca para desplegar'}</span>
+            <span className="row" style={{ gap: 6 }}>
+              <button className={`btn sm ${fav ? 'on' : 'ghost'}`} aria-label={fav ? 'Quitar de favoritas' : 'Marcar como favorita'} title={fav ? 'Favorita: sale más en el menú' : 'Marcar como favorita'} onClick={(e) => { e.preventDefault(); onFav() }}>{fav ? '⭐' : '☆'}</button>
+              <button className="btn sm ghost" onClick={(e) => { e.preventDefault(); onReplace() }}>🔄 Cambiar plato</button>
+            </span>
           </div>
           {m.batchLabel && (m.cookToday ? <div className="small gold">🔪 Hoy cocinas el lote ({cookMult} días{fam ? ` · ${1 + pors!.length} personas` : ''})</div> : <div className="small ok">📦 Del táper: solo calentar</div>)}
         </summary>

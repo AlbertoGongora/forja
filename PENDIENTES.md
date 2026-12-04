@@ -24,13 +24,13 @@ Lista viva de mejoras. Lo hecho se tacha y se anota la versión.
 - [x] ~~Keto: afinar el optimizador de HC.~~ (v0.19: máx. 29,8 g con todos los estilos; 33 g si solo clásica y nivel sencillo)
 
 - [x] ~~Rehacer día o lo que queda de semana sin tocar lo registrado, con lotes cocinados, compensación suave y 📌 fijar día.~~ (v0.20)
-- [ ] ⏭️ SIGUIENTE: Recetario dentro de Comida: ver todas las recetas, marcar ⭐ favoritas (lista de favoritos, que salgan más en el menú) y sección de descartadas para recuperarlas.
+- [x] ~~Recetario en Comida: todas las recetas con búsqueda, ⭐ favoritas (salen más en el menú; estrella también en cada plato del menú), descartadas para recuperarlas y 🔥 veces cocinada.~~ (v0.21)
 
 ## Ideas RPG (por prioridad)
 - [ ] 1. Tienda con oro y premios reales: las misiones dan oro; tú pones los premios y su precio (cena fuera, carta de Magic…).
 - [ ] 2. Evento de temporada «La Invasión de las Fiestas» (20 dic – 6 ene): jefe que se gana sobreviviendo (3 entrenos/semana, pesarse, registrar aunque te pases). Trofeo y avatar de temporada; un evento distinto cada año. ⏰ Si se quiere este año, hay que hacerlo antes del 20 de diciembre.
 - [ ] 3. Misiones secundarias semanales: 3 retos cortos que cambian cada semana (receta nueva, sesiones sin molestias, deporte nuevo, 4 pesajes…).
-- [ ] 4. Recetario como colección (alquimia): la primera vez que cocinas una receta queda «aprendida» en el Grimorio.
+- [ ] 4. Recetario como colección (alquimia): ya se cuenta 🔥 veces cocinada (v0.21); falta convertirlo en colección con XP y logros («Has aprendido 23 de 70»).
 - [ ] 5. Armas legendarias por récords: cada récord forja una pieza de equipo con nombre que sale en la ficha y en el combate.
 - [ ] 6. Árbol de clases estilo FF5: combinar clases con datos reales desbloquea clases avanzadas (Guerrero 5 + Monje 5 → Paladín). Encaja con «Segunda clase» del nivel 60.
 - [ ] 7. El fantasma de tu yo pasado: cada mes compites contra tus números de hace 30 días.

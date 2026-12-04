@@ -166,7 +166,9 @@ function buildPools(p: Profile, r: () => number) {
   // Primero las recetas de su gusto; si no llegan al mínimo para variar, se completa con las más cercanas
   const pool = (slot: MealSlot, batch?: boolean, min = 3) => {
     const base = RECIPES.filter((x) => x.slots.includes(slot) && ok(x) && (batch === undefined || x.batch === batch))
-    const liked = shuffle(base.filter((x) => !recipeTaste(p, x)), r)
+    // Las favoritas van delante (y así salen más), el resto mezclado
+    const fav = new Set(p.favRecipes ?? [])
+    const liked = shuffle(base.filter((x) => !recipeTaste(p, x)), r).sort((a, b) => Number(fav.has(b.id)) - Number(fav.has(a.id)))
     if (liked.length >= min) return liked
     const rest = shuffle(base.filter((x) => recipeTaste(p, x)), r).sort((a, b) => levelOf(a) - levelOf(b))
     return [...liked, ...rest].slice(0, Math.max(min, liked.length))
@@ -193,6 +195,7 @@ const macrosOf = (U: Record<string, Mac>, ms: PlannedMeal[]): Mac => {
  */
 function optimizeDay(p: Profile, t: Targets, pools: Pools, r: () => number, fixed: PlannedMeal[], fixedMac: Mac, fill: MealSlot[], dayKcal: number, prevBf: string, used: Set<string>, adaptAll = false): PlannedMeal[] {
   const { breakfasts, quick, snacks, U } = pools
+  const favs = new Set(p.favRecipes ?? [])
   const fresh = (list: Recipe[], n: number, avoid: string[]) => {
     const a = list.filter((x) => !used.has(x.id) && !avoid.includes(x.id))
     return (a.length >= 3 ? a : list.filter((x) => !avoid.includes(x.id))).slice(0, n)
@@ -226,7 +229,8 @@ function optimizeDay(p: Profile, t: Targets, pools: Pools, r: () => number, fixe
             Math.max(0, tot.netCarbs - left.carbs) * 10 +
             Math.max(0, left.protein - tot.protein) * 1.5 +
             Math.abs(tot.kcal - left.kcal) / 20 +
-            (bf && bf.id === prevBf ? 6 : 0) + (lu && used.has(lu.id) ? 8 : 0) + (di && used.has(di.id) ? 8 : 0) + r() * 2
+            (bf && bf.id === prevBf ? 6 : 0) + (lu && used.has(lu.id) ? 8 : 0) + (di && used.has(di.id) ? 8 : 0) + r() * 2 -
+            [bf, lu, di, sn].filter((x) => x && favs.has(x.id)).length * 2.5
           if (!best || score < best.score) best = { meals: scaled, score }
         }
       }
