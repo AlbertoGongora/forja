@@ -25,6 +25,7 @@ Lista viva de mejoras. Lo hecho se tacha y se anota la versión.
 
 - [x] ~~Rehacer día o lo que queda de semana sin tocar lo registrado, con lotes cocinados, compensación suave y 📌 fijar día.~~ (v0.20)
 - [x] ~~Recetario en Comida: todas las recetas con búsqueda, ⭐ favoritas (salen más en el menú; estrella también en cada plato del menú), descartadas para recuperarlas y 🔥 veces cocinada.~~ (v0.21)
+- [x] ~~Recetario abajo en Comida y en Ajustes; ★ sin marco; al rehacer elegir ★ favoritas / 🎲 mezcla / ✨ platos nuevos; cada favorita una vez por semana, una por día (dos a partir de 8 favoritas), snack aparte.~~ (v0.22)
 
 ## Ideas RPG (por prioridad)
 - [ ] 1. Tienda con oro y premios reales: las misiones dan oro; tú pones los premios y su precio (cena fuera, carta de Magic…).

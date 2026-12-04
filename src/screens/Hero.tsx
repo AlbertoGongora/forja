@@ -7,9 +7,9 @@ import { Sprite } from '../sprites'
 import { InjuryChips } from './Injuries'
 import { SportsPicker } from './Sports'
 import { CookPrefs } from './CookPrefs'
+import { Cookbook } from './Cookbook'
 import { LEVELS, STYLES } from '../engine/recipes'
 import { DEFAULT_STYLES } from '../engine/mealplan'
-import { REC } from '../engine/recipes'
 import { sportById } from '../engine/sports'
 import { StoryPanel } from './Story'
 import { HouseholdPanel } from './Household'
@@ -276,9 +276,11 @@ function BackupPanel() {
 function Settings() {
   const { profile: p } = useApp()
   const [reset, setReset] = useState(false)
+  const [book, setBook] = useState(false)
   const save = (patch: Partial<Profile>) => db.profile.update('me', patch)
   const toggle = <T,>(arr: T[], v: T) => (arr.includes(v) ? arr.filter((x) => x !== v) : [...arr, v])
 
+  if (book) return <Cookbook onClose={() => setBook(false)} />
   return (
     <>
       <Win title="📲 App">
@@ -302,14 +304,6 @@ function Settings() {
         </div>
         <label className="row small mt"><input type="checkbox" style={{ width: 'auto' }} checked={p.batchCooking} onChange={(e) => save({ batchCooking: e.target.checked })} /> Cocinar por lotes (2-3 días)</label>
         <label className="f mt">🎁 Premio real al derrotar al jefe del viernes<input placeholder="Ej.: cena fuera, un capricho…" value={p.rewardText ?? ''} onChange={(e) => save({ rewardText: e.target.value })} /></label>
-        {(p.bannedRecipes ?? []).length > 0 && (
-          <div className="mt">
-            <div className="sub small">🚫 Platos descartados (no salen en el menú). Toca uno para volver a activarlo:</div>
-            <div className="chips mt">
-              {(p.bannedRecipes ?? []).map((id) => <button key={id} className="btn sm ghost" onClick={() => save({ bannedRecipes: (p.bannedRecipes ?? []).filter((x) => x !== id) })}>↩ {REC[id]?.name ?? id}</button>)}
-            </div>
-          </div>
-        )}
         <label className="f mt">Alimentos que no quieres (separados por coma)<input value={p.dislikedFoods.join(', ')} onChange={(e) => save({ dislikedFoods: e.target.value.split(',').map((x) => x.trim()).filter(Boolean) })} /></label>
       </Win>
       <Win title="🍳 Cocina">
@@ -320,6 +314,11 @@ function Settings() {
           <div className="mt"><CookPrefs p={p} onChange={(v) => save(v)} /></div>
         </details>
         <div className="sub small mt">Se aplica a los menús nuevos. Para verlo ya, en Comida pulsa 🎲 Rehacer semana o 🎲 Rehacer día (lo que ya registraste no se toca).</div>
+      </Win>
+      <Win title="📖 Recetario">
+        <div className="small">★ <b>{(p.favRecipes ?? []).length}</b> {(p.favRecipes ?? []).length === 1 ? 'favorita' : 'favoritas'} · 🚫 <b>{(p.bannedRecipes ?? []).length}</b> {(p.bannedRecipes ?? []).length === 1 ? 'descartada' : 'descartadas'}</div>
+        <div className="sub small">Todas las recetas, marcar favoritas y recuperar las que descartaste.</div>
+        <button className="btn block mt" onClick={() => setBook(true)}>📖 Abrir recetario</button>
       </Win>
       <Win title="Entreno">
         <div className="sub small">Días de entreno</div>

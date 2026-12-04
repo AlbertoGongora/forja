@@ -211,3 +211,9 @@ details summary::-webkit-details-marker { display: none; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .chips .btn { flex: 0 0 auto; }
 .warn-text { color: #ffb03b; }
+
+/* ☆/★ favorito: solo la estrella, con zona táctil amplia */
+.star { background: none; border: 0; padding: 0; min-width: 44px; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; font-size: 26px; line-height: 1; color: var(--muted); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.star.on { color: var(--gold); text-shadow: 0 0 8px rgba(255,215,94,.45); }
+.star:active { transform: scale(.88); }
+.mode-opt { display: block; width: 100%; text-align: left; margin-top: 6px; }

@@ -1,15 +1,19 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { db } from '../db'
 import { useApp } from '../store'
 import type { MealPlan } from '../types'
-import { rebuildPlan } from '../engine/mealplan'
+import { rebuildPlan, cookedCounts, MENU_MODES, type MenuMode } from '../engine/mealplan'
 import { dayLong, fmt, today } from '../engine/dates'
 
 // Confirmación antes de rehacer: qué se mantiene y qué cambia
 export function RebuildConfirm({ plan, scope, onClose }: { plan: MealPlan; scope: { kind: 'week' } | { kind: 'day'; date: string }; onClose: () => void }) {
-  const { profile: p, t, meals, toast, checkpoint } = useApp()
+  const { profile: p, t, meals, plans, toast, checkpoint } = useApp()
   const seed = useMemo(() => Date.now(), [])
-  const res = useMemo(() => rebuildPlan(p, t, plan, meals, today(), scope, seed), [plan, scope, meals, t, p, seed])
+  const [mode, setMode] = useState<MenuMode>('mix')
+  const cooked = useMemo(() => new Set(Object.keys(cookedCounts(plans, meals))), [plans, meals])
+  const res = useMemo(() => rebuildPlan(p, t, plan, meals, today(), scope, seed, { mode, cooked }), [plan, scope, meals, t, p, seed, mode, cooked])
+  const nFav = (p.favRecipes ?? []).length
+  const favNote = mode === 'fav' && (nFav === 0 ? 'Aún no tienes favoritas: márcalas con ☆ en el menú o en el recetario.' : nFav <= 7 ? `Tienes ${nFav} ${nFav === 1 ? 'favorita' : 'favoritas'}: como mucho una por día y cada una una vez por semana.` : `Tienes ${nFav} favoritas: se reparten por días y alguno puede llevar dos.`)
   const s = res.summary
   const go = async () => {
     await db.plans.put(res.plan)
@@ -20,8 +24,20 @@ export function RebuildConfirm({ plan, scope, onClose }: { plan: MealPlan; scope
   const dl = (d: string) => `${dayLong(d)} ${fmt(d)}`
   return (
     <div className="overlay" onClick={onClose}>
-      <div className="win" style={{ width: '100%', maxWidth: 480 }} onClick={(e) => e.stopPropagation()}>
+      <div className="win" style={{ width: "100%", maxWidth: 480, maxHeight: "90vh", overflowY: "auto" }} onClick={(e) => e.stopPropagation()}>
         <h2>🎲 {scope.kind === 'week' ? 'Rehacer lo que queda de semana' : `Rehacer el ${dl(scope.date)}`}</h2>
+        {s.days.length > 0 && (
+          <div style={{ marginBottom: 10 }}>
+            <div className="sub small">¿Cómo lo quieres?</div>
+            {MENU_MODES.map((m) => (
+              <button key={m.id} className={`btn sm mode-opt ${mode === m.id ? 'on' : 'ghost'}`} onClick={() => setMode(m.id)}>
+                {m.icon} <b>{m.name}</b>{m.id === 'mix' ? ' (normal)' : ''}<div className="small" style={{ fontWeight: 400, opacity: 0.85 }}>{m.desc}</div>
+              </button>
+            ))}
+            {favNote && <div className="small gold mt">{favNote}</div>}
+            {mode === 'new' && <div className="small sub mt">Las descartadas no salen nunca. Si un plato nuevo no cuadra con tus calorías, se usa uno conocido.</div>}
+          </div>
+        )}
         {!s.days.length ? <div className="sub">No queda ningún día por rehacer en esta semana.</div> : (
           <ul className="small" style={{ paddingLeft: 18 }}>
             {s.kept > 0 && <li>Se {s.kept === 1 ? 'mantiene' : 'mantienen'} <b>{s.kept}</b> {s.kept === 1 ? 'comida que ya registraste' : 'comidas que ya registraste'}.</li>}

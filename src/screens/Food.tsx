@@ -19,7 +19,8 @@ export function Food() {
   const { profile: p, t, plans, toast, checkpoint, activities } = useApp()
   const [ws, setWs] = useState(mondayOf(today()))
   const [sel, setSel] = useState(today())
-  const [view, setView] = useState<'menu' | 'recetario' | 'compra'>('menu')
+  const [view, setView] = useState<'menu' | 'compra'>('menu')
+  const [book, setBook] = useState(false)
   const hasFamily = (p.household?.length ?? 0) > 0
   const [mode, setMode] = useState<'solo' | 'familia'>(hasFamily ? p.menuMode ?? 'solo' : 'solo')
   const pors = portions(p, t)
@@ -34,11 +35,12 @@ export function Food() {
     const favs = p.favRecipes ?? []
     const on = !favs.includes(id)
     await db.profile.update('me', { favRecipes: on ? [...favs, id] : favs.filter((x) => x !== id) })
-    toast(on ? `⭐ ${REC[id].name}: favorita (saldrá más en el menú)` : 'Quitada de favoritas')
+    toast(on ? `★ ${REC[id].name}: favorita` : 'Quitada de favoritas')
   }
   const [rebuild, setRebuild] = useState<{ kind: 'week' } | { kind: 'day'; date: string } | null>(null)
   const burned = activities.filter((l) => l.date === sel).reduce((a, l) => a + l.kcal, 0)
 
+  if (book) return <Cookbook onClose={() => setBook(false)} />
   return (
     <>
       <Win title="📜 Objetivo diario" right={<span className="pill gold">{p.dietMode.toUpperCase()}</span>}>
@@ -68,12 +70,10 @@ export function Food() {
       )}
       <div className="row" style={{ marginBottom: 12 }}>
         <button className={`btn grow ${view === 'menu' ? 'gold' : 'ghost'}`} onClick={() => setView('menu')}>Menú</button>
-        <button className={`btn grow ${view === 'recetario' ? 'gold' : 'ghost'}`} onClick={() => setView('recetario')}>📖 Recetas</button>
         <button className={`btn grow ${view === 'compra' ? 'gold' : 'ghost'}`} onClick={() => setView('compra')}>🛒 Compra</button>
       </div>
 
-      {view === 'recetario' && <Cookbook />}
-      {view !== 'recetario' && <Win title={`Semana del ${fmt(ws)}`} right={<div className="row"><button className="btn sm ghost" onClick={() => { setWs(addDays(ws, -7)); setSel(addDays(ws, -7)) }}>◀</button><button className="btn sm ghost" onClick={() => { setWs(addDays(ws, 7)); setSel(addDays(ws, 7)) }}>▶</button></div>}>
+      <Win title={`Semana del ${fmt(ws)}`} right={<div className="row"><button className="btn sm ghost" onClick={() => { setWs(addDays(ws, -7)); setSel(addDays(ws, -7)) }}>◀</button><button className="btn sm ghost" onClick={() => { setWs(addDays(ws, 7)); setSel(addDays(ws, 7)) }}>▶</button></div>}>
         {view === 'menu' && (
           <div className="week">
             {[0, 1, 2, 3, 4, 5, 6].map((i) => {
@@ -85,7 +85,7 @@ export function Food() {
         {plan && addDays(ws, 6) >= today() && (
           <button className="btn ghost sm block mt" onClick={() => setRebuild({ kind: 'week' })}>🎲 {ws > today() ? 'Rehacer menú de la semana' : 'Rehacer lo que queda de semana'}</button>
         )}
-      </Win>}
+      </Win>
 
       {view === 'menu' && day && (
         <>
@@ -109,6 +109,7 @@ export function Food() {
             checkpoint()
           }} />)}
           <section className="win"><h2>🍿 Extras del día</h2><ExtrasPanel date={day.date} /></section>
+          <button className="btn ghost block" onClick={() => setBook(true)}>📖 Abrir recetario <span className="sub small">· ★ {(p.favRecipes ?? []).length} · 🚫 {(p.bannedRecipes ?? []).length}</span></button>
         </>
       )}
       {rebuild && plan && <RebuildConfirm plan={plan} scope={rebuild} onClose={() => setRebuild(null)} />}
@@ -166,8 +167,8 @@ function MealCard({ m, pors, you, disliked, onSwap, onReplace, fav, onFav }: { m
           <div className="sub small mono">{mac.kcal} kcal · P{mac.protein} · G{mac.fat} · HC{mac.netCarbs} · ración ×{m.factor}</div>
           <div className="row between" style={{ marginTop: 4 }}>
             <span className="sub small">{open ? '▴ toca para plegar' : '▾ toca para desplegar'}</span>
-            <span className="row" style={{ gap: 6 }}>
-              <button className={`btn sm ${fav ? 'on' : 'ghost'}`} aria-label={fav ? 'Quitar de favoritas' : 'Marcar como favorita'} title={fav ? 'Favorita: sale más en el menú' : 'Marcar como favorita'} onClick={(e) => { e.preventDefault(); onFav() }}>{fav ? '⭐' : '☆'}</button>
+            <span className="row" style={{ gap: 4, alignItems: 'center' }}>
+              <button className={`star ${fav ? 'on' : ''}`} aria-label={fav ? 'Quitar de favoritas' : 'Marcar como favorita'} onClick={(e) => { e.preventDefault(); onFav() }}>{fav ? '★' : '☆'}</button>
               <button className="btn sm ghost" onClick={(e) => { e.preventDefault(); onReplace() }}>🔄 Cambiar plato</button>
             </span>
           </div>
