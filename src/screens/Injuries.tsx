@@ -41,7 +41,7 @@ export function InjuryChips({ selected, onChange }: { selected: string[]; onChan
       {adding && (
         <div className="overlay" onClick={() => setAdding(false)} style={{ alignItems: 'flex-start', overflowY: 'auto' }}>
           <div className="win" onClick={(e) => e.stopPropagation()} style={{ marginTop: 20 }}>
-            <div className="row between"><h2>Lesiones</h2><button className="btn sm gold" onClick={() => setAdding(false)}>Listo</button></div>
+            <div className="win-head"><h2>Lesiones</h2><button className="btn sm gold" onClick={() => setAdding(false)}>Listo</button></div>
             <div className="sub small" style={{ marginBottom: 8 }}>Toca para marcar o desmarcar. El programa cambia ejercicios y cargas según lo que marques.</div>
             <InjuryList selected={selected} onToggle={toggle} />
             <div className="sub small">Es una guía de entrenamiento, no un tratamiento. Si tu fisio te indica otra cosa, manda el fisio (puedes vetar ejercicios a mano en Ajustes).</div>

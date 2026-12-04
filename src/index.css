@@ -67,7 +67,7 @@ hr { border: 0; border-top: 1px dashed rgba(233,236,255,.25); margin: 10px 0; }
 .btn:active { transform: translateY(1px); }
 .btn.gold { background: linear-gradient(180deg, #ffe17d, #c78c06); color: #1b1300; text-shadow: none; }
 .btn.ghost { background: transparent; border-color: #6c74b8; font-weight: 600; }
-.btn.sm { padding: 5px 9px; font-size: 13px; }
+.btn.sm { padding: 6px 11px; font-size: 13px; min-height: 38px; }
 .btn.block { width: 100%; }
 .btn.on { background: linear-gradient(180deg, #5fe39a, #1d8d4b); }
 .btn.warn { background: linear-gradient(180deg, #ff8f8f, #a3202c); }
@@ -98,7 +98,7 @@ label.f { display: flex; flex-direction: column; gap: 4px; font-size: 12px; colo
 .pill.ok { border-color: var(--ok); color: var(--ok); }
 
 /* Semana */
-.week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
 .week button { background: #050a2e; border: 1px solid #5d66a8; border-radius: 6px; padding: 6px 0; font-size: 11px; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 2px; }
 .week button.sel { border: 2px solid var(--gold); }
 .week button.done { background: #0f3b2a; }
@@ -208,7 +208,7 @@ details summary::-webkit-details-marker { display: none; }
 .story-head { position: fixed; top: calc(12px + env(safe-area-inset-top)); left: 12px; right: 12px; width: auto; max-width: 496px; margin: 0 auto; box-sizing: border-box; z-index: 3; }
 
 /* Chips de selección (deportes) */
-.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .chips .btn { flex: 0 0 auto; }
 .warn-text { color: #ffb03b; }
 
@@ -217,3 +217,17 @@ details summary::-webkit-details-marker { display: none; }
 .star.on { color: var(--gold); text-shadow: 0 0 8px rgba(255,215,94,.45); }
 .star:active { transform: scale(.88); }
 .mode-opt { display: block; width: 100%; text-align: left; margin-top: 6px; }
+
+/* Cabecera de ventana: título y controles con aire debajo; si no cabe, lo de la derecha baja de línea */
+.win-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px 10px; margin-bottom: 10px; }
+.win-head h2 { margin: 0; flex: 1 1 auto; min-width: 0; }
+/* Gramos tocables: zona táctil más alta, gramos y medida casera en dos líneas */
+.qty { display: inline-flex; flex-direction: column; align-items: flex-end; min-height: 36px; justify-content: center; padding: 4px 0; background: none; border: 0; cursor: pointer; color: inherit; text-align: right; font-family: var(--mono); font-size: inherit; }
+.qty > span:first-child { border-bottom: 1px dashed #8f97d6; }
+.qty .hh { font-size: 11px; color: var(--gold); line-height: 1.3; }
+.nw { white-space: nowrap; }
+
+/* Zonas táctiles mínimas: desplegables de texto, campos y temporizadores */
+summary { padding: 10px 0; cursor: pointer; }
+input:not([type=checkbox]):not([type=radio]):not([type=range]), select { min-height: 40px; box-sizing: border-box; }
+.timer-main { min-height: 38px; }

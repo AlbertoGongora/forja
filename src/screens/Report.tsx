@@ -67,7 +67,7 @@ export function LastWeekCard() {
       {open && (
         <div className="overlay" onClick={() => setOpen(false)} style={{ alignItems: 'flex-start', overflowY: 'auto' }}>
           <div className="win" onClick={(e) => e.stopPropagation()} style={{ marginTop: 20 }}>
-            <div className="row between"><h2>📜 Informe semanal</h2><button className="btn sm ghost" onClick={() => setOpen(false)}>✕</button></div>
+            <div className="win-head"><h2>📜 Informe semanal</h2><button className="btn sm ghost" onClick={() => setOpen(false)}>✕</button></div>
             <ReportView r={r} />
           </div>
         </div>

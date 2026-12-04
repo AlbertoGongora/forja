@@ -262,7 +262,7 @@ export function ExerciseSheet({ id, onClose }: { id: string; onClose: () => void
   return (
     <div className="overlay" onClick={(e) => { e.stopPropagation(); onClose() }} style={{ alignItems: 'flex-start', overflowY: 'auto' }}>
       <div className="win" onClick={(e) => e.stopPropagation()} style={{ marginTop: 20 }}>
-        <div className="row between"><h2>{ex.name}</h2><button className="btn sm ghost" onClick={onClose}>✕</button></div>
+        <div className="win-head"><h2>{ex.name}</h2><button className="btn sm ghost" onClick={onClose}>✕</button></div>
         <div className="sub small">{ex.muscles}</div>
         <div className="pill gold mt">{ex.cue}</div>
         {ex.tempo && ex.tempo !== '—' && <div className="small mt"><b>Tempo:</b> <span className="mono gold">{ex.tempo}</span> <span className="sub">(bajada · pausa abajo · subida · pausa arriba, en segundos)</span></div>}

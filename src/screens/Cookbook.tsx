@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, Fragment } from 'react'
 import { db } from '../db'
 import { useApp } from '../store'
 import type { MealSlot } from '../types'
@@ -47,14 +47,14 @@ export function Cookbook({ onClose }: { onClose: () => void }) {
 
   return (
     <>
-      <button className="btn ghost sm" onClick={onClose}>← Volver</button>
+      <button className="btn ghost sm" style={{ marginBottom: 12 }} onClick={onClose}>← Volver</button>
       <section className="win">
-        <div className="row between"><h2>📖 Recetario</h2><span className="small sub">{RECIPES.length} recetas · 🔥 {learned} cocinadas</span></div>
+        <div className="win-head"><h2>📖 Recetario</h2><span className="small sub">{RECIPES.length} recetas · 🔥 {learned} cocinadas</span></div>
         <input placeholder="Buscar: pollo, lentejas, salmón, italiana…" value={q} onChange={(e) => setQ(e.target.value)} />
-        <div className="row mt" style={{ gap: 6 }}>
-          <button className={`btn sm grow ${list === 'todas' ? 'on' : 'ghost'}`} onClick={() => setList('todas')}>Todas</button>
-          <button className={`btn sm grow ${list === 'fav' ? 'on' : 'ghost'}`} onClick={() => setList('fav')}>★ Favoritas ({favs.length})</button>
-          <button className={`btn sm grow ${list === 'descartadas' ? 'on' : 'ghost'}`} onClick={() => setList('descartadas')}>🚫 Descartadas ({banned.length})</button>
+        <div className="chips mt">
+          <button className={`btn sm ${list === 'todas' ? 'on' : 'ghost'}`} onClick={() => setList('todas')}>Todas</button>
+          <button className={`btn sm nw ${list === 'fav' ? 'on' : 'ghost'}`} onClick={() => setList('fav')}>★ Favoritas ({favs.length})</button>
+          <button className={`btn sm nw ${list === 'descartadas' ? 'on' : 'ghost'}`} onClick={() => setList('descartadas')}>🚫 Descartadas ({banned.length})</button>
         </div>
         <div className="chips mt">
           {SLOTS.map(([v, l]) => <button key={v} className={`btn sm ${slot === v ? 'on' : 'ghost'}`} onClick={() => setSlot(v)}>{l}</button>)}
@@ -81,10 +81,11 @@ function RecipeCard({ r, fav, banned, times, onFav, onBan, note }: { r: Recipe; 
   return (
     <section className="win" style={{ opacity: banned ? 0.75 : 1 }}>
       <div className="row between" style={{ alignItems: 'flex-start', gap: 8 }}>
-        <div className="grow" onClick={() => setOpen(!open)} style={{ cursor: 'pointer' }}>
-          <div className="sub small">{r.slots.map((s) => SLOT_ICON[s]).join('')} {r.cuisine} · {r.minutes} min · {st.icon} · {LEVELS.find((l) => l.v === levelOf(r))!.name}{r.batch ? ' · 📦 lote' : ''}</div>
+        <div className="grow" onClick={() => setOpen(!open)} style={{ cursor: 'pointer', minWidth: 0 }}>
+          <div className="sub small">{[`${r.slots.map((s) => SLOT_ICON[s]).join('')} ${r.cuisine}`, `${r.minutes} min`, `${st.icon} ${LEVELS.find((l) => l.v === levelOf(r))!.name}`, ...(r.batch ? ['📦 lote'] : [])].map((x, i) => <Fragment key={i}>{i ? ' · ' : ''}<span className="nw">{x}</span></Fragment>)}</div>
           <div style={{ fontWeight: 700 }}>{r.name}</div>
-          <div className="sub small mono">{mac.kcal} kcal · P{mac.protein} · G{mac.fat} · HC{mac.netCarbs} <span style={{ fontFamily: 'inherit' }}>(ración base)</span></div>
+          <div className="sub small mono">{mac.kcal} kcal · P{mac.protein} · G{mac.fat} · HC{mac.netCarbs}</div>
+          <div className="sub small" style={{ fontSize: 11 }}>por ración base · en tu menú se ajusta</div>
           {r.whatIs && <div className="small" style={{ color: 'var(--mp)' }}>💡 {r.whatIs}</div>}
           <div className="small">
             {times > 0 && <span className="gold">🔥 Cocinada {times} {times === 1 ? 'vez' : 'veces'} </span>}
@@ -101,7 +102,7 @@ function RecipeCard({ r, fav, banned, times, onFav, onBan, note }: { r: Recipe; 
           <h3>Ingredientes (ración base)</h3>
           {r.ing.map(([f, g]) => (
             <div key={f} className="row between small" style={{ padding: '2px 0' }}>
-              <span>{FOODS[f].name}</span><span className="mono">{g} g{household(f, g) ? <span className="gold"> · ≈ {household(f, g)}</span> : ''}</span>
+              <span>{FOODS[f].name}</span><span className="mono" style={{ textAlign: 'right' }}>{g} g{household(f, g) ? <><br /><span className="gold" style={{ fontSize: 11 }}>≈ {household(f, g)}</span></> : ''}</span>
             </div>
           ))}
           <div className="sub small">En tu menú la ración se ajusta a tus calorías.</div>

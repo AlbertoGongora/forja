@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, Fragment } from 'react'
 import { useApp } from '../store'
 import { Bar, Win, ensurePlan, logMeal, SLOT_ICON, KIND_ICON } from '../ui'
 import { dayLong, today, fmt, parse } from '../engine/dates'
@@ -155,15 +155,15 @@ export function Today({ go }: { go: (tab: string, date?: string) => void }) {
                 <div className="grow">
                   <div className="small sub">{SLOT_ICON[m.slot]} {m.slot}{m.batchLabel ? ` · ${m.batchLabel}` : ''}{m.cookToday && m.batchLabel ? ' · 🔪 cocinar hoy' : ''}</div>
                   <div style={{ fontWeight: 600 }}>{r.name}</div>
-                  <div className="sub small mono">{mac.kcal} kcal · P{mac.protein} · G{mac.fat} · HC{mac.netCarbs}</div>
+                  <div className="sub small mono">{[`${mac.kcal} kcal`, `P${mac.protein}`, `G${mac.fat}`, `HC${mac.netCarbs}`].map((x, i) => <Fragment key={i}>{i ? ' · ' : ''}<span className="nw">{x}</span></Fragment>)}</div>
                 </div>
                 {log ? (
                   <button className="btn sm ghost" onClick={() => db.meals.delete(log.id!)}>{log.status === 'comido' ? '✔' : log.status === 'cambiado' ? '↺' : '✖'}</button>
                 ) : (
-                  <div className="row">
-                    <button className="btn sm on" onClick={async () => { await logMeal(d, m, 'comido'); toast('¡Ración consumida!'); checkpoint() }}>✔</button>
-                    <button className="btn sm ghost" title="Cambiar plato" aria-label="Cambiar plato" onClick={() => setReplace(m)}>🔄</button>
-                    <button className="btn sm ghost" title="Comí otra cosa" aria-label="Comí otra cosa" onClick={() => setEdit(m)}>↺</button>
+                  <div className="row" style={{ gap: 6 }}>
+                    <button className="btn sm on" style={{ padding: '6px 10px' }} onClick={async () => { await logMeal(d, m, 'comido'); toast('¡Ración consumida!'); checkpoint() }}>✔</button>
+                    <button className="btn sm ghost" style={{ padding: '6px 10px' }} title="Cambiar plato" aria-label="Cambiar plato" onClick={() => setReplace(m)}>🔄</button>
+                    <button className="btn sm ghost" style={{ padding: '6px 10px' }} title="Comí otra cosa" aria-label="Comí otra cosa" onClick={() => setEdit(m)}>↺</button>
                   </div>
                 )}
               </div>

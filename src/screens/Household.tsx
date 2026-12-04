@@ -72,7 +72,7 @@ export function MemberForm({ m: init, exists, onClose, onSave, onDelete }: { m: 
   return (
     <div className="overlay" onClick={onClose} style={{ alignItems: 'flex-start', overflowY: 'auto' }}>
       <div className="win" onClick={(e) => e.stopPropagation()} style={{ marginTop: 20 }}>
-        <div className="row between"><h2>{exists ? 'Editar persona' : 'Nueva persona'}</h2><button className="btn sm ghost" onClick={onClose}>✕</button></div>
+        <div className="win-head"><h2>{exists ? 'Editar persona' : 'Nueva persona'}</h2><button className="btn sm ghost" onClick={onClose}>✕</button></div>
         <div className="grid2">
           <label className="f">Nombre<input value={m.name} onChange={(e) => set({ name: e.target.value })} /></label>
           <label className="f">Relación

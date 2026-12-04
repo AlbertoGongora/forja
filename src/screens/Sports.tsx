@@ -54,7 +54,7 @@ export function ActivityPanel({ date, compact }: { date: string; compact?: boole
   if (compact && !list.length && !(p.sports ?? []).length) return null
   return (
     <section className="win">
-      <div className="row between"><h2>🏅 Actividad libre</h2>{kcal > 0 && <span className="small gold">~{kcal} kcal</span>}</div>
+      <div className="win-head"><h2>🏅 Actividad libre</h2>{kcal > 0 && <span className="small gold">~{kcal} kcal</span>}</div>
       {list.map((l) => {
         const s = sportById(p, l.sportId)
         return (

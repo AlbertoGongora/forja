@@ -11,9 +11,9 @@ export function AvatarPicker({ value, onChange, sex = 'h' }: { value?: string; o
         <div style={{ background: 'linear-gradient(180deg,#24407a,#2f5a34)', border: '1px solid #8f97d6', borderRadius: 6, padding: 6 }}>
           <Sprite name={cur} size={72} />
         </div>
-        <div className="row wrap grow" style={{ gap: 4 }}>
+        <div className="row wrap grow" style={{ gap: 8 }}>
           {HERO_CLASSES.map(([id, male, female]) => (
-            <button key={id} className={`btn sm ${cls === id ? 'on' : 'ghost'}`} style={{ fontWeight: 500, padding: '4px 8px' }} onClick={() => { setCls(id); onChange(`av-${id}-${cur.split('-')[2] ?? 'h1'}`) }}>{sex === 'm' ? female : male}</button>
+            <button key={id} className={`btn sm ${cls === id ? 'on' : 'ghost'}`} style={{ fontWeight: 500 }} onClick={() => { setCls(id); onChange(`av-${id}-${cur.split('-')[2] ?? 'h1'}`) }}>{sex === 'm' ? female : male}</button>
           ))}
         </div>
       </div>

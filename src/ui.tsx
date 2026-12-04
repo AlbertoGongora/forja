@@ -20,7 +20,7 @@ export function Bar({ kind, value, max, label, right }: { kind: 'hp' | 'mp' | 'x
 export function Win({ title, children, right }: { title?: ReactNode; children: ReactNode; right?: ReactNode }) {
   return (
     <section className="win">
-      {(title || right) && <div className="row between"><h2>{title}</h2>{right}</div>}
+      {(title || right) && <div className="win-head"><h2>{title}</h2>{right}</div>}
       {children}
     </section>
   )

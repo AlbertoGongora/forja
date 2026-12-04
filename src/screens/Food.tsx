@@ -167,7 +167,7 @@ function MealCard({ m, pors, you, disliked, onSwap, onReplace, fav, onFav }: { m
           <div className="sub small mono">{mac.kcal} kcal · P{mac.protein} · G{mac.fat} · HC{mac.netCarbs} · ración ×{m.factor}</div>
           <div className="row between" style={{ marginTop: 4 }}>
             <span className="sub small">{open ? '▴ toca para plegar' : '▾ toca para desplegar'}</span>
-            <span className="row" style={{ gap: 4, alignItems: 'center' }}>
+            <span className="row" style={{ gap: 8, alignItems: 'center' }}>
               <button className={`star ${fav ? 'on' : ''}`} aria-label={fav ? 'Quitar de favoritas' : 'Marcar como favorita'} onClick={(e) => { e.preventDefault(); onFav() }}>{fav ? '★' : '☆'}</button>
               <button className="btn sm ghost" onClick={(e) => { e.preventDefault(); onReplace() }}>🔄 Cambiar plato</button>
             </span>
@@ -212,22 +212,22 @@ function MealCard({ m, pors, you, disliked, onSwap, onReplace, fav, onFav }: { m
             onSwap(key, perServing === baseG && f === key ? null : [f, perServing], !!m.batchLabel, `✎ ${FOODS[f].name}: ${Math.round(n)} g · macros recalculadas`)
           }
           return (
-            <div key={key} className="row between small" style={{ padding: '4px 0', gap: 6 }}>
+            <div key={key} className="row between small" style={{ padding: '4px 0', gap: 8 }}>
               <span className="grow">{FOODS[f].name}{was && <span className="gold small"> (en vez de {FOODS[was].name.toLowerCase()})</span>}</span>
               {editing === key ? (
                 <span className="row" style={{ gap: 4 }} onClick={(e) => e.preventDefault()}>
                   <input type="number" inputMode="decimal" autoFocus value={val} onChange={(e) => setVal(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && save()} style={{ width: 72, padding: '4px 6px' }} />
                   <span className="mono">g</span>
-                  <button className="btn sm on" style={{ padding: '3px 7px' }} aria-label="Guardar cantidad" onClick={save}>✔</button>
+                  <button className="btn sm on" aria-label="Guardar cantidad" onClick={save}>✔</button>
                 </span>
               ) : (
-                <button className="mono" style={{ textAlign: 'right', background: 'none', border: 0, borderBottom: '1px dashed #8f97d6', padding: 0, cursor: 'pointer', color: edited ? 'var(--mp)' : 'inherit' }}
+                <button className="qty" style={{ color: edited ? 'var(--mp)' : 'inherit' }}
                   aria-label={`Cambiar gramos de ${FOODS[f].name}`} onClick={(e) => { e.preventDefault(); setVal(String(grams)); setEditing(key) }}>
-                  {edited && '✎ '}{grams} g{hh && <span className="gold"> · ≈ {hh}</span>}
+                  <span>{edited && '✎ '}{grams} g</span>{hh && <span className="hh">≈ {hh}</span>}
                 </button>
               )}
-              {edited && editing !== key && <button className="btn sm ghost" style={{ padding: '3px 7px' }} aria-label="Volver a la cantidad original" onClick={(e) => { e.preventDefault(); onSwap(key, null, !!m.batchLabel, 'Cantidad original restaurada') }}>↩</button>}
-              <button className="btn sm ghost" style={{ padding: '3px 7px' }} aria-label="Sustituir" onClick={(e) => { e.preventDefault(); setSwap({ orig: was ?? f, cur: f, grams: g }) }}>🔁</button>
+              {edited && editing !== key && <button className="btn sm ghost" style={{ padding: '6px 9px' }} aria-label="Volver a la cantidad original" onClick={(e) => { e.preventDefault(); onSwap(key, null, !!m.batchLabel, 'Cantidad original restaurada') }}>↩</button>}
+              <button className="btn sm ghost" style={{ padding: '6px 9px' }} aria-label="Sustituir" onClick={(e) => { e.preventDefault(); setSwap({ orig: was ?? f, cur: f, grams: g }) }}>🔁</button>
             </div>
           )
         })}
@@ -241,7 +241,7 @@ function MealCard({ m, pors, you, disliked, onSwap, onReplace, fav, onFav }: { m
         {fam && Object.entries(fam.sides).map(([f, g]) => (
           <div key={f} className="row between small" style={{ padding: '4px 0' }}>
             <span className="grow">➕ {FOODS[f].name} <span className="sub">(guarnición, aparte)</span></span>
-            <span className="mono">{Math.round(g * cookMult)} g{household(f, g * cookMult) ? <span className="gold"> · ≈ {household(f, g * cookMult)}</span> : ''}</span>
+            <span className="mono" style={{ textAlign: 'right' }}>{Math.round(g * cookMult)} g{household(f, g * cookMult) ? <><br /><span className="gold" style={{ fontSize: 11 }}>≈ {household(f, g * cookMult)}</span></> : ''}</span>
           </div>
         ))}
         <h3 style={{ marginTop: 14 }}>Cómo se hace</h3>
@@ -263,7 +263,7 @@ function SwapModal({ orig, cur, baseGrams, factor, disliked, batch, onClose, onP
   return (
     <div className="overlay" onClick={onClose} style={{ alignItems: 'flex-start', overflowY: 'auto' }}>
       <div className="win" onClick={(e) => e.stopPropagation()} style={{ marginTop: 20 }}>
-        <div className="row between"><h2>🔁 Sustituir</h2><button className="btn sm ghost" onClick={onClose}>✕</button></div>
+        <div className="win-head"><h2>🔁 Sustituir</h2><button className="btn sm ghost" onClick={onClose}>✕</button></div>
         <div className="small">Original: <b>{FOODS[orig].name}</b> · {Math.round(baseGrams * factor)} g por ración</div>
         <div className="sub small">Las cantidades se ajustan para mantener la ración: las proteínas igualan la proteína, las verduras el peso, y las grasas y quesos las calorías.</div>
         {batch && <label className="row small mt"><input type="checkbox" style={{ width: 'auto' }} checked={all} onChange={(e) => setAll(e.target.checked)} /> Aplicar a todos los días de este lote</label>}

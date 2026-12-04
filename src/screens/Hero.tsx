@@ -37,7 +37,7 @@ export function Hero({ initialTab = 'hoja' }: { initialTab?: 'hoja' | 'historia'
     <>
       <div className="row" style={{ marginBottom: 12 }}>
         {(['hoja', 'historia', 'trofeos', 'ajustes'] as const).map((t) => (
-          <button key={t} className={`btn grow sm ${tab === t ? 'gold' : 'ghost'}`} onClick={() => setTab(t)}>{t === 'hoja' ? 'Ficha' : t === 'historia' ? '📜 Historia' : t === 'trofeos' ? 'Trofeos' : '⚙️'}</button>
+          <button key={t} className={`btn grow sm ${tab === t ? 'gold' : 'ghost'}`} onClick={() => setTab(t)}>{t === 'hoja' ? 'Ficha' : t === 'historia' ? 'Historia' : t === 'trofeos' ? 'Trofeos' : '⚙️'}</button>
         ))}
       </div>
       {tab === 'hoja' && (
@@ -298,7 +298,7 @@ function Settings() {
           <label className="f">Peso inicial kg<input type="number" value={p.startWeightKg} onChange={(e) => save({ startWeightKg: +e.target.value })} /></label>
           <label className="f">Objetivo<select value={p.goal} onChange={(e) => save({ goal: e.target.value as Profile['goal'] })}><option value="perder">Perder grasa</option><option value="mantener">Mantener</option><option value="ganar">Ganar músculo</option></select></label>
           <label className="f">Dieta<select value={p.dietMode} onChange={(e) => save({ dietMode: e.target.value as Profile['dietMode'] })}><option value="keto">Keto (≤30 g HC)</option><option value="lowcarb">Low-carb (≤90 g)</option><option value="normal">Normal</option></select></label>
-          <label className="f">Actividad diaria<select value={p.activity} onChange={(e) => save({ activity: +e.target.value })}>
+          <label className="f" style={{ gridColumn: '1 / -1' }}>Actividad diaria<select value={p.activity} onChange={(e) => save({ activity: +e.target.value })}>
             <option value={1.2}>Sedentaria</option><option value={1.375}>Ligera (entreno 3-5 días)</option><option value={1.55}>Moderada / trabajo de pie</option><option value={1.725}>Alta</option>
           </select></label>
         </div>

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, Fragment } from 'react'
 import { db } from '../db'
 import { useApp } from '../store'
 import type { MealPlan, PlannedMeal } from '../types'
@@ -38,9 +38,10 @@ export function ReplaceMeal({ plan, date, meal, onClose }: { plan: MealPlan; dat
 
   const Row = ({ o }: { o: ReplaceOption }) => (
     <button className="item" style={{ display: 'block', width: '100%', textAlign: 'left', background: 'none', border: 0, borderBottom: '1px dashed #3a3f6a', padding: '8px 2px', cursor: 'pointer', opacity: o.fits ? 1 : 0.75 }} onClick={() => pick(o)}>
-      <div style={{ fontWeight: 700 }}>{o.recipe.name} <span className="sub small" style={{ fontWeight: 400 }}>· {o.recipe.cuisine} · {o.recipe.minutes} min{o.recipe.batch ? ' · 📦 lote' : ''}</span></div>
+      <div style={{ fontWeight: 700 }}>{o.recipe.name}</div>
+      <div className="sub small">{[o.recipe.cuisine, `${o.recipe.minutes} min`, ...(o.recipe.batch ? ['📦 lote'] : [])].map((x, i) => <Fragment key={i}>{i ? ' · ' : ''}<span className="nw">{x}</span></Fragment>)}</div>
       {o.recipe.whatIs && <div className="small sub">💡 {o.recipe.whatIs}</div>}
-      <div className="small mono">{o.mac.kcal} kcal · P{o.mac.protein} · HC{o.mac.netCarbs} <span className="sub">· día: {o.dayCarbs}/{t.carbLimit} g HC · {o.dayProtein}/{t.protein} g P</span></div>
+      <div className="small mono"><span className="nw">{o.mac.kcal} kcal · P{o.mac.protein} · HC{o.mac.netCarbs}</span><div className="sub">día: {o.dayCarbs}/{t.carbLimit} g HC · {o.dayProtein}/{t.protein} g P</div></div>
       {!o.fits && <div className="small warn-text">⚠️ {o.reasons.join(' · ')}</div>}
     </button>
   )
@@ -49,7 +50,7 @@ export function ReplaceMeal({ plan, date, meal, onClose }: { plan: MealPlan; dat
     <div className="overlay" onClick={onClose}>
       <div className="win" style={{ width: '100%', maxWidth: 520, maxHeight: '88vh', overflowY: 'auto' }} onClick={(e) => e.stopPropagation()}>
         <h2>🔄 Cambiar plato</h2>
-        <div className="small">{SLOT_ICON[meal.slot]} Ahora: <b>{REC[meal.recipeId].name}</b> <span className="mono sub">· {cur.kcal} kcal · P{cur.protein} · HC{cur.netCarbs}</span></div>
+        <div className="small">{SLOT_ICON[meal.slot]} Ahora: <b>{REC[meal.recipeId].name}</b> <div className="mono sub">{cur.kcal} kcal · P{cur.protein} · HC{cur.netCarbs}</div></div>
         <div className="sub small mt">Todas las opciones salen ajustadas a unas {cur.kcal} kcal, para que el día siga cuadrando.</div>
 
         {meal.batchLabel && (

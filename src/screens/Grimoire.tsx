@@ -62,7 +62,7 @@ export function Grimoire({ onClose }: { onClose: () => void }) {
   return (
     <div className="overlay" onClick={onClose} style={{ alignItems: 'flex-start', overflowY: 'auto' }}>
       <div className="win" onClick={(e) => e.stopPropagation()} style={{ marginTop: 20 }}>
-        <div className="row between"><h2>📖 Grimorio de métodos</h2><button className="btn sm ghost" onClick={onClose}>✕</button></div>
+        <div className="win-head"><h2>📖 Grimorio de métodos</h2><button className="btn sm ghost" onClick={onClose}>✕</button></div>
         <div className="sub small">Los métodos que aplica tu programa y por qué. Toca cada uno para leerlo.</div>
         {METHODS.map((m) => (
           <details key={m.name} className="item">
