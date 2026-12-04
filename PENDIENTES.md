@@ -21,6 +21,18 @@ Lista viva de mejoras. Lo hecho se tacha y se anota la versión.
 - [x] ~~Cambiar un plato entero del menú (misma ración en kcal, encajan / no encajan) y descartar platos.~~ (v0.16)
 - [ ] Revisar la medida casera del arroz y la frecuencia de la ventana de subida de nivel.
 - [ ] Que una actividad libre pueda derrotar a un enemigo del día (enemigo extra de bonificación).
+- [ ] Keto: algunos días el menú se pasa un poco de 30 g de HC (máx. ~35, media 28). Afinar el optimizador.
+
+## Ideas RPG (por prioridad)
+- [ ] 1. Tienda con oro y premios reales: las misiones dan oro; tú pones los premios y su precio (cena fuera, carta de Magic…).
+- [ ] 2. Evento de temporada «La Invasión de las Fiestas» (20 dic – 6 ene): jefe que se gana sobreviviendo (3 entrenos/semana, pesarse, registrar aunque te pases). Trofeo y avatar de temporada; un evento distinto cada año. ⏰ Si se quiere este año, hay que hacerlo antes del 20 de diciembre.
+- [ ] 3. Misiones secundarias semanales: 3 retos cortos que cambian cada semana (receta nueva, sesiones sin molestias, deporte nuevo, 4 pesajes…).
+- [ ] 4. Recetario como colección (alquimia): la primera vez que cocinas una receta queda «aprendida» en el Grimorio.
+- [ ] 5. Armas legendarias por récords: cada récord forja una pieza de equipo con nombre que sale en la ficha y en el combate.
+- [ ] 6. Árbol de clases estilo FF5: combinar clases con datos reales desbloquea clases avanzadas (Guerrero 5 + Monje 5 → Paladín). Encaja con «Segunda clase» del nivel 60.
+- [ ] 7. El fantasma de tu yo pasado: cada mes compites contra tus números de hace 30 días.
+- [ ] 8. Posada: descanso, descargas y sueño (si se apunta) restauran HP y dan bonus al día siguiente.
+- [ ] 9. El grupo también juega: los miembros del hogar ganan XP como NPCs cuando coméis el mismo menú.
 
 ## Más adelante (opcional)
 - [ ] Escenas de historia generadas con IA (necesita un pequeño servidor intermedio para no exponer la clave).
