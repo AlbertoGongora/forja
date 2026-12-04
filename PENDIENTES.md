@@ -14,14 +14,14 @@ Lista viva de mejoras. Lo hecho se tacha y se anota la versión.
 - [x] ~~Más recetas y ejercicios.~~ (v0.15)
 - [x] ~~Estilos de cocina (clásica, internacional, exótica), nivel en la cocina, «qué es» en platos exóticos y 11 recetas clásicas.~~ (v0.17)
 - [x] ~~Low-carb y normal: guarnición de hidratos para ti y menos grasa añadida; valores nutricionales revisados con USDA y tablas Moreiras.~~ (v0.17)
-- [ ] Más recetas internacionales y exóticas de nivel sencillo (ahora hay pocas).
-- [ ] Dieta normal: con recetas keto de base los hidratos quedan en ~32 % (objetivo 40 %). Añadir recetas pensadas para dieta normal (legumbres, arroz, pasta integral).
+- [x] ~~Más recetas internacionales y exóticas de nivel sencillo.~~ (v0.19: 11 nuevas)
+- [x] ~~Recetas para dieta normal (legumbres, arroz y pasta integral, avena, pan integral).~~ (v0.19: 10 nuevas; HC ~34 %, proteína y grasa en rango)
 - [x] ~~Extras fuera del menú (bebidas, picoteo, entrada libre) con aviso de hidratos.~~ (v0.18)
 - [x] ~~Objetivo con % de grasa (Katch-McArdle), gasto real con tus datos y reajuste semanal suave.~~ (v0.18)
 - [x] ~~Cambiar un plato entero del menú (misma ración en kcal, encajan / no encajan) y descartar platos.~~ (v0.16)
 - [ ] Revisar la medida casera del arroz y la frecuencia de la ventana de subida de nivel.
 - [ ] Que una actividad libre pueda derrotar a un enemigo del día (enemigo extra de bonificación).
-- [ ] Keto: algunos días el menú se pasa un poco de 30 g de HC (máx. ~35, media 28). Afinar el optimizador.
+- [x] ~~Keto: afinar el optimizador de HC.~~ (v0.19: máx. 29,8 g con todos los estilos; 33 g si solo clásica y nivel sencillo)
 
 ## Ideas RPG (por prioridad)
 - [ ] 1. Tienda con oro y premios reales: las misiones dan oro; tú pones los premios y su precio (cena fuera, carta de Magic…).

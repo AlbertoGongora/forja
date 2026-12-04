@@ -209,7 +209,7 @@ function MealCard({ m, pors, you, disliked, onSwap, onReplace }: { m: PlannedMea
             <span className="mono">{m.side[1]} g{household(m.side[0], m.side[1]) ? <span className="gold"> · ≈ {household(m.side[0], m.side[1])}</span> : ''}</span>
           </div>
         )}
-        {!!m.fatTrim && <div className="sub small">🫒 Grasa añadida (aceite, mantequilla, nata) reducida un {Math.round(m.fatTrim * 100)} % para tu dieta {m.side ? 'con hidratos' : ''}: las cantidades de arriba ya lo tienen en cuenta.</div>}
+        {!!m.fatTrim && r.ing.some(([f]) => ['aceite', 'mantequilla', 'nata'].includes(f)) && <div className="sub small">🫒 Grasa añadida (aceite, mantequilla, nata) reducida un {Math.round(m.fatTrim * 100)} % para tu dieta {m.side ? 'con hidratos' : ''}: las cantidades de arriba ya lo tienen en cuenta.</div>}
         {fam && Object.entries(fam.sides).map(([f, g]) => (
           <div key={f} className="row between small" style={{ padding: '4px 0' }}>
             <span className="grow">➕ {FOODS[f].name} <span className="sub">(guarnición, aparte)</span></span>

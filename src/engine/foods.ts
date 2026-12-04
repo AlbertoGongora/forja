@@ -82,6 +82,13 @@ export const FOODS: Record<string, Food> = {
   tortilla_trigo: { name: 'Tortillas de trigo', kcal: 300, p: 8, f: 7, c: 50, hh: ['tortilla', 'tortillas', 40], unit: { label: 'ud', g: 40 }, aisle: 'Panadería' },
   pan_pita: { name: 'Pan de pita', kcal: 275, p: 9, f: 1, c: 55, hh: ['pita', 'pitas', 60], unit: { label: 'ud', g: 60 }, aisle: 'Panadería' },
   platano: { name: 'Plátano', kcal: 89, p: 1, f: 0.3, c: 20, hh: ['plátano', 'plátanos', 120], unit: { label: 'ud', g: 120 }, aisle: 'Fruta y verdura' },
+  // Hidratos para la dieta normal (recetas con legumbres e integrales)
+  lentejas: { name: 'Lentejas (en crudo)', kcal: 352, p: 24.6, f: 1.1, c: 52.7, hh: ['puñado', 'puñados', 30], aisle: 'Despensa' },
+  garbanzos: { name: 'Garbanzos cocidos (bote, escurridos)', kcal: 138, p: 7, f: 2.5, c: 16.6, hh: ['bote', 'botes', 250], unit: { label: 'bote', g: 250 }, aisle: 'Despensa' },
+  arroz_integral: { name: 'Arroz integral (en crudo)', kcal: 349, p: 8.2, f: 2.5, c: 72, hh: ['cucharada', 'cucharadas', 15], aisle: 'Despensa' },
+  pasta_integral: { name: 'Pasta integral (en crudo)', kcal: 352, p: 13, f: 2.5, c: 63, hh: ['puñado', 'puñados', 30], aisle: 'Despensa' },
+  avena: { name: 'Copos de avena', kcal: 375, p: 12.5, f: 7, c: 60, hh: ['cucharada', 'cucharadas', 10], aisle: 'Despensa' },
+  pan_integral: { name: 'Pan integral', kcal: 258, p: 8, f: 1, c: 49, hh: ['rebanada', 'rebanadas', 30], aisle: 'Panadería' },
   tahini: { name: 'Tahini', kcal: 595, p: 17, f: 54, c: 9, hh: ['cucharada', 'cucharadas', 15], aisle: 'Despensa' },
 }
 
@@ -123,7 +130,7 @@ export const CAT: Record<string, FoodCat> = {
   almendra: 'fruto_seco', nuez: 'fruto_seco', chia: 'fruto_seco', crema_cacahuete: 'fruto_seco', harina_almendra: 'fruto_seco',
   frutos_rojos: 'fruta', limon: 'fruta',
   tomate_triturado: 'salsa', pasta_curry: 'salsa', salsa_soja: 'salsa', pesto: 'salsa', cacao: 'salsa', ajo: 'salsa',
-  arroz: 'hidrato', pasta: 'hidrato', patata: 'hidrato', pan: 'hidrato', pan_hamburguesa: 'hidrato', tortilla_trigo: 'hidrato', pan_pita: 'hidrato', platano: 'hidrato',
+  arroz: 'hidrato', pasta: 'hidrato', lentejas: 'hidrato', garbanzos: 'hidrato', arroz_integral: 'hidrato', pasta_integral: 'hidrato', avena: 'hidrato', pan_integral: 'hidrato', patata: 'hidrato', pan: 'hidrato', pan_hamburguesa: 'hidrato', tortilla_trigo: 'hidrato', pan_pita: 'hidrato', platano: 'hidrato',
 }
 
 // Qué categorías pueden sustituirse entre sí

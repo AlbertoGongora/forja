@@ -12,6 +12,7 @@ export interface Recipe {
   steps: string[]
   style?: CookStyle // si no se indica, sale de la cocina (cuisine)
   whatIs?: string // explicación corta para platos que no todo el mundo conoce
+  carbs?: boolean // lleva hidratos de verdad (legumbre, arroz, pasta, pan): no apta para keto
 }
 
 // ===== Estilos de cocina =====
@@ -24,7 +25,7 @@ export const STYLES: { id: CookStyle; icon: string; name: string; desc: string }
 const CUISINE_STYLE: Record<string, CookStyle> = {
   Española: 'clasica', Vasca: 'clasica', Mediterránea: 'clasica', Casera: 'clasica', Griega: 'clasica', Andalusí: 'clasica', Nórdica: 'clasica', Brunch: 'clasica', Batch: 'clasica', Snack: 'clasica',
   Italiana: 'internacional', Americana: 'internacional', Mexicana: 'internacional', 'Tex-Mex': 'internacional',
-  India: 'exotica', Tailandesa: 'exotica', Coreana: 'exotica', China: 'exotica', Libanesa: 'exotica', Magrebí: 'exotica',
+  India: 'exotica', Tailandesa: 'exotica', Coreana: 'exotica', China: 'exotica', Libanesa: 'exotica', Magrebí: 'exotica', Japonesa: 'exotica', Turca: 'exotica',
 }
 export const styleOf = (r: Recipe): CookStyle => r.style ?? CUISINE_STYLE[r.cuisine] ?? 'internacional'
 /** Dificultad: 1 sencilla (≤25 min y pocos pasos), 2 normal, 3 elaborada (más de 45 min) */
@@ -174,6 +175,81 @@ export const RECIPES: Recipe[] = [
   { id: 'revuelto-champis', name: 'Revuelto de champiñones y jamón', cuisine: 'Española', slots: ['desayuno', 'cena'], batch: false, minutes: 12,
     ing: [['huevo', 180], ['champinon', 120], ['jamon', 30], ['aceite', 10], ['ajo', 5]],
     steps: ['Lamina los champiñones y saltéalos con el aceite y el ajo picado a fuego alto 5 min, hasta que se doren y se evapore el agua.', 'Añade el jamón en tiras y remueve 30 segundos.', 'Baja el fuego, echa los huevos batidos con poca sal y remueve despacio 2 min. Retira cuando aún estén jugosos.'] },
+
+  // ===== Internacionales y exóticas sencillas (≤25 min) =====
+  { id: 'carbonara-calabacin', name: 'Carbonara de espaguetis de calabacín', cuisine: 'Italiana', slots: ['comida', 'cena'], batch: false, minutes: 15,
+    whatIs: 'La carbonara auténtica no lleva nata: la salsa se hace con huevo y queso. Aquí la pasta es calabacín en tiras.',
+    ing: [['calabacin', 250], ['panceta', 50], ['huevo', 120], ['parmesano', 20]],
+    steps: ['Haz tiras de calabacín con un espiralizador o un pelador. Bate los huevos con el parmesano y mucha pimienta negra.', 'Dora la panceta en tiras en una sartén sin aceite, 4-5 min, hasta que esté crujiente.', 'Añade el calabacín a la sartén y saltéalo 2 min, solo para templarlo.', 'Aparta la sartén del fuego, espera 30 segundos y echa el huevo removiendo rápido: con el calor residual se hace una crema. Si lo haces con el fuego encendido, sale revuelto.'] },
+  { id: 'ensalada-cesar', name: 'Ensalada César con pollo', cuisine: 'Americana', slots: ['comida', 'cena'], batch: false, minutes: 15,
+    ing: [['pechuga', 160], ['lechuga', 100], ['parmesano', 15], ['huevo', 60], ['yogur_griego', 30], ['aceite', 12], ['ajo', 3]],
+    steps: ['Haz el pollo a la plancha con sal y pimienta, 5-6 min por lado. Deja reposar y córtalo en tiras.', 'Cuece el huevo 9 min y córtalo en cuartos.', 'Salsa: mezcla el yogur, el aceite, el ajo rallado, la mitad del parmesano, unas gotas de limón y mostaza, sal y pimienta.', 'Trocea la lechuga (mejor romana), mézclala con la salsa y pon encima el pollo, el huevo y el resto del parmesano.'] },
+  { id: 'tacos-lechuga', name: 'Tacos de lechuga con carne', cuisine: 'Mexicana', slots: ['comida', 'cena'], batch: false, minutes: 20,
+    ing: [['ternera_picada', 170], ['lechuga', 80], ['tomate', 60], ['aguacate', 60], ['queso_curado', 20], ['cebolla', 15]],
+    steps: ['Dora la carne a fuego alto 6 min deshaciéndola. Añade 1 cucharadita de comino, 1 de pimentón, orégano, sal y un chorrito de agua; 2 min más.', 'Pica el tomate y la cebolla y mézclalos con sal y unas gotas de limón (pico de gallo).', 'Usa hojas grandes de lechuga como tortillas.', 'Rellena con la carne, el pico de gallo, el aguacate en dados y el queso rallado.'] },
+  { id: 'huevos-rancheros', name: 'Huevos rancheros', cuisine: 'Mexicana', slots: ['desayuno', 'cena'], batch: false, minutes: 15,
+    whatIs: 'Huevos fritos sobre una salsa de tomate y pimiento con un toque picante, con aguacate y queso.',
+    ing: [['huevo', 180], ['tomate_triturado', 80], ['pimiento', 40], ['aguacate', 50], ['queso_curado', 15], ['aceite', 8]],
+    steps: ['Sofríe el pimiento picado en el aceite 4 min. Añade el tomate, comino, pimentón y una pizca de chile. Cocina 5 min.', 'Haz huecos en la salsa, casca los huevos y tapa 4-5 min a fuego bajo.', 'Sirve con el aguacate en láminas y el queso rallado por encima.'] },
+  { id: 'pollo-caprese', name: 'Pollo caprese con tomate y mozzarella', cuisine: 'Italiana', slots: ['comida', 'cena'], batch: false, minutes: 20,
+    ing: [['pechuga', 170], ['mozzarella', 60], ['tomate', 120], ['rucula', 30], ['aceite', 12]],
+    steps: ['Abre la pechuga en filetes finos, sálala y hazla a la plancha 3-4 min por lado.', 'Pon encima rodajas de tomate y de mozzarella, tapa la sartén 2 min para que el queso se funda.', 'Sirve sobre la rúcula con el aceite, orégano o albahaca y sal.'] },
+  { id: 'pollo-teriyaki', name: 'Pollo teriyaki con brócoli', cuisine: 'Japonesa', slots: ['comida', 'cena'], batch: false, minutes: 20,
+    whatIs: 'Pollo glaseado con salsa de soja, ajo y jengibre. Sabor dulce-salado; aquí sin el azúcar de la receta original.',
+    ing: [['muslo_pollo', 220], ['salsa_soja', 20], ['brocoli', 150], ['aceite', 10], ['ajo', 5]],
+    steps: ['Corta el pollo en dados. Mezcla la soja con el ajo rallado, jengibre rallado y edulcorante al gusto.', 'Dora el pollo en el aceite a fuego alto 6-7 min.', 'Añade la salsa y remueve 2 min hasta que reduzca y glasee el pollo.', 'Mientras, cuece el brócoli al vapor o en el micro 4 min. Sirve con semillas de sésamo si tienes.'] },
+  { id: 'gambas-jengibre', name: 'Salteado de gambas con jengibre', cuisine: 'China', slots: ['comida', 'cena'], batch: false, minutes: 15,
+    whatIs: 'Salteado rápido al wok, como en un restaurante chino, con ajo, jengibre y soja.',
+    ing: [['gambas', 200], ['pimiento', 60], ['calabacin', 120], ['salsa_soja', 15], ['aceite', 12], ['ajo', 5]],
+    steps: ['Corta el pimiento y el calabacín en tiras. Pica el ajo y ralla un trozo de jengibre.', 'Saltea las verduras en el aceite a fuego máximo 3 min.', 'Añade las gambas, el ajo y el jengibre y saltea 2 min, hasta que estén rosadas.', 'Echa la soja, remueve 30 segundos y sirve.'] },
+  { id: 'curry-rapido', name: 'Curry rápido de pollo con espinacas', cuisine: 'India', slots: ['comida', 'cena'], batch: false, minutes: 20,
+    whatIs: 'Pollo en salsa de tomate y nata con curry en polvo. Suave, no pica.',
+    ing: [['pechuga', 180], ['nata', 40], ['espinaca', 120], ['tomate_triturado', 50], ['aceite', 10]],
+    steps: ['Dora el pollo en dados en el aceite 5 min.', 'Añade 2 cucharaditas de curry en polvo y remueve 30 segundos.', 'Echa el tomate y la nata, sal y cocina 6 min a fuego bajo.', 'Mezcla las espinacas y apaga: se hacen con el calor en 1 minuto.'] },
+  { id: 'cilbir', name: 'Huevos turcos con yogur (çılbır)', cuisine: 'Turca', slots: ['desayuno', 'cena'], batch: false, minutes: 10,
+    whatIs: 'Huevos escalfados sobre yogur con ajo y mantequilla con pimentón. Un desayuno típico de Turquía.',
+    ing: [['huevo', 120], ['yogur_griego', 150], ['mantequilla', 10], ['ajo', 3]],
+    steps: ['Mezcla el yogur con el ajo rallado y sal, y extiéndelo en el plato.', 'Escalfa los huevos 3 min en agua hirviendo con un chorrito de vinagre (o fríelos si te resulta más fácil).', 'Funde la mantequilla con una cucharadita de pimentón (y una pizca de chile si te gusta).', 'Pon los huevos sobre el yogur y riega con la mantequilla.'] },
+  { id: 'kebab-bowl', name: 'Kebab de pollo en bol', cuisine: 'Turca', slots: ['comida', 'cena'], batch: false, minutes: 20,
+    whatIs: 'Lo de dentro de un kebab, sin el pan: pollo especiado con ensalada y salsa de yogur.',
+    ing: [['muslo_pollo', 200], ['yogur_griego', 60], ['lechuga', 60], ['tomate', 60], ['pepino', 60], ['cebolla', 15], ['aceite', 10]],
+    steps: ['Corta el pollo en tiras y mézclalo con el aceite, comino, pimentón, ajo en polvo, orégano y sal.', 'Saltéalo a fuego muy alto 6-8 min, hasta que tenga puntas tostadas.', 'Salsa: yogur con ajo rallado, sal y un poco de menta o eneldo.', 'Monta el bol con la ensalada, el pollo y la salsa por encima.'] },
+  { id: 'ensalada-thai', name: 'Ensalada thai de cerdo y col', cuisine: 'Tailandesa', slots: ['comida', 'cena'], batch: false, minutes: 20,
+    whatIs: 'Ensalada crujiente de col con carne salteada y aliño de soja, limón y cacahuete.',
+    ing: [['cerdo_lomo', 170], ['col', 100], ['pepino', 80], ['salsa_soja', 15], ['limon', 15], ['aceite', 12], ['crema_cacahuete', 10]],
+    steps: ['Corta el lomo en tiras finas y saltéalo con la mitad del aceite a fuego alto 3 min.', 'Corta la col muy fina y el pepino en bastones.', 'Aliño: mezcla la soja, el zumo de limón, la crema de cacahuete, el resto del aceite y un poco de agua.', 'Mezcla todo con la carne templada. Si tienes cilantro o menta, añádelo.'] },
+
+  // ===== Con hidratos (solo dieta normal, y low-carb si la ración no pasa de 35 g) =====
+  { id: 'avena-skyr', name: 'Avena con skyr, frutos rojos y nueces', cuisine: 'Mediterránea', slots: ['desayuno'], batch: false, minutes: 5, carbs: true,
+    ing: [['avena', 50], ['skyr', 170], ['frutos_rojos', 60], ['nuez', 10]],
+    steps: ['Mezcla la avena con el skyr y un chorrito de agua o leche. Si la prefieres caliente, calienta la avena con agua 1-2 min en el micro antes de mezclar.', 'Añade los frutos rojos y las nueces troceadas.', 'Opcional: canela. Se puede dejar preparada la noche anterior en un tarro (avena remojada).'] },
+  { id: 'tostada-tomate-jamon', name: 'Tostadas integrales con tomate, aceite y jamón', cuisine: 'Española', slots: ['desayuno'], batch: false, minutes: 5, carbs: true,
+    ing: [['pan_integral', 70], ['tomate', 80], ['aceite', 8], ['jamon', 40], ['huevo', 60]],
+    steps: ['Tuesta el pan.', 'Ralla el tomate y ponlo encima con sal y el aceite.', 'Añade el jamón. Acompaña con un huevo cocido o a la plancha para sumar proteína.'] },
+  { id: 'lentejas-pollo', name: 'Lentejas estofadas con pollo y verduras', cuisine: 'Española', slots: ['comida'], batch: true, minutes: 50, carbs: true,
+    ing: [['lentejas', 70], ['muslo_pollo', 120], ['cebolla', 30], ['pimiento', 40], ['tomate_triturado', 40], ['aceite', 8], ['ajo', 5]],
+    steps: ['Pocha la cebolla, el pimiento y el ajo picados en el aceite 8 min.', 'Añade el pollo en dados y dóralo 4 min. Echa una cucharadita de pimentón y el tomate.', 'Incorpora las lentejas (pardinas: no hace falta remojarlas), una hoja de laurel y agua hasta cubrir dos dedos. Sal.', 'Cuece a fuego lento 30-35 min, hasta que estén tiernas. Añade agua si se quedan secas.', 'Aguantan 4 días en la nevera y se congelan bien. Al día siguiente están más buenas.'] },
+  { id: 'garbanzos-espinacas', name: 'Garbanzos con espinacas y bacalao', cuisine: 'Española', slots: ['comida', 'cena'], batch: true, minutes: 25, carbs: true,
+    ing: [['garbanzos', 200], ['espinaca', 120], ['bacalao', 120], ['aceite', 12], ['ajo', 5]],
+    steps: ['Dora el ajo laminado en el aceite a fuego suave. Añade una cucharadita de pimentón y, enseguida, las espinacas.', 'Cuando las espinacas se encojan (2 min), añade los garbanzos escurridos y un vaso de agua o caldo. Sal y comino.', 'Pon el bacalao en trozos encima, tapa y cocina 6-8 min a fuego bajo.', 'Remueve con cuidado para que el bacalao se desmigue un poco. Aguanta 3 días.'] },
+  { id: 'arroz-pollo', name: 'Arroz integral con pollo y verduras', cuisine: 'Española', slots: ['comida'], batch: true, minutes: 45, carbs: true,
+    ing: [['arroz_integral', 70], ['pechuga', 150], ['pimiento', 50], ['judia_verde', 60], ['tomate_triturado', 30], ['cebolla', 20], ['aceite', 10]],
+    steps: ['Dora el pollo en dados en el aceite y sácalo.', 'Sofríe la cebolla, el pimiento y las judías 6 min. Añade el tomate y una pizca de pimentón o azafrán.', 'Echa el arroz, remueve 1 min y añade el triple de agua o caldo. Vuelve a poner el pollo y sala.', 'Cuece 30-35 min a fuego medio-bajo (el integral tarda más que el blanco). Deja reposar 5 min tapado.'] },
+  { id: 'pasta-bolonesa', name: 'Pasta integral a la boloñesa', cuisine: 'Italiana', slots: ['comida', 'cena'], batch: true, minutes: 35, carbs: true,
+    ing: [['pasta_integral', 75], ['ternera_picada', 130], ['tomate_triturado', 120], ['cebolla', 30], ['aceite', 5], ['parmesano', 10]],
+    steps: ['Sofríe la cebolla picada en el aceite 5 min. Añade la carne y dórala 6 min deshaciéndola.', 'Echa el tomate, orégano, sal y pimienta. Cocina 15 min a fuego bajo.', 'Cuece la pasta en agua con sal el tiempo del paquete (suele ser 10-12 min).', 'Mezcla y sirve con el parmesano. Para lote: guarda la salsa y la pasta por separado.'] },
+  { id: 'ensalada-garbanzos', name: 'Ensalada de garbanzos con atún', cuisine: 'Mediterránea', slots: ['comida', 'cena'], batch: false, minutes: 10, carbs: true,
+    ing: [['garbanzos', 150], ['atun_lata', 80], ['tomate', 100], ['pepino', 80], ['cebolla', 15], ['aceite', 10]],
+    steps: ['Escurre y enjuaga los garbanzos.', 'Pica el tomate, el pepino y la cebolla.', 'Mezcla todo con el atún escurrido y aliña con el aceite, vinagre, sal y comino o perejil.'] },
+  { id: 'salmon-patata', name: 'Salmón al horno con patata y brócoli', cuisine: 'Nórdica', slots: ['comida', 'cena'], batch: false, minutes: 35, carbs: true,
+    ing: [['salmon', 150], ['patata', 200], ['brocoli', 120], ['aceite', 6], ['limon', 15]],
+    steps: ['Precalienta el horno a 200 °C. Corta la patata en rodajas finas, úntala con el aceite y sal, y hornéala 20 min.', 'Añade el salmón y el brócoli a la bandeja y hornea 12-14 min más.', 'Sirve con limón y pimienta.'] },
+  { id: 'pollo-patatas', name: 'Pollo al horno con patatas y pimientos', cuisine: 'Española', slots: ['comida', 'cena'], batch: true, minutes: 50, carbs: true,
+    ing: [['muslo_pollo', 200], ['patata', 200], ['pimiento', 80], ['cebolla', 30], ['aceite', 10]],
+    steps: ['Precalienta el horno a 200 °C.', 'Pon en una fuente la patata en gajos, el pimiento y la cebolla. Riega con la mitad del aceite, sal y tomillo.', 'Coloca encima el pollo salpimentado con pimentón y el resto del aceite.', 'Hornea 40-45 min, dando la vuelta a mitad, hasta que todo esté dorado.'] },
+  { id: 'wrap-pollo', name: 'Wrap integral de pollo con salsa de yogur', cuisine: 'Mexicana', slots: ['comida', 'cena'], batch: false, minutes: 15, carbs: true,
+    ing: [['tortilla_trigo', 80], ['pechuga', 140], ['lechuga', 40], ['tomate', 60], ['yogur_griego', 40], ['aguacate', 40]],
+    steps: ['Haz el pollo a la plancha en tiras con pimentón, comino y sal, 6-7 min.', 'Mezcla el yogur con ajo, limón y sal.', 'Calienta las tortillas 20 s en la sartén y rellena con lechuga, tomate, aguacate, pollo y salsa. Enrolla bien apretado.'] },
 
   // ===== Snacks =====
   { id: 'snack-almendra-queso', name: 'Almendras y queso curado', cuisine: 'Snack', slots: ['snack'], batch: false, minutes: 1,
