@@ -12,6 +12,7 @@ Lista viva de mejoras. Lo hecho se tacha y se anota la versión.
 - [x] ~~Sesiones libres de otras actividades: minutos, intensidad, XP, atributos y calorías del día.~~ (v0.15)
 - [ ] Logros épicos de nivel 50+ (ahora "en construcción"): equipo dorado, segunda clase, montura, jefes legendarios, renacer.
 - [x] ~~Más recetas y ejercicios.~~ (v0.15)
+- [x] ~~Cambiar un plato entero del menú (misma ración en kcal, encajan / no encajan) y descartar platos.~~ (v0.16)
 - [ ] Revisar la medida casera del arroz y la frecuencia de la ventana de subida de nivel.
 - [ ] Que una actividad libre pueda derrotar a un enemigo del día (enemigo extra de bonificación).
 

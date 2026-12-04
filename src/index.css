@@ -210,3 +210,4 @@ details summary::-webkit-details-marker { display: none; }
 /* Chips de selección (deportes) */
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .chips .btn { flex: 0 0 auto; }
+.warn-text { color: #ffb03b; }

@@ -11,6 +11,7 @@ import { reconnectBackup } from '../backup'
 import { LastWeekCard } from './Report'
 import { NewChapterCard } from './Story'
 import { ActivityPanel } from './Sports'
+import { ReplaceMeal } from './ReplaceMeal'
 import { EAT_BACK } from '../engine/sports'
 import { BossBattle } from './Battle'
 import { className } from '../engine/battle'
@@ -20,6 +21,7 @@ import { DEFAULT_AVATAR, Sprite } from '../sprites'
 export function Today({ go }: { go: (tab: string, date?: string) => void }) {
   const { profile: p, game, sessions, plans, meals, t, body, toast, backup, refreshBackup, checkpoint, fights, activities } = useApp()
   const [battle, setBattle] = useState(false)
+  const [replace, setReplace] = useState<PlannedMeal | null>(null)
   const d = today()
   const bonusKcal = Math.round(activities.filter((l) => l.date === d).reduce((a, l) => a + l.kcal, 0) * EAT_BACK)
   const dt = dayType(p, d)
@@ -147,7 +149,7 @@ export function Today({ go }: { go: (tab: string, date?: string) => void }) {
           const mac = mealMacros(m)
           const log = meals.find((x) => x.id === `${d}|${m.slot}`)
           return (
-            <div className="item" key={m.slot}>
+            <div className="item" key={m.slot + m.recipeId}>
               <div className="row between">
                 <div className="grow">
                   <div className="small sub">{SLOT_ICON[m.slot]} {m.slot}{m.batchLabel ? ` · ${m.batchLabel}` : ''}{m.cookToday && m.batchLabel ? ' · 🔪 cocinar hoy' : ''}</div>
@@ -159,7 +161,8 @@ export function Today({ go }: { go: (tab: string, date?: string) => void }) {
                 ) : (
                   <div className="row">
                     <button className="btn sm on" onClick={async () => { await logMeal(d, m, 'comido'); toast('¡Ración consumida!'); checkpoint() }}>✔</button>
-                    <button className="btn sm ghost" onClick={() => setEdit(m)}>↺</button>
+                    <button className="btn sm ghost" title="Cambiar plato" aria-label="Cambiar plato" onClick={() => setReplace(m)}>🔄</button>
+                    <button className="btn sm ghost" title="Comí otra cosa" aria-label="Comí otra cosa" onClick={() => setEdit(m)}>↺</button>
                   </div>
                 )}
               </div>
@@ -186,6 +189,7 @@ export function Today({ go }: { go: (tab: string, date?: string) => void }) {
       </Win>
 
       {battle && <BossBattle onClose={() => setBattle(false)} />}
+      {replace && plan && <ReplaceMeal plan={plan} date={d} meal={replace} onClose={() => setReplace(null)} />}
       {edit && <SwapMeal meal={edit} date={d} onClose={() => { setEdit(null); checkpoint() }} />}
     </>
   )

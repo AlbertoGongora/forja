@@ -10,6 +10,7 @@ import { Countdown, stepMinutes } from '../timer'
 import { dayMacros, shoppingList } from '../engine/mealplan'
 import type { MealPlan, PlannedMeal } from '../types'
 import { familyMeal, portions, sideFor, type Portion } from '../engine/household'
+import { ReplaceMeal } from './ReplaceMeal'
 
 export function Food() {
   const { profile: p, t, plans, toast, checkpoint, activities } = useApp()
@@ -25,6 +26,7 @@ export function Food() {
 
   const day = plan?.days.find((d) => d.date === sel) ?? plan?.days[0]
   const tot = day ? dayMacros(day) : null
+  const [replace, setReplace] = useState<PlannedMeal | null>(null)
   const burned = activities.filter((l) => l.date === sel).reduce((a, l) => a + l.kcal, 0)
 
   return (
@@ -70,13 +72,14 @@ export function Food() {
               Total día: {tot.kcal} kcal · P{tot.protein} · G{tot.fat} · HC{tot.netCarbs}
             </div>
           )}
-          {day.meals.map((m) => <MealCard key={m.slot} m={m} pors={mode === 'familia' ? pors : null} you={p.name} disliked={p.dislikedFoods} onSwap={async (orig, sub, batch, msg) => {
+          {day.meals.map((m) => <MealCard key={m.slot + m.recipeId} m={m} onReplace={() => setReplace(m)} pors={mode === 'familia' ? pors : null} you={p.name} disliked={p.dislikedFoods} onSwap={async (orig, sub, batch, msg) => {
             await swapIngredient(plan!, day.date, m, orig, sub, batch)
             toast(msg ?? (sub ? '🔁 Ingrediente cambiado' : 'Ingrediente original restaurado'))
             checkpoint()
           }} />)}
         </>
       )}
+      {replace && plan && day && <ReplaceMeal plan={plan} date={day.date} meal={replace} onClose={() => setReplace(null)} />}
       {view === 'compra' && plan && <Shopping ws={ws} pors={pors} initial={hasFamily ? p.menuMode ?? 'solo' : 'solo'} />}
     </>
   )
@@ -107,7 +110,7 @@ async function swapIngredient(plan: MealPlan, date: string, target: PlannedMeal,
     }
 }
 
-function MealCard({ m, pors, you, disliked, onSwap }: { m: PlannedMeal; pors: Portion[] | null; you: string; disliked: string[]; onSwap: (orig: string, sub: [string, number] | null, batch: boolean, msg?: string) => void }) {
+function MealCard({ m, pors, you, disliked, onSwap, onReplace }: { m: PlannedMeal; pors: Portion[] | null; you: string; disliked: string[]; onReplace: () => void; onSwap: (orig: string, sub: [string, number] | null, batch: boolean, msg?: string) => void }) {
   const r = REC[m.recipeId]
   const [editing, setEditing] = useState<string | null>(null)
   const [val, setVal] = useState('')
@@ -126,7 +129,10 @@ function MealCard({ m, pors, you, disliked, onSwap }: { m: PlannedMeal; pors: Po
           <div className="sub small">{SLOT_ICON[m.slot]} {m.slot.toUpperCase()} · {r.cuisine} · {r.minutes} min {m.batchLabel && <span className="pill gold">{m.batchLabel}</span>}</div>
           <div style={{ fontWeight: 700, marginTop: 2 }}>{r.name}</div>
           <div className="sub small mono">{mac.kcal} kcal · P{mac.protein} · G{mac.fat} · HC{mac.netCarbs} · ración ×{m.factor}</div>
-          <div className="sub small" style={{ marginTop: 4 }}>▾ toca para plegar/desplegar</div>
+          <div className="row between" style={{ marginTop: 4 }}>
+            <span className="sub small">▾ toca para plegar/desplegar</span>
+            <button className="btn sm ghost" onClick={(e) => { e.preventDefault(); onReplace() }}>🔄 Cambiar plato</button>
+          </div>
           {m.batchLabel && (m.cookToday ? <div className="small gold">🔪 Hoy cocinas el lote ({cookMult} días{fam ? ` · ${1 + pors!.length} personas` : ''})</div> : <div className="small ok">📦 Del táper: solo calentar</div>)}
         </summary>
         <hr />

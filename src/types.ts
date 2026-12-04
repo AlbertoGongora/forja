@@ -32,6 +32,7 @@ export interface Profile {
   household?: Member[]
   menuMode?: 'solo' | 'familia'
   rewardText?: string // premio real al derrotar al jefe del viernes
+  bannedRecipes?: string[] // platos que no quiere que vuelvan a salir en el menú
   sports?: string[] // deportes que practica (ids de engine/sports.ts o personalizados)
   customSports?: { id: string; name: string; icon: string }[] // deportes añadidos con "Otro"
 }

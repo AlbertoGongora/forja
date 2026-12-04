@@ -92,7 +92,7 @@ export function household(key: string, grams: number): string | null {
   if (!f.hh) return null
   const [one, many, g] = f.hh
   const n = grams / g
-  if (n < 0.2) return `una pizca`
+  if (n < 0.12) return g >= 50 ? 'un poco' : 'una pizca'
   const big = n >= 8 || g < 6 || WHOLE.includes(key) // cosas que se cuentan enteras
   if (big) { const r = Math.round(n); return `${r} ${r === 1 ? one : many}` }
   const whole = Math.floor(n)

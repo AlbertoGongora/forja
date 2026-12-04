@@ -29,9 +29,68 @@ function factorFor(r: Recipe, slot: MealSlot, kcal: number) {
   return round(clamp((kcal * SHARE[slot]) / recipeMacros(r).kcal, 0.6, 1.8))
 }
 
+// ¿Puede salir este plato en el menú? (sin alimentos que no quiere y sin platos descartados)
+export function recipeAllowed(p: Profile, rec: Recipe) {
+  if ((p.bannedRecipes ?? []).includes(rec.id)) return false
+  return !rec.ing.some(([f]) => p.dislikedFoods.some((d) => FOODS[f].name.toLowerCase().includes(d.toLowerCase())))
+}
+
+// ===== Cambiar un plato del menú =====
+export interface ReplaceOption {
+  recipe: Recipe
+  meal: PlannedMeal // el plato nuevo ya escalado a las mismas kcal
+  mac: ReturnType<typeof mealMacros>
+  dayCarbs: number
+  dayProtein: number
+  fits: boolean
+  reasons: string[]
+}
+
+/** Alternativas para una comida: mismo tipo (desayuno, comida…), misma ración en calorías y cómo queda el día */
+export function replaceOptions(p: Profile, t: Targets, day: DayMenu, target: PlannedMeal, wholeBatch: boolean): ReplaceOption[] {
+  const cur = mealMacros(target)
+  const rest = day.meals.filter((m) => m.slot !== target.slot)
+  const restMac = sumMacros(rest.map(mealMacros))
+  const out: ReplaceOption[] = []
+  for (const rec of RECIPES) {
+    if (rec.id === target.recipeId || !rec.slots.includes(target.slot) || !recipeAllowed(p, rec)) continue
+    const factor = round(clamp(cur.kcal / recipeMacros(rec).kcal, 0.5, 2))
+    const meal: PlannedMeal = { slot: target.slot, recipeId: rec.id, factor, batchLabel: wholeBatch ? target.batchLabel : undefined, cookToday: wholeBatch ? target.cookToday : undefined }
+    const mac = mealMacros(meal)
+    const dayCarbs = round(restMac.netCarbs + mac.netCarbs)
+    const dayProtein = Math.round(restMac.protein + mac.protein)
+    const reasons: string[] = []
+    if (dayCarbs > t.carbLimit) reasons.push(`te pasas ${round(dayCarbs - t.carbLimit)} g de HC`)
+    if (mac.protein < cur.protein * 0.8 && dayProtein < t.protein * 0.9) reasons.push(`se queda corto de proteína (${Math.round(mac.protein - cur.protein)} g)`)
+    if (wholeBatch && !rec.batch) reasons.push('no aguanta varios días en táper')
+    out.push({ recipe: rec, meal, mac, dayCarbs, dayProtein, fits: reasons.length === 0, reasons })
+  }
+  // Primero los que encajan; dentro de cada grupo, los que más se parecen en proteína
+  return out.sort((a, b) => Number(b.fits) - Number(a.fits) || Math.abs(a.mac.protein - cur.protein) - Math.abs(b.mac.protein - cur.protein))
+}
+
+/** Aplica el cambio de plato: solo ese día o todo el lote */
+export function applyReplace(plan: MealPlan, date: string, target: PlannedMeal, next: PlannedMeal, wholeBatch: boolean): MealPlan {
+  const inLot = (m: PlannedMeal) => !!target.batchLabel && m.slot === target.slot && m.batchLabel === target.batchLabel && m.recipeId === target.recipeId
+  let passCook = false // si quitas el día en que se cocinaba el lote, cocina el siguiente día del lote
+  const days = plan.days.map((d) => ({
+    ...d,
+    meals: d.meals.map((m) => {
+      if (wholeBatch && inLot(m)) return { ...next, batchLabel: m.batchLabel, cookToday: m.cookToday, subs: undefined }
+      if (d.date === date && m.slot === target.slot) {
+        if (m.cookToday && m.batchLabel) passCook = true
+        return { ...next, batchLabel: undefined, cookToday: undefined, subs: undefined }
+      }
+      if (passCook && inLot(m)) { passCook = false; return { ...m, cookToday: true } }
+      return m
+    }),
+  }))
+  return { ...plan, days }
+}
+
 export function generatePlan(p: Profile, t: Targets, weekStart: string, seed = Date.now()): MealPlan {
   const r = rng(seed)
-  const ok = (rec: Recipe) => !rec.ing.some(([f]) => p.dislikedFoods.some((d) => FOODS[f].name.toLowerCase().includes(d.toLowerCase())))
+  const ok = (rec: Recipe) => recipeAllowed(p, rec)
   const pool = (slot: MealSlot, batch?: boolean) =>
     shuffle(RECIPES.filter((x) => x.slots.includes(slot) && ok(x) && (batch === undefined || x.batch === batch)), r)
 
