@@ -1,0 +1,25 @@
+# Pendientes de Forja
+
+Lista viva de mejoras. Lo hecho se tacha y se anota la versión.
+
+## Tras las dos semanas de prueba
+- [ ] Ajustes según el uso real: fallos, cosas molestas, pesos o menús raros.
+- [ ] Tests automáticos del motor (`src/engine/`) antes de tocar la lógica.
+- [ ] Botón "📤 Enviar copia" para mandar la copia de seguridad por email o compartirla.
+
+## Funcionalidades
+- [x] ~~Deportes y clases variables: catálogo de actividades, cada una con su clase, atributo y XP.~~ (v0.15)
+- [x] ~~Sesiones libres de otras actividades: minutos, intensidad, XP, atributos y calorías del día.~~ (v0.15)
+- [ ] Logros épicos de nivel 50+ (ahora "en construcción"): equipo dorado, segunda clase, montura, jefes legendarios, renacer.
+- [x] ~~Más recetas y ejercicios.~~ (v0.15)
+- [ ] Revisar la medida casera del arroz y la frecuencia de la ventana de subida de nivel.
+- [ ] Que una actividad libre pueda derrotar a un enemigo del día (enemigo extra de bonificación).
+
+## Más adelante (opcional)
+- [ ] Escenas de historia generadas con IA (necesita un pequeño servidor intermedio para no exponer la clave).
+- [ ] Repositorio privado con hosting en Netlify o Cloudflare.
+
+## Limpieza de código (sin prisa)
+- [ ] Sacar los datos de sprites e historia a archivos de datos aparte.
+- [ ] Partir las pantallas largas (`Hero.tsx`, `Training.tsx`, `Food.tsx`) en componentes.
+- [ ] Pasar los estilos sueltos a la hoja de estilos.

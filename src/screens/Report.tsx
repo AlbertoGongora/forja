@@ -9,8 +9,8 @@ import { Sprite } from '../sprites'
 const RANK_COLOR: Record<string, string> = { S: '#ffd75e', A: '#4fe08a', B: '#59b7ff', C: '#ffb03b', D: '#ff6b6b' }
 
 export function useReport(weekStart: string) {
-  const { profile, sessions, meals, body, plans, t, game } = useApp()
-  return weekReport(profile, weekStart, sessions, meals, body, plans, t, game.level, today())
+  const { profile, sessions, meals, body, plans, t, game, activities } = useApp()
+  return weekReport(profile, weekStart, sessions, meals, body, plans, t, game.level, today(), activities)
 }
 
 export function ReportView({ r }: { r: WeekReport }) {

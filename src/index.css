@@ -206,3 +206,7 @@ details summary::-webkit-details-marker { display: none; }
 @keyframes portrait-in { from { opacity: 0; transform: translateX(18px); } to { opacity: 1; transform: none; } }
 .face { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; object-position: 50% 8%; border: 1px solid #8f97d6; flex: none; background: #1a1d2b; }
 .story-head { position: fixed; top: calc(12px + env(safe-area-inset-top)); left: 12px; right: 12px; width: auto; max-width: 496px; margin: 0 auto; box-sizing: border-box; z-index: 3; }
+
+/* Chips de selección (deportes) */
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chips .btn { flex: 0 0 auto; }

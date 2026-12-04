@@ -5,6 +5,8 @@ import { RARITY_ICON, BESTIARY_TIERS, WEEK_BOSSES } from '../engine/encounters'
 import { EPIC_UNLOCKS, TITLES } from '../engine/game'
 import { Sprite } from '../sprites'
 import { InjuryChips } from './Injuries'
+import { SportsPicker } from './Sports'
+import { sportById } from '../engine/sports'
 import { StoryPanel } from './Story'
 import { HouseholdPanel } from './Household'
 import { InstallButton, VersionInfo } from '../install'
@@ -79,6 +81,7 @@ export function Hero({ initialTab = 'hoja' }: { initialTab?: 'hoja' | 'historia'
                 <div className="grow"><b>{j.name}</b> {j.unlocked && <span className="mono gold small">Nv {j.level}</span>}<div className="sub small">{j.desc}</div></div>
               </div>
             ))}
+            <div className="sub small mt">{(p.sports ?? []).length ? 'Registra sesiones en «Actividad libre» (Hoy o Entreno) para subir tus clases de deporte.' : 'Añade otros deportes en ⚙️ Ajustes → Entreno: cada uno trae su propia clase.'}</div>
           </Win>
         </>
       )}
@@ -302,6 +305,12 @@ function Settings() {
         <div className="row mt">
           {DOW.map(([d, l]) => <button key={d} className={`btn sm grow ${p.trainingDays.includes(d) ? 'on' : 'ghost'}`} onClick={() => save({ trainingDays: toggle(p.trainingDays, d) })}>{l}</button>)}
         </div>
+        <h3 style={{ marginTop: 14 }}>🏅 Otros deportes</h3>
+        <div className="small">{(p.sports ?? []).length ? (p.sports ?? []).map((id) => { const sp = sportById(p, id); return `${sp.icon} ${sp.name}` }).join(' · ') : <span className="sub">Ninguno. Cada deporte que añadas trae su propia clase de héroe.</span>}</div>
+        <details className="mt">
+          <summary className="sub small">Añadir o quitar deportes</summary>
+          <div className="mt"><SportsPicker p={p} onChange={(v) => save(v)} /></div>
+        </details>
         <h3 style={{ marginTop: 14 }}>🩹 Lesiones</h3>
         <InjuryChips selected={p.injuries ?? legacyInjuries(p.sensitiveJoints)} onChange={(ids) => save({ injuries: ids, sensitiveJoints: [] })} />
         <label className="f mt">Inicio del programa (lunes de la semana 1)<input type="date" value={p.programStart} onChange={(e) => save({ programStart: e.target.value })} /></label>

@@ -1,3 +1,4 @@
+import { ActivityPanel } from './Sports'
 import { useEffect, useState } from 'react'
 import { useApp } from '../store'
 import { Win, ensureSession, KIND_ICON } from '../ui'
@@ -46,7 +47,7 @@ export function Training({ initialDate }: { initialDate?: string }) {
           })}
         </div>
       </Win>
-      {!planned && <Win><div className="sub">Descanso. Si te apetece: paseo de 30 min (no cuenta como sesión, pero sí para la cabeza).</div></Win>}
+      {!planned && <Win><div className="sub">Descanso. Si te apetece: paseo de 30 min. Si haces otro deporte, regístralo abajo en «Actividad libre».</div></Win>}
       {planned && !saved && (
         <Win title={planned.title}>
           <div className="sub small">Vista previa. Al empezar se guarda y puedes registrar cada serie.</div>
@@ -57,6 +58,7 @@ export function Training({ initialDate }: { initialDate?: string }) {
         </Win>
       )}
       {saved && <Logger s={saved} />}
+      {sel <= today() && <ActivityPanel date={sel} />}
     </>
   )
 }

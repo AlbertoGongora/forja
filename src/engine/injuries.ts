@@ -17,24 +17,24 @@ export interface Injury {
 export const INJURIES: Injury[] = [
   // Hombro
   { id: 'hombro-general', zone: 'Hombro', name: 'Molestias de hombro (general)', joint: 'hombro', avoid: [], tip: 'Rango sin dolor, agarre neutro y tempo lento.' },
-  { id: 'hombro-manguito', zone: 'Hombro', name: 'Pinzamiento / manguito rotador', joint: 'hombro', avoid: ['elev-lat', 'press-incl'], tip: 'Nada por encima de la cabeza al principio. Prioriza face pull y rotación externa.' },
-  { id: 'hombro-inestable', zone: 'Hombro', name: 'Inestabilidad o luxaciones', joint: 'hombro', avoid: ['colgarse', 'pullover-polea'], tip: 'Evita posiciones extremas con el brazo arriba y atrás. Control escapular primero.' },
+  { id: 'hombro-manguito', zone: 'Hombro', name: 'Pinzamiento / manguito rotador', joint: 'hombro', avoid: ['elev-lat', 'press-incl', 'triceps-overhead'], tip: 'Nada por encima de la cabeza al principio. Prioriza face pull y rotación externa.' },
+  { id: 'hombro-inestable', zone: 'Hombro', name: 'Inestabilidad o luxaciones', joint: 'hombro', avoid: ['colgarse', 'pullover-polea', 'triceps-overhead'], tip: 'Evita posiciones extremas con el brazo arriba y atrás. Control escapular primero.' },
   // Codo y muñeca
   { id: 'codo-tenista', zone: 'Codo y muñeca', name: 'Epicondilitis (codo de tenista)', avoid: [], tip: 'Agarres neutros y sin apretar a muerte. Si el agarre molesta, usa straps en tracciones.' },
-  { id: 'codo-golfista', zone: 'Codo y muñeca', name: 'Epitrocleítis (codo de golfista)', avoid: ['curl-polea'], tip: 'Fuera los curls los primeros ciclos. Tracciones con agarre neutro.' },
+  { id: 'codo-golfista', zone: 'Codo y muñeca', name: 'Epitrocleítis (codo de golfista)', avoid: ['curl-polea', 'curl-martillo'], tip: 'Fuera los curls los primeros ciclos. Tracciones con agarre neutro.' },
   { id: 'muneca', zone: 'Codo y muñeca', name: 'Dolor de muñeca al apoyar', avoid: ['flexiones-incl'], tip: 'Mejor máquinas con agarre que apoyos en el suelo. Muñeca alineada con el antebrazo.' },
   // Espalda
   { id: 'espalda-general', zone: 'Espalda', name: 'Molestias de espalda (general)', joint: 'espalda', avoid: [], tip: 'Pecho apoyado en los remos y core antes que cargas grandes.' },
-  { id: 'lumbalgia', zone: 'Espalda', name: 'Lumbalgia recurrente', joint: 'espalda', avoid: ['remo-polea'], tip: 'Core antiextensión (dead bug, bird dog) todos los días de fuerza.' },
-  { id: 'hernia-lumbar', zone: 'Espalda', name: 'Hernia o protrusión lumbar', joint: 'espalda', avoid: ['remo-polea', 'hip-thrust', 'prensa'], tip: 'Nada que redondee la lumbar con carga. Prensa solo con pies altos y recorrido corto.' },
+  { id: 'lumbalgia', zone: 'Espalda', name: 'Lumbalgia recurrente', joint: 'espalda', avoid: ['remo-polea', 'rdl-mancuernas', 'remo-ergometro'], tip: 'Core antiextensión (dead bug, bird dog) todos los días de fuerza.' },
+  { id: 'hernia-lumbar', zone: 'Espalda', name: 'Hernia o protrusión lumbar', joint: 'espalda', avoid: ['remo-polea', 'hip-thrust', 'prensa', 'rdl-mancuernas', 'hack-maquina', 'remo-ergometro'], tip: 'Nada que redondee la lumbar con carga. Prensa solo con pies altos y recorrido corto.' },
   { id: 'cervical', zone: 'Espalda', name: 'Cervicalgia', avoid: ['colgarse'], tip: 'Cuello neutro: mirada al frente, sin adelantar la cabeza al tirar.' },
   // Cadera
   { id: 'cadera-pinzamiento', zone: 'Cadera', name: 'Pinzamiento de cadera', avoid: ['90-90', 'prensa-alta'], tip: 'Evita flexión profunda de cadera. Para antes de que la cadera "se cierre".' },
   // Rodilla
   { id: 'rodilla-general', zone: 'Rodilla', name: 'Molestias de rodilla (general)', joint: 'rodilla', avoid: [], tip: 'Isométricos antes de pierna y recorrido sin dolor.' },
-  { id: 'rodilla-rotuliana', zone: 'Rodilla', name: 'Dolor rotuliano / condromalacia', joint: 'rodilla', avoid: ['ext-cuad'], tip: 'Extensiones solo en isométrico al principio. Glúteo medio fuerte (abductores).' },
+  { id: 'rodilla-rotuliana', zone: 'Rodilla', name: 'Dolor rotuliano / condromalacia', joint: 'rodilla', avoid: ['ext-cuad', 'escaladora'], tip: 'Extensiones solo en isométrico al principio. Glúteo medio fuerte (abductores).' },
   { id: 'rodilla-tendinitis', zone: 'Rodilla', name: 'Tendinitis rotuliana', joint: 'rodilla', avoid: [], tip: 'Isométricos analgésicos y tempo lento (HSR): justo lo que hace tu programa.' },
-  { id: 'menisco', zone: 'Rodilla', name: 'Lesión de menisco', joint: 'rodilla', avoid: ['90-90'], tip: 'Sin giros con la rodilla doblada ni flexiones profundas con carga.' },
+  { id: 'menisco', zone: 'Rodilla', name: 'Lesión de menisco', joint: 'rodilla', avoid: ['90-90', 'hack-maquina'], tip: 'Sin giros con la rodilla doblada ni flexiones profundas con carga.' },
   { id: 'lca', zone: 'Rodilla', name: 'Ligamento cruzado (operado o no)', joint: 'rodilla', avoid: ['ext-cuad'], tip: 'Cadena cerrada (prensa) antes que abierta. Sigue las fases de tu fisio si estás en rehabilitación.' },
   // Tobillo y pie
   { id: 'tobillo-esguinces', zone: 'Tobillo y pie', name: 'Esguinces de tobillo de repetición', avoid: ['cinta-incl'], tip: 'Añade equilibrio a una pierna entre series (30 s por lado).' },

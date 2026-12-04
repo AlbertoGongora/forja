@@ -56,6 +56,16 @@ const TEMPLATES: { title: string; list: string[] }[] = [
   { title: 'Fuerza B · Cadera + Espalda', list: ['hip-thrust', 'remo-maquina', 'press-incl', 'ext-cuad', 'pallof', 'curl-polea', 'abductor'] },
   { title: 'Fuerza C · Equilibrio', list: ['prensa-alta', 'jalon-neutro', 'remo-maquina', 'rot-externa', 'bird-dog', 'elev-lat', 'gemelo'] },
 ]
+// Variantes: en la fase Forja (semana 9+) se alternan cada ciclo de 4 semanas
+// para dar un estímulo nuevo sin perder el progreso del ejercicio original.
+const VARIANT: Record<string, string> = {
+  prensa: 'hack-maquina', 'jalon-neutro': 'jalon-unilateral', 'press-pecho': 'press-mancuernas-neutro', 'femoral-sent': 'femoral-tumbado',
+  'remo-maquina': 'remo-mancuerna', 'hip-thrust': 'rdl-mancuernas', 'face-pull': 'pajaros-maquina', 'curl-polea': 'curl-martillo',
+  'triceps-polea': 'triceps-overhead', pallof: 'plancha-lateral',
+}
+const variantWeek = (week: number) => week >= 9 && Math.floor((week - 9) / 4) % 2 === 1
+const CARDIO_ROT = ['bici', 'eliptica', 'remo-ergometro', 'escaladora']
+
 const MOBILITY = ['gato-camello', 'rot-toracica', 'wall-slides', '90-90', 'flexor-cadera', 'colgarse']
 
 // Reparto de días: fuerza y cardio alternos, fuerza nunca en días seguidos si hay 5 días
@@ -147,7 +157,8 @@ export function planSession(p: Profile, date: string, sessions: Session[]): Sess
     blocks.push({ kind: 'movilidad', exerciseId: 'aprox', targetSets: 2, targetReps: '50 % × 10 · 75 % × 5', done: false })
     let count = 0
     const used = new Set<string>()
-    for (const raw of tpl.list) {
+    for (const base of tpl.list) {
+      const raw = variantWeek(week) && VARIANT[base] ? VARIANT[base] : base
       if (count >= ph.maxExercises) break
       const pick = pickExercise(raw, p, sessions, date, week)
       if (!pick || used.has(pick.id)) continue
@@ -174,7 +185,8 @@ export function planSession(p: Profile, date: string, sessions: Session[]): Sess
     title = 'Cardio Z2 + Movilidad'
     const age = ageFrom(p.birthDate)
     const minutes = Math.min(15 + (week - 1) * 2, 40)
-    const cardioId = pickExercise(dt.index % 2 ? 'eliptica' : 'bici', p, sessions, date, week)?.id ?? 'bici'
+    const cardioPick = week >= 9 ? CARDIO_ROT[(dt.index + week) % CARDIO_ROT.length] : dt.index % 2 ? 'eliptica' : 'bici'
+    const cardioId = pickExercise(cardioPick, p, sessions, date, week)?.id ?? 'bici'
     const c: CardioBlock = { kind: 'cardio', exerciseId: cardioId, targetMin: minutes, targetHr: 180 - age, minutes: 0, done: false }
     blocks.push(c)
     for (const id of MOBILITY.filter((m) => !effective(p).banned.includes(m))) {

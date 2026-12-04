@@ -1,3 +1,4 @@
+import { EAT_BACK } from '../engine/sports'
 import { useEffect, useState } from 'react'
 import { useApp } from '../store'
 import { Win, ensurePlan, SLOT_ICON } from '../ui'
@@ -11,7 +12,7 @@ import type { MealPlan, PlannedMeal } from '../types'
 import { familyMeal, portions, sideFor, type Portion } from '../engine/household'
 
 export function Food() {
-  const { profile: p, t, plans, toast, checkpoint } = useApp()
+  const { profile: p, t, plans, toast, checkpoint, activities } = useApp()
   const [ws, setWs] = useState(mondayOf(today()))
   const [sel, setSel] = useState(today())
   const [view, setView] = useState<'menu' | 'compra'>('menu')
@@ -24,6 +25,7 @@ export function Food() {
 
   const day = plan?.days.find((d) => d.date === sel) ?? plan?.days[0]
   const tot = day ? dayMacros(day) : null
+  const burned = activities.filter((l) => l.date === sel).reduce((a, l) => a + l.kcal, 0)
 
   return (
     <>
@@ -35,6 +37,7 @@ export function Food() {
           <div><b>≤{t.carbLimit}</b><div className="sub small">HC net</div></div>
         </div>
         <div className="sub small mt">Metabolismo basal {t.bmr} · gasto total {t.tdee} kcal. {t.note}</div>
+        {burned > 0 && <div className="small mt">🏅 Este día quemaste ~{burned} kcal en actividades libres: puedes sumar <b className="gold">+{Math.round(burned * EAT_BACK)} kcal</b>, mejor en proteína y grasa. Los carbohidratos no cambian.</div>}
       </Win>
 
       {hasFamily && view === 'menu' && (

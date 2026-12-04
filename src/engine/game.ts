@@ -1,4 +1,5 @@
-import type { BodyLog, MealLog, MealPlan, Profile, Session, StrengthBlock } from '../types'
+import type { ActivityLog, BodyLog, MealLog, MealPlan, Profile, Session, StrengthBlock } from '../types'
+import { activityStatPoints, activityXp, EAT_BACK, extraKcalByDay, mySports } from './sports'
 import { addDays, mondayOf, today } from './dates'
 import { bestE1rm, dayType } from './program'
 import type { Targets } from './nutrition'
@@ -64,7 +65,8 @@ export const EPIC_UNLOCKS: { level: number; icon: string; name: string; desc: st
 ]
 const gx = (p: Profile, m: string, f: string) => (p.sex === 'm' ? f : m)
 
-export function dietDays(meals: MealLog[], t: Targets): Record<string, DayDiet> {
+// extra: calorías quemadas en actividades libres ese día (se puede comer la mitad)
+export function dietDays(meals: MealLog[], t: Targets, extra: Record<string, number> = {}): Record<string, DayDiet> {
   const out: Record<string, DayDiet> = {}
   for (const m of meals) {
     const d = (out[m.date] ??= { date: m.date, protein: 0, carbs: 0, kcal: 0, logged: 0, ok: false })
@@ -74,15 +76,15 @@ export function dietDays(meals: MealLog[], t: Targets): Record<string, DayDiet> 
     d.carbs += m.netCarbs
     d.kcal += m.kcal
   }
-  for (const d of Object.values(out)) d.ok = d.logged >= 2 && d.protein >= t.protein * 0.85 && d.carbs <= t.carbLimit + 5 && d.kcal <= t.kcal * 1.1
+  for (const d of Object.values(out)) d.ok = d.logged >= 2 && d.protein >= t.protein * 0.85 && d.carbs <= t.carbLimit + 5 && d.kcal <= t.kcal * 1.1 + (extra[d.date] ?? 0) * EAT_BACK
   return out
 }
 
-export function computeGame(p: Profile, sessions: Session[], body: BodyLog[], meals: MealLog[], plans: MealPlan[], t: Targets): GameState {
+export function computeGame(p: Profile, sessions: Session[], body: BodyLog[], meals: MealLog[], plans: MealPlan[], t: Targets, activities: ActivityLog[] = []): GameState {
   const done = sessions.filter((s) => s.status === 'hecha').sort((a, b) => a.date.localeCompare(b.date))
   const strength = done.filter((s) => s.blocks.some((b) => b.kind === 'fuerza'))
   const cardio = done.filter((s) => s.blocks.some((b) => b.kind === 'cardio'))
-  const dd = dietDays(meals, t)
+  const dd = dietDays(meals, t, extraKcalByDay(activities))
 
   // Récords personales (1RM estimado)
   const best: Record<string, number> = {}
@@ -104,7 +106,8 @@ export function computeGame(p: Profile, sessions: Session[], body: BodyLog[], me
 
   let xp =
     strength.length * XP.fuerza + cardio.length * XP.cardio + prs.length * XP.pr + mealsLogged * XP.comida +
-    dietOk * XP.dietaDia + weighins * XP.pesaje + measures * XP.medidas + (p.xpBonus ?? 0)
+    dietOk * XP.dietaDia + weighins * XP.pesaje + measures * XP.medidas + (p.xpBonus ?? 0) +
+    activities.reduce((a, l) => a + activityXp(l.minutes, l.intensity), 0)
 
   // Nivel provisional para escalar el bestiario (evita dependencia circular)
   const lvl0 = levelFrom(xp)
@@ -141,19 +144,27 @@ export function computeGame(p: Profile, sessions: Session[], body: BodyLog[], me
   const painFree = strength.filter((s) => !s.blocks.some((b) => b.kind === 'fuerza' && b.pain)).length
   const mobility = done.reduce((a, s) => a + s.blocks.filter((b) => b.kind === 'movilidad' && b.done).length, 0)
   const cap = (x: number) => Math.min(99, Math.round(x))
+  // Puntos de los deportes libres según lo que trabaja cada uno
+  const sp = { FUE: 0, VIT: 0, DEF: 0, ESP: 0 }
+  for (const l of activities) for (const [k, v] of Object.entries(activityStatPoints(p, l))) sp[k as keyof typeof sp] += v ?? 0
   const stats = {
-    FUE: cap(10 + gain / 4 + strength.length * 0.5),
-    VIT: cap(10 + cardioMin / 30 + cardio.length * 0.3),
-    DEF: cap(10 + painFree * 0.8 + mobility / 6),
-    ESP: cap(10 + dietOk * 1.2 + mealsLogged / 12),
+    FUE: cap(10 + gain / 4 + strength.length * 0.5 + sp.FUE),
+    VIT: cap(10 + cardioMin / 30 + cardio.length * 0.3 + sp.VIT),
+    DEF: cap(10 + painFree * 0.8 + mobility / 6 + sp.DEF),
+    ESP: cap(10 + dietOk * 1.2 + mealsLogged / 12 + sp.ESP),
   }
 
   const jobs: Job[] = [
     job('guerrero', gx(p, 'Guerrero', 'Guerrera'), 'Fuerza en máquinas y pesos. Tu clase inicial.', '⚔️', strength.length * XP.fuerza, true),
     job('monje', gx(p, 'Monje', 'Monja'), 'Cardio y movilidad. Resistencia y cuerpo que no cruje.', '🥋', cardio.length * XP.cardio, true),
-    job('capoeirista', gx(p, 'Danzarín de Combate', 'Danzarina de Combate'), 'Se desbloquea al añadir capoeira.', '🌀', 0, false),
-    job('berserker', 'Berserker', 'Se desbloquea al añadir entrenos metabólicos (WOD).', '🔥', 0, false),
-    job('nadador', gx(p, 'Hijo del Mar', 'Hija del Mar'), 'Se desbloquea al añadir natación.', '🌊', 0, false),
+    // Una clase por cada deporte que practica: se desbloquea con su primera sesión
+    ...mySports(p, activities).map((sport) => {
+      const logs = activities.filter((l) => l.sportId === sport.id)
+      const xp = logs.reduce((a, l) => a + activityXp(l.minutes, l.intensity), 0)
+      const hours = Math.round(logs.reduce((a, l) => a + l.minutes, 0) / 6) / 10
+      const desc = logs.length ? `${sport.name} · ${logs.length} ${logs.length === 1 ? 'sesión' : 'sesiones'} · ${hours} h` : `Se desbloquea con tu primera sesión de ${sport.name.toLowerCase()}.`
+      return job(`dep-${sport.id}`, gx(p, sport.job[0], sport.job[1]), desc, sport.icon, xp, logs.length > 0)
+    }),
   ]
 
   const { streak, wildcards } = computeStreak(p, done, dd)
@@ -177,6 +188,9 @@ export function computeGame(p: Profile, sessions: Session[], body: BodyLog[], me
     ach('bestia63', 'Bestiario completo', 'Registra todas las criaturas', '🐲', defeated.size >= BESTIARY_SIZE),
     ach('limpio', 'Campo limpio', 'Derrota a todos los enemigos de un día', '✨', clearedDays >= 1),
     ach('def20', 'Armadura articular', '20 sesiones de fuerza sin molestias', '🧱', painFree >= 20),
+    ach('libre1', 'Más allá del gimnasio', 'Registra tu primera actividad libre', '🏅', activities.length >= 1),
+    ach('libre20', 'Atleta completo', '20 actividades libres registradas', '🌍', activities.length >= 20),
+    ach('multi3', 'Multiclase', 'Desbloquea 3 clases de deporte distintas', '🎭', new Set(activities.map((l) => l.sportId)).size >= 3),
   ]
 
   const tt = [...TITLES].reverse().find(([l]) => level >= l)!

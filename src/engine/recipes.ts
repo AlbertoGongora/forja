@@ -30,6 +30,16 @@ export const RECIPES: Recipe[] = [
     ing: [['chia', 30], ['leche_coco', 100], ['skyr', 120], ['cacao', 8], ['almendra', 10]],
     steps: ['En un bol, mezcla la leche de coco (agita bien la lata antes) con el skyr y el cacao hasta que no queden grumos.', 'Añade la chía y edulcorante al gusto. Remueve bien y espera 5 minutos.', 'Vuelve a remover: así la chía no se apelmaza en el fondo.', 'Reparte en tarros con tapa y deja en la nevera mínimo 4 h (mejor toda la noche).', 'Al servir, añade las almendras troceadas. Aguanta 4 días en la nevera.'] },
 
+  { id: 'tortitas-almendra', name: 'Tortitas de almendra y queso crema', cuisine: 'Brunch', slots: ['desayuno'], batch: true, minutes: 15,
+    ing: [['huevo', 120], ['queso_crema', 40], ['harina_almendra', 30], ['mantequilla', 8], ['frutos_rojos', 40]],
+    steps: ['Bate los huevos con el queso crema hasta que no queden grumos. Añade la harina de almendra, una pizca de sal, canela y media cucharadita de levadura si tienes.', 'Deja reposar la masa 5 min: la harina de almendra absorbe líquido y espesa.', 'Calienta una sartén antiadherente a fuego medio-bajo con un poco de mantequilla. Echa cucharadas de masa (tortitas de unos 8 cm).', 'Cuando salgan burbujas y los bordes estén secos (2 min), dales la vuelta con cuidado y 1 min más. A fuego alto se queman antes de cuajar.', 'Sirve con los frutos rojos y el resto de la mantequilla. Para lote: se guardan 3 días en la nevera y se calientan 20 s en el micro.'] },
+  { id: 'huevos-jamon', name: 'Huevos al plato con jamón y espárragos', cuisine: 'Española', slots: ['desayuno', 'cena'], batch: false, minutes: 15,
+    ing: [['huevo', 120], ['jamon', 40], ['esparrago', 100], ['tomate_triturado', 60], ['aceite', 10]],
+    steps: ['Precalienta el horno a 200 °C.', 'Saltea los espárragos cortados en trozos con la mitad del aceite 4 min a fuego medio-alto.', 'En una cazuelita de barro o fuente pequeña pon el tomate, los espárragos y el jamón en trozos.', 'Casca los huevos encima, riega con el resto del aceite y sala solo la clara (el jamón ya sala).', 'Hornea 8-10 min, hasta que la clara cuaje y la yema siga líquida. Sale muy caliente: deja 1 min antes de comer.'] },
+  { id: 'salmon-crema', name: 'Salmón ahumado con queso crema y aguacate', cuisine: 'Nórdica', slots: ['desayuno'], batch: false, minutes: 5,
+    ing: [['salmon_ahumado', 80], ['queso_crema', 40], ['aguacate', 75], ['pepino', 60], ['huevo', 60]],
+    steps: ['Cuece el huevo 9 min en agua hirviendo, enfríalo en agua fría y pélalo (o usa uno cocido de la nevera).', 'Unta el queso crema en el plato o sobre rodajas gruesas de pepino, que hacen de "tostada".', 'Pon encima el salmón ahumado, el aguacate en láminas y el huevo en cuartos.', 'Termina con pimienta, eneldo si tienes y unas gotas de limón.'] },
+
   // ===== Lotes (comida/cena) =====
   { id: 'tikka', name: 'Pollo tikka masala con arroz de coliflor', cuisine: 'India', slots: ['comida', 'cena'], batch: true, minutes: 35,
     ing: [['muslo_pollo', 200], ['tomate_triturado', 60], ['nata', 40], ['yogur_griego', 30], ['coliflor', 150], ['mantequilla', 10], ['ajo', 5]],
@@ -79,6 +89,34 @@ export const RECIPES: Recipe[] = [
     ing: [['cerdo_lomo', 180], ['champinon', 120], ['col', 80], ['salsa_soja', 15], ['aceite', 12], ['ajo', 5]],
     steps: ['Corta el lomo en tiras finas, mejor si está medio congelado. Mézclalo con la mitad de la soja.', 'Calienta el aceite en un wok a fuego máximo. Saltea el lomo 2 min y sácalo, para que no se seque.', 'En el mismo wok, saltea los champiñones laminados 3 min, hasta que se doren, y luego la col en tiras con el ajo y el jengibre, 2 min.', 'Vuelve a echar la carne, añade el resto de la soja y unas gotas de aceite de sésamo. Remueve 30 segundos y sirve.'] },
 
+  { id: 'pollo-pesto', name: 'Pollo al pesto con calabacín y mozzarella', cuisine: 'Italiana', slots: ['comida', 'cena'], batch: true, minutes: 25,
+    ing: [['pechuga', 170], ['pesto', 20], ['calabacin', 150], ['mozzarella', 40], ['tomate', 60], ['aceite', 5]],
+    steps: ['Precalienta el horno a 200 °C. Corta el calabacín en medias lunas y el tomate en dados.', 'Abre las pechugas en filetes gruesos, sala y úntalas con el pesto por las dos caras.', 'En una fuente con el aceite pon el calabacín debajo y el pollo encima. Hornea 15 min.', 'Saca, reparte la mozzarella en trozos y el tomate por encima, y hornea 5 min más hasta que el queso se funda.', 'Para lote: guarda en táper con el calabacín debajo; se calienta 2 min en el micro.'] },
+  { id: 'merluza-verde', name: 'Merluza en salsa verde con espárragos', cuisine: 'Vasca', slots: ['comida', 'cena'], batch: false, minutes: 20,
+    ing: [['merluza', 200], ['esparrago', 100], ['aceite', 15], ['ajo', 5], ['gambas', 40]],
+    steps: ['Seca la merluza con papel y sálala.', 'En una cazuela baja, calienta el aceite a fuego suave con el ajo picado, sin que se tueste (1-2 min).', 'Pon la merluza con la piel hacia arriba y añade medio vaso de agua o caldo de pescado y mucho perejil picado.', 'Mueve la cazuela en vaivén durante 4-5 min: la gelatina del pescado liga la salsa. Da la vuelta y añade las gambas 2 min más.', 'Mientras, haz los espárragos a la plancha con sal gruesa. Sirve la merluza con su salsa y los espárragos al lado.'] },
+  { id: 'pavo-curry', name: 'Pavo al curry con coco y coliflor', cuisine: 'India', slots: ['comida', 'cena'], batch: true, minutes: 30,
+    ing: [['pavo', 180], ['leche_coco', 80], ['coliflor', 150], ['espinaca', 40], ['aceite', 10], ['cebolla', 30]],
+    steps: ['Corta el pavo en dados y la coliflor en ramilletes pequeños. Pica la cebolla.', 'Sofríe la cebolla en el aceite 4 min. Añade 2 cucharaditas de curry en polvo, 1 de cúrcuma y una pizca de jengibre; remueve 30 s.', 'Dora el pavo 4 min a fuego alto, removiendo.', 'Añade la coliflor y la leche de coco con un poco de sal. Tapa y cocina 10-12 min a fuego medio, hasta que la coliflor esté tierna.', 'Apaga y mezcla las espinacas: se hacen con el calor en 1 minuto. Aguanta 3 días en nevera.'] },
+  { id: 'lasana-calabacin', name: 'Lasaña de calabacín y carne', cuisine: 'Italiana', slots: ['comida', 'cena'], batch: true, minutes: 55,
+    ing: [['ternera_picada', 150], ['calabacin', 180], ['tomate_triturado', 80], ['mozzarella', 40], ['parmesano', 10], ['aceite', 8], ['cebolla', 20]],
+    steps: ['Corta el calabacín en láminas finas a lo largo (3-4 mm). Sálalas y déjalas 10 min sobre papel para que suelten agua; sécalas bien. Si no, la lasaña queda aguada.', 'Sofríe la cebolla picada en el aceite 4 min, añade la carne y dórala 6 min deshaciéndola. Añade el tomate, orégano, sal y pimienta y cocina 10 min.', 'Precalienta el horno a 190 °C. En una fuente alterna capas: calabacín, carne, un poco de mozzarella. Repite 2-3 veces.', 'Termina con mozzarella y parmesano y hornea 25 min, hasta que esté dorada.', 'Deja reposar 10 min antes de cortar, para que las capas se asienten. Se congela muy bien en raciones.'] },
+  { id: 'sardinas-ensalada', name: 'Ensalada de sardinas, tomate y aguacate', cuisine: 'Mediterránea', slots: ['comida', 'cena'], batch: false, minutes: 10,
+    ing: [['sardinas', 120], ['tomate', 120], ['aguacate', 75], ['rucula', 40], ['cebolla', 15], ['aceite', 10]],
+    steps: ['Corta el tomate en gajos, el aguacate en dados y la cebolla en juliana muy fina (si pica, déjala 5 min en agua fría).', 'Pon la rúcula de base y reparte el tomate, el aguacate y la cebolla.', 'Escurre las sardinas y colócalas enteras encima: la espina se come y aporta calcio.', 'Aliña con el aceite, sal en escamas, pimienta y un chorrito de limón o vinagre.'] },
+  { id: 'pollo-limon', name: 'Contramuslos al limón con judías verdes', cuisine: 'Mediterránea', slots: ['comida', 'cena'], batch: true, minutes: 40,
+    ing: [['muslo_pollo', 220], ['judia_verde', 150], ['limon', 30], ['aceite', 10], ['ajo', 5]],
+    steps: ['Precalienta el horno a 210 °C.', 'Mezcla en un bol el aceite, el zumo y la ralladura del limón, el ajo machacado, romero o tomillo, sal y pimienta. Embadurna bien el pollo.', 'Ponlo en una fuente con las judías verdes alrededor y riega con el resto del aliño.', 'Hornea 30-35 min, dando la vuelta a las judías a mitad, hasta que el pollo esté dorado y suelte jugo claro al pincharlo.', 'Para lote: guarda con su jugo para que no se seque al recalentar.'] },
+  { id: 'crema-calabacin', name: 'Crema de calabacín con queso y huevo', cuisine: 'Casera', slots: ['cena'], batch: true, minutes: 25,
+    ing: [['calabacin', 250], ['queso_crema', 40], ['huevo', 120], ['aceite', 10], ['cebolla', 30], ['parmesano', 10]],
+    steps: ['Pica la cebolla y póchala en el aceite 5 min a fuego medio.', 'Añade el calabacín en trozos (con piel), sal y agua hasta casi cubrir. Cuece 12-15 min hasta que esté tierno.', 'Retira parte del agua si quieres la crema espesa, añade el queso crema y tritura hasta que quede fina.', 'Mientras, cuece los huevos 10 min y pélalos.', 'Sirve la crema con el huevo picado, el parmesano y un hilo de aceite. La crema aguanta 3 días; los huevos, mejor cocerlos al momento o tenerlos ya cocidos.'] },
+  { id: 'pizza-keto', name: 'Pizza keto de masa de mozzarella', cuisine: 'Italiana', slots: ['cena'], batch: false, minutes: 30,
+    ing: [['mozzarella', 120], ['harina_almendra', 40], ['huevo', 30], ['tomate_triturado', 40], ['jamon', 30], ['champinon', 40], ['rucula', 15]],
+    steps: ['Precalienta el horno a 220 °C. Funde 80 g de la mozzarella en el micro en tandas de 30 s, removiendo, hasta que esté fundida del todo.', 'Mézclala enseguida con la harina de almendra y el huevo batido hasta formar una masa. Si se pega, mójate las manos.', 'Estírala entre dos papeles de horno hasta 0,5 cm. Quita el papel de arriba y hornea la base 8-10 min, hasta que esté dorada.', 'Saca, pon el tomate con orégano, el resto de la mozzarella, los champiñones laminados y el jamón. Hornea 5-6 min más.', 'Termina con la rúcula fresca por encima al sacarla.'] },
+  { id: 'pinchos-morunos', name: 'Pinchos morunos con ensalada de pepino y yogur', cuisine: 'Andalusí', slots: ['comida', 'cena'], batch: false, minutes: 25,
+    ing: [['cerdo_lomo', 180], ['yogur_griego', 60], ['pepino', 100], ['lechuga', 40], ['aceite', 10], ['ajo', 5]],
+    steps: ['Corta el lomo en dados de 2-3 cm. Mézclalo con la mitad del aceite, el ajo machacado, 1 cucharadita de pimentón, ½ de comino, orégano y sal. Deja al menos 20 min (mejor la noche anterior).', 'Ensarta la carne en brochetas (si son de madera, ponlas antes 10 min en agua para que no se quemen).', 'Hazlas a la plancha muy caliente 8-10 min, girándolas, hasta que estén doradas por fuera y jugosas por dentro.', 'Ensalada: pepino en dados con el yogur, menta o eneldo, sal y el resto del aceite. Sirve con la lechuga.'] },
+
   // ===== Snacks =====
   { id: 'snack-almendra-queso', name: 'Almendras y queso curado', cuisine: 'Snack', slots: ['snack'], batch: false, minutes: 1,
     ing: [['almendra', 20], ['queso_curado', 30]], steps: ['Corta el queso en dados y acompáña con las almendras. Si lo preparas para llevar, ponlo en un táper pequeño.'] },
@@ -88,6 +126,10 @@ export const RECIPES: Recipe[] = [
     ing: [['atun_lata', 104], ['pepino', 80], ['aceite', 5]], steps: ['Escurre el atún, ponlo sobre el pepino en rodajas y añade aceite, orégano y pimienta.'] },
   { id: 'snack-huevos', name: 'Huevos duros con aceitunas', cuisine: 'Snack', slots: ['snack'], batch: true, minutes: 12,
     ing: [['huevo', 120], ['aceitunas', 30]], steps: ['Pon los huevos en agua hirviendo con cuidado y cuécelos 10 min.', 'Pásalos a agua fría 5 min y pélalos (o guárdalos con cáscara).', 'Aguantan 5 días en la nevera. Sírvelos con las aceitunas y sal en escamas.'] },
+  { id: 'snack-jamon-queso', name: 'Rollitos de jamón y queso crema', cuisine: 'Snack', slots: ['snack'], batch: false, minutes: 3,
+    ing: [['jamon', 45], ['queso_crema', 30], ['pepino', 50]], steps: ['Unta cada loncha de jamón con el queso crema, pon un bastón de pepino y enróllala. Se aguantan unidos sin palillo.'] },
+  { id: 'snack-cabra-nueces', name: 'Queso de cabra con nueces', cuisine: 'Snack', slots: ['snack'], batch: false, minutes: 1,
+    ing: [['queso_cabra', 40], ['nuez', 15]], steps: ['Corta el rulo en rodajas y acompáñalo con las nueces. Si tienes un minuto, unas gotas de aceite y pimienta negra por encima.'] },
 ]
 
 export const REC = Object.fromEntries(RECIPES.map((r) => [r.id, r])) as Record<string, Recipe>

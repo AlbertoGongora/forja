@@ -17,6 +17,8 @@ export const SIDE: Record<string, string> = {
   albondigas: 'pasta', 'gambas-ajillo': 'pasta',
   moussaka: 'patata', 'salmon-esparragos': 'patata', 'bacalao-pisto': 'patata', 'pollo-cajun': 'patata',
   kofta: 'pan_pita', 'ensalada-griega': 'pan_pita', burger: 'pan_hamburguesa',
+  'pollo-pesto': 'pasta', 'lasana-calabacin': 'pasta', 'pizza-keto': 'pan', 'pavo-curry': 'arroz', 'merluza-verde': 'patata', 'pollo-limon': 'patata',
+  'crema-calabacin': 'pan', 'sardinas-ensalada': 'pan', 'pinchos-morunos': 'pan_pita', 'huevos-jamon': 'pan', 'tortitas-almendra': 'platano',
   shakshuka: 'pan', 'tortilla-feta': 'pan', 'revuelto-aguacate': 'pan',
   'yogur-bowl': 'platano', 'chia-pudding': 'platano',
 }

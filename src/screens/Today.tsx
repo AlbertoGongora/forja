@@ -10,15 +10,18 @@ import { RARITY_ICON } from '../engine/encounters'
 import { reconnectBackup } from '../backup'
 import { LastWeekCard } from './Report'
 import { NewChapterCard } from './Story'
+import { ActivityPanel } from './Sports'
+import { EAT_BACK } from '../engine/sports'
 import { BossBattle } from './Battle'
 import { className } from '../engine/battle'
 import { InstallButton } from '../install'
 import { DEFAULT_AVATAR, Sprite } from '../sprites'
 
 export function Today({ go }: { go: (tab: string, date?: string) => void }) {
-  const { profile: p, game, sessions, plans, meals, t, body, toast, backup, refreshBackup, checkpoint, fights } = useApp()
+  const { profile: p, game, sessions, plans, meals, t, body, toast, backup, refreshBackup, checkpoint, fights, activities } = useApp()
   const [battle, setBattle] = useState(false)
   const d = today()
+  const bonusKcal = Math.round(activities.filter((l) => l.date === d).reduce((a, l) => a + l.kcal, 0) * EAT_BACK)
   const dt = dayType(p, d)
   const saved = sessions.find((s) => s.date === d)
   const planned = saved ?? planSession(p, d, sessions)
@@ -135,7 +138,9 @@ export function Today({ go }: { go: (tab: string, date?: string) => void }) {
         )}
       </Win>
 
-      <Win title="🍖 Raciones de hoy" right={<span className="sub small mono">{Math.round(diet?.kcal ?? 0)}/{t.kcal} kcal · {Math.round(diet?.carbs ?? 0)}/{t.carbLimit} g HC</span>}>
+      <ActivityPanel date={d} compact />
+
+      <Win title="🍖 Raciones de hoy" right={<span className="sub small mono">{Math.round(diet?.kcal ?? 0)}/{t.kcal + bonusKcal} kcal · {Math.round(diet?.carbs ?? 0)}/{t.carbLimit} g HC</span>}>
         {!menu && <div className="sub">Preparando el menú…</div>}
         {menu?.meals.map((m) => {
           const r = REC[m.recipeId]

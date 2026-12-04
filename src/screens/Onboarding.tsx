@@ -3,6 +3,7 @@ import { Win } from '../ui'
 import { db, importAll } from '../db'
 import { BACKUP_NAME, backupSupported, linkBackupFolder } from '../backup'
 import { InjuryList } from './Injuries'
+import { SportsPicker } from './Sports'
 import { InstallButton } from '../install'
 import { AvatarPicker } from './Avatar'
 import { MemberForm } from './Household'
@@ -140,6 +141,8 @@ export function Onboarding() {
           </div>
           <div className="sub small mt" style={{ marginBottom: 8 }}>¿Alguna lesión o zona tocada? Marca las que tengas. El programa usará variantes más amables. Luego solo verás las que marques.</div>
           <InjuryList selected={p.injuries ?? []} onToggle={(id) => set({ injuries: toggle(p.injuries ?? [], id) })} />
+          <div className="sub small mt" style={{ marginBottom: 8 }}>¿Haces otros deportes además del gimnasio? Cada uno desbloquea su propia clase de héroe. Opcional: puedes añadirlos más adelante.</div>
+          <SportsPicker p={p} onChange={(v) => set(v)} />
         </Win>
       )}
 

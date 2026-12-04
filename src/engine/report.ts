@@ -1,4 +1,5 @@
-import type { BodyLog, MealLog, MealPlan, Profile, Session, StrengthBlock } from '../types'
+import type { ActivityLog, BodyLog, MealLog, MealPlan, Profile, Session, StrengthBlock } from '../types'
+import { extraKcalByDay, sportById } from './sports'
 import { addDays, dayLong, mondayOf } from './dates'
 import { dayType, bestE1rm } from './program'
 import { weightTrend, type Targets } from './nutrition'
@@ -20,13 +21,14 @@ export interface WeekReport {
   adjusts: { dolor: number; costaba: number; sobraba: number }
   prs: { exercise: string; value: number }[]
   boss: { name: string; pct: number; defeated: boolean; rarity: string | null }
+  activities: { count: number; minutes: number; kcal: number; names: string[] }
   wins: string[]
   fails: string[]
   tips: string[]
 }
 
 export function weekReport(
-  p: Profile, weekStart: string, sessions: Session[], meals: MealLog[], body: BodyLog[], plans: MealPlan[], t: Targets, level: number, todayIso: string,
+  p: Profile, weekStart: string, sessions: Session[], meals: MealLog[], body: BodyLog[], plans: MealPlan[], t: Targets, level: number, todayIso: string, activities: ActivityLog[] = [],
 ): WeekReport {
   const days = [0, 1, 2, 3, 4, 5, 6].map((i) => addDays(weekStart, i))
   const start = p.createdAt ?? p.programStart
@@ -63,7 +65,7 @@ export function weekReport(
     }
 
   // --- Dieta ---
-  const dd = dietDays(meals, t)
+  const dd = dietDays(meals, t, extraKcalByDay(activities))
   const dw = active.map((d) => dd[d]).filter(Boolean)
   const diet = {
     days: active.length,
@@ -89,6 +91,10 @@ export function weekReport(
   const bf = bossFor(p, weekStart, todayIso, sessions, meals, body, plans, level)
   const boss = { name: bf.name, pct: Math.round(bf.pct * 100), defeated: bf.defeated, rarity: bf.rarity }
 
+  // --- Deportes libres ---
+  const aw = activities.filter((l) => days.includes(l.date))
+  const act = { count: aw.length, minutes: aw.reduce((a, l) => a + l.minutes, 0), kcal: aw.reduce((a, l) => a + l.kcal, 0), names: [...new Set(aw.map((l) => sportById(p, l.sportId).name.toLowerCase()))] }
+
   // --- Nota global ---
   const trainPct = planned.length ? doneWeek.filter((s) => planned.includes(s.date)).length / planned.length : 1
   const dietPct = active.length ? diet.ok / active.length : 0
@@ -109,6 +115,7 @@ export function weekReport(
   if (weight.delta !== undefined && p.goal === 'perder' && weight.delta < 0) wins.push(`Tendencia de peso: ${weight.delta} kg.`)
   if (boss.defeated) wins.push(`Derrotaste a ${boss.name} (${boss.pct} %).`)
   if (!pains.length && doneWeek.length) wins.push('Ninguna molestia articular registrada.')
+  if (act.count) wins.push(`Extra fuera del plan: ${act.count} ${act.count > 1 ? 'sesiones' : 'sesión'} de ${act.names.join(', ')} (${act.minutes} min, ~${act.kcal} kcal).`)
 
   if (missed.length) {
     fails.push(`Faltaste ${missed.length} ${missed.length > 1 ? 'días' : 'día'}: ${missed.map(dayLong).join(', ')}.`)
@@ -150,11 +157,11 @@ export function weekReport(
   if (feeling !== null && feeling <= 2.5) { fails.push(`Sensación media baja (${feeling}/5).`); tips.push('Si arrastras cansancio, prioriza dormir 7 h y no subas cargas esta semana.') }
   if (!fails.length && doneWeek.length) tips.push('Semana redonda. Mantén exactamente lo mismo: la constancia es la que forja.')
 
-  const hasData = doneWeek.length > 0 || dw.length > 0 || weight.weighins > 0
+  const hasData = doneWeek.length > 0 || dw.length > 0 || weight.weighins > 0 || act.count > 0
   return {
     weekStart, rank, score, hasData,
     training: { planned: planned.length, done: doneWeek.length, missed, feeling, volume },
-    diet, weight, pains, adjusts, prs, boss, wins, fails, tips,
+    diet, weight, pains, adjusts, prs, boss, activities: act, wins, fails, tips,
   }
 }
 

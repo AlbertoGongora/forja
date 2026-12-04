@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from './db'
-import type { BodyLog, MealLog, MealPlan, Profile, Session } from './types'
+import type { ActivityLog, BodyLog, MealLog, MealPlan, Profile, Session } from './types'
 import { targets, type Targets } from './engine/nutrition'
 import { computeGame, type GameState } from './engine/game'
 import { backupInfo, requestPersistence, writeBackup, type BackupStatus } from './backup'
@@ -12,6 +12,7 @@ interface Ctx {
   body: BodyLog[]
   meals: MealLog[]
   plans: MealPlan[]
+  activities: ActivityLog[]
   t: Targets
   game: GameState
   toast: (msg: string) => void
@@ -34,11 +35,12 @@ export function Provider({ profile, children }: { profile: Profile; children: Re
   const body = useLiveQuery(() => db.body.toArray(), [], [])
   const meals = useLiveQuery(() => db.meals.toArray(), [], [])
   const plans = useLiveQuery(() => db.plans.toArray(), [], [])
+  const activities = useLiveQuery(() => db.activities.toArray(), [], [])
   const metaRows = useLiveQuery(() => db.meta.toArray(), [], [])
   const fights = useMemo(() => Object.fromEntries(metaRows.filter((r) => r.key.startsWith('fight:')).map((r) => [r.key.slice(6), r.value])), [metaRows])
   const story: StoryState = useMemo(() => metaRows.find((r) => r.key === 'story')?.value ?? { done: [], flags: {}, log: [] }, [metaRows])
   const t = useMemo(() => targets(profile, body), [profile, body])
-  const game = useMemo(() => computeGame(profile, sessions, body, meals, plans, t), [profile, sessions, body, meals, plans, t])
+  const game = useMemo(() => computeGame(profile, sessions, body, meals, plans, t, activities), [profile, sessions, body, meals, plans, t, activities])
 
   const [msg, setMsg] = useState<string | null>(null)
   const timer = useRef<number>(0)
@@ -82,7 +84,7 @@ export function Provider({ profile, children }: { profile: Profile; children: Re
   }, [game.xp, game.level])
 
   return (
-    <C.Provider value={{ profile, sessions, body, meals, plans, t, game, toast, backup, refreshBackup, checkpoint, fights, story }}>
+    <C.Provider value={{ profile, sessions, body, meals, plans, activities, t, game, toast, backup, refreshBackup, checkpoint, fights, story }}>
       {children}
       {msg && <div className="toast"><div className="win">{msg}</div></div>}
       {lvlUp && (

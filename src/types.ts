@@ -32,10 +32,12 @@ export interface Profile {
   household?: Member[]
   menuMode?: 'solo' | 'familia'
   rewardText?: string // premio real al derrotar al jefe del viernes
+  sports?: string[] // deportes que practica (ids de engine/sports.ts o personalizados)
+  customSports?: { id: string; name: string; icon: string }[] // deportes añadidos con "Otro"
 }
 
 // --- Actividades (extensible) ---
-export type ActivityKind = 'fuerza' | 'cardio' | 'movilidad' // añadir: 'natacion' | 'capoeira' | 'wod' ...
+export type ActivityKind = 'fuerza' | 'cardio' | 'movilidad' // los demás deportes van como ActivityLog (engine/sports.ts)
 
 export interface SetLog {
   reps: number
@@ -94,6 +96,17 @@ export interface Session {
   durationMin?: number
   startedAt?: number // marca de tiempo al abrir la sesión
   feeling?: number // 1-5
+}
+
+// Sesión libre de un deporte que no planifica la app (pádel, natación…)
+export interface ActivityLog {
+  id?: number
+  date: string
+  sportId: string
+  minutes: number
+  intensity: 1 | 2 | 3 // suave, media, dura
+  kcal: number // calorías extra estimadas al registrarla
+  note?: string
 }
 
 export interface BodyLog {
