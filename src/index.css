@@ -231,3 +231,7 @@ details summary::-webkit-details-marker { display: none; }
 summary { padding: 10px 0; cursor: pointer; }
 input:not([type=checkbox]):not([type=radio]):not([type=range]), select { min-height: 40px; box-sizing: border-box; }
 .timer-main { min-height: 38px; }
+
+/* Botón de icono discreto (compartir plato) */
+.iconbtn { width: 38px; height: 38px; flex: none; display: inline-flex; align-items: center; justify-content: center; background: transparent; border: 1px solid #3a4290; border-radius: 8px; color: var(--muted); cursor: pointer; padding: 0; }
+.iconbtn:active { transform: scale(.92); }

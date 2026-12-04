@@ -172,7 +172,7 @@ export function Onboarding() {
                   <div className="sub small mt">El menú empieza en…</div>
                   <div className="row mt">
                     <button className={`btn sm grow ${p.menuMode !== 'familia' ? 'on' : 'ghost'}`} onClick={() => set({ menuMode: 'solo' })}>👤 Solo yo</button>
-                    <button className={`btn sm grow ${p.menuMode === 'familia' ? 'on' : 'ghost'}`} onClick={() => set({ menuMode: 'familia' })}>👨‍👩‍👧‍👦 Familia</button>
+                    <button className={`btn sm grow ${p.menuMode === 'familia' ? 'on' : 'ghost'}`} onClick={() => set({ menuMode: 'familia' })}>👥 Grupo</button>
                   </div>
                 </>
               )}

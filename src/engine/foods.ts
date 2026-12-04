@@ -103,7 +103,7 @@ export function household(key: string, grams: number): string | null {
   const n = grams / g
   if (n < 0.16) return g >= 50 ? 'un trozo pequeño' : 'una pizca'
   const big = n >= 8 || g < 6 || WHOLE.includes(key) // cosas que se cuentan enteras
-  if (big) { const r = Math.round(n); return `${r} ${r === 1 ? one : many}` }
+  if (big) { const r = Math.round(n); if (r >= 1) return `${r} ${r === 1 ? one : many}` } // menos de medio: en fracción («⅓ huevo»)
   const whole = Math.floor(n)
   const rest = n - whole
   let frac = ''

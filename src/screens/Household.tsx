@@ -43,7 +43,7 @@ export function HouseholdPanel() {
           <div className="sub small mt">Menú por defecto</div>
           <div className="row mt">
             <button className={`btn sm grow ${(p.menuMode ?? 'solo') === 'solo' ? 'on' : 'ghost'}`} onClick={() => db.profile.update('me', { menuMode: 'solo' })}>👤 Solo yo</button>
-            <button className={`btn sm grow ${p.menuMode === 'familia' ? 'on' : 'ghost'}`} onClick={() => db.profile.update('me', { menuMode: 'familia' })}>👨‍👩‍👧‍👦 Familia</button>
+            <button className={`btn sm grow ${p.menuMode === 'familia' ? 'on' : 'ghost'}`} onClick={() => db.profile.update('me', { menuMode: 'familia' })}>👥 Grupo</button>
           </div>
           <div className="sub small mt">En Comida y en la lista de la compra puedes cambiar entre los dos en cualquier momento.</div>
         </>

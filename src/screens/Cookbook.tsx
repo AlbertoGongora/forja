@@ -6,6 +6,7 @@ import { RECIPES, recipeMacros, styleOf, levelOf, STYLES, LEVELS, type Recipe } 
 import { recipeTaste, cookedCounts } from '../engine/mealplan'
 import { FOODS, household } from '../engine/foods'
 import { SLOT_ICON } from '../ui'
+import { ShareSheet, recipeShareText } from './Share'
 
 type ListFilter = 'todas' | 'fav' | 'descartadas'
 const SLOTS: [MealSlot | 'todos', string][] = [['todos', 'Todo'], ['desayuno', '🌅 Desayuno'], ['comida', '🍲 Comida'], ['cena', '🌙 Cena'], ['snack', '🥜 Snack']]
@@ -76,6 +77,7 @@ function recipeNote(p: Parameters<typeof recipeTaste>[0], r: Recipe): string | n
 
 function RecipeCard({ r, fav, banned, times, onFav, onBan, note }: { r: Recipe; fav: boolean; banned: boolean; times: number; onFav: () => void; onBan: () => void; note: string | null }) {
   const [open, setOpen] = useState(false)
+  const [sharing, setSharing] = useState(false)
   const mac = recipeMacros(r)
   const st = STYLES.find((s) => s.id === styleOf(r))!
   return (
@@ -109,6 +111,8 @@ function RecipeCard({ r, fav, banned, times, onFav, onBan, note }: { r: Recipe; 
           <h3 style={{ marginTop: 12 }}>Cómo se hace</h3>
           <ol className="small" style={{ paddingLeft: 20, margin: 0 }}>{r.steps.map((s, i) => <li key={i} style={{ marginBottom: 6, lineHeight: 1.45 }}>{s}</li>)}</ol>
           {!banned && <button className="btn sm ghost block mt" onClick={onBan}>🚫 No me gusta: que no salga en el menú</button>}
+          <button className="btn sm ghost block mt" onClick={() => setSharing(true)}>📤 Compartir receta</button>
+          {sharing && <ShareSheet title="Compartir receta" build={(l) => recipeShareText(r, l)} onClose={() => setSharing(false)} />}
         </>
       )}
     </section>

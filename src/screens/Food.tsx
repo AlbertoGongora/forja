@@ -14,6 +14,7 @@ import { ReplaceMeal } from './ReplaceMeal'
 import { ExtrasPanel } from './Extras'
 import { RebuildConfirm } from './Rebuild'
 import { Cookbook } from './Cookbook'
+import { SIDE_HOW, mealShareText, dayShareText, ShareSheet, ShareIcon } from './Share'
 
 export function Food() {
   const { profile: p, t, plans, toast, checkpoint, activities } = useApp()
@@ -21,6 +22,7 @@ export function Food() {
   const [sel, setSel] = useState(today())
   const [view, setView] = useState<'menu' | 'compra'>('menu')
   const [book, setBook] = useState(false)
+  const [shareDay, setShareDay] = useState(false)
   const hasFamily = (p.household?.length ?? 0) > 0
   const [mode, setMode] = useState<'solo' | 'familia'>(hasFamily ? p.menuMode ?? 'solo' : 'solo')
   const pors = portions(p, t)
@@ -65,7 +67,7 @@ export function Food() {
       {hasFamily && view === 'menu' && (
         <div className="row" style={{ marginBottom: 8 }}>
           <button className={`btn sm grow ${mode === 'solo' ? 'on' : 'ghost'}`} onClick={() => setMode('solo')}>👤 Solo yo</button>
-          <button className={`btn sm grow ${mode === 'familia' ? 'on' : 'ghost'}`} onClick={() => setMode('familia')}>👨‍👩‍👧‍👦 Familia ({1 + (p.household?.length ?? 0)})</button>
+          <button className={`btn sm grow ${mode === 'familia' ? 'on' : 'ghost'}`} onClick={() => setMode('familia')}>👥 Grupo ({1 + (p.household?.length ?? 0)})</button>
         </div>
       )}
       <div className="row" style={{ marginBottom: 12 }}>
@@ -109,7 +111,9 @@ export function Food() {
             checkpoint()
           }} />)}
           <section className="win"><h2>🍿 Extras del día</h2><ExtrasPanel date={day.date} /></section>
+          {shareDay && <ShareSheet title="Compartir menú del día" build={(l) => dayShareText(day, mode === 'familia' ? pors : null, p.name, l)} onClose={() => setShareDay(false)} />}
           <button className="btn ghost block" onClick={() => setBook(true)}>📖 Abrir recetario <span className="sub small">· ★ {(p.favRecipes ?? []).length} · 🚫 {(p.bannedRecipes ?? []).length}</span></button>
+          <button className="btn ghost block mt" onClick={() => setShareDay(true)}>📤 Compartir menú del día</button>
         </>
       )}
       {rebuild && plan && <RebuildConfirm plan={plan} scope={rebuild} onClose={() => setRebuild(null)} />}
@@ -155,8 +159,10 @@ function MealCard({ m, pors, you, disliked, onSwap, onReplace, fav, onFav }: { m
   const [swap, setSwap] = useState<{ orig: string; cur: string; grams: number } | null>(null)
   const subs = Object.entries(m.subs ?? {}).filter(([o, [n]]) => o !== n) // solo sustituciones, no cambios de cantidad
   const fam = pors ? familyMeal(m, pors) : null
+  const [sharing, setSharing] = useState(false)
   return (
     <section className="win">
+      {sharing && <ShareSheet title={`Compartir ${m.slot}`} build={(l) => mealShareText(m, pors, you, l) + '\n\n_Hecho con Forja_'} onClose={() => setSharing(false)} />}
       {swap && <SwapModal orig={swap.orig} cur={swap.cur} baseGrams={REC[m.recipeId].ing.find(([f]) => f === swap.orig)![1]} factor={m.factor} disliked={disliked} batch={!!m.batchLabel}
         onClose={() => setSwap(null)} onPick={(sub, batch) => { onSwap(swap.orig, sub, batch); setSwap(null) }} />}
       <details open={open} onToggle={(e) => setOpen((e.currentTarget as HTMLDetailsElement).open)}>
@@ -177,7 +183,7 @@ function MealCard({ m, pors, you, disliked, onSwap, onReplace, fav, onFav }: { m
         <hr />
         {fam && (
           <div className="small" style={{ marginBottom: 8 }}>
-            <h3>👨‍👩‍👧‍👦 Reparto</h3>
+            <h3>👥 Reparto</h3>
             <div className="row between"><span>{you}</span><span className="mono" style={{ textAlign: 'right' }}>1 ración{m.side ? <span className="gold"> + {m.side[1]} g {FOODS[m.side[0]].name.toLowerCase().replace(' (en crudo)', '')}</span> : ' (keto)'}</span></div>
             {pors!.map((x) => {
               const side = sideFor(m, x)
@@ -195,7 +201,10 @@ function MealCard({ m, pors, you, disliked, onSwap, onReplace, fav, onFav }: { m
             })}
           </div>
         )}
-        <h3>Ingredientes {fam ? `(familia${cookMult > 1 ? `, ${cookMult} días` : ''})` : cookMult > 1 ? `(para ${cookMult} raciones)` : '(1 ración)'}</h3>
+        <div className="row between" style={{ alignItems: 'center', gap: 8 }}>
+          <h3 style={{ margin: 0 }}>Ingredientes {fam ? `(grupo${cookMult > 1 ? `, ${cookMult} días` : ''})` : cookMult > 1 ? `(para ${cookMult} raciones)` : '(1 ración)'}</h3>
+          <button className="iconbtn" aria-label="Compartir este plato" title="Compartir este plato" onClick={() => setSharing(true)}><ShareIcon /></button>
+        </div>
         <div className="sub small" style={{ marginBottom: 4 }}>¿Usaste más o menos? Toca los gramos para cambiarlos. ¿Te falta algo? Toca 🔁 para sustituirlo.{m.batchLabel ? ' Los cambios se aplican a todo el lote.' : ''}</div>
         {(fam ? fam.ing.map((x) => [x.food, x.grams / m.factor, x.was] as [string, number, string?]) : mealIng(m)).map(([f, g, was]) => {
           const grams = Math.round(g * m.factor * cookMult)
@@ -281,16 +290,6 @@ function SwapModal({ orig, cur, baseGrams, factor, disliked, batch, onClose, onP
   )
 }
 
-const SIDE_HOW: Record<string, string> = {
-  arroz: 'Arroz: hierve en agua con sal (2 partes de agua por 1 de arroz) 15-18 min y deja reposar tapado 5 min.',
-  pasta: 'Pasta: en agua hirviendo con sal, el tiempo del paquete (8-11 min). Mezcla con la salsa en el plato de quien la coma.',
-  patata: 'Patata: en dados, al horno 25-30 min a 200 °C con un poco de aceite, o cocida 15-20 min.',
-  pan: 'Pan: tostado o tal cual, al lado.',
-  pan_hamburguesa: 'Pan de hamburguesa: tuéstalo 1 min en la sartén y monta la burger dentro.',
-  tortilla_trigo: 'Tortillas: calienta 20 s por lado en la sartén y rellena con el guiso.',
-  pan_pita: 'Pita: calienta 1 min en la sartén o tostadora y rellena o acompaña.',
-  platano: 'Fruta: un plátano o fruta de temporada al lado.',
-}
 
 function Shopping({ ws, pors, initial }: { ws: string; pors: Portion[]; initial: 'solo' | 'familia' }) {
   const { plans, profile: p, toast } = useApp()
@@ -313,7 +312,7 @@ function Shopping({ ws, pors, initial }: { ws: string; pors: Portion[]; initial:
   const toSend = list.filter((x) => withChecked || !checked.includes(x.food))
   const pending = toSend.length
   const shareText = [
-    `🛒 *Lista de la compra* · semana del ${fmt(ws)}${mode === 'familia' ? ' · familia' : ''}`,
+    `🛒 *Lista de la compra* · semana del ${fmt(ws)}${mode === 'familia' ? ' · grupo' : ''}`,
     ...aisles.filter((a) => toSend.some((x) => x.aisle === a)).map((a) => `\n*${a}*\n` + toSend.filter((x) => x.aisle === a).map((x) => `• ${x.name} — ${x.label}`).join('\n')),
     '\n_Hecha con Forja_',
   ].join('\n')
@@ -331,7 +330,7 @@ function Shopping({ ws, pors, initial }: { ws: string; pors: Portion[]; initial:
       {hasFamily && (
         <div className="row" style={{ marginBottom: 12 }}>
           <button className={`btn sm grow ${mode === 'solo' ? 'on' : 'ghost'}`} onClick={() => setMode('solo')}>👤 Solo yo</button>
-          <button className={`btn sm grow ${mode === 'familia' ? 'on' : 'ghost'}`} onClick={() => setMode('familia')}>👨‍👩‍👧‍👦 Familia</button>
+          <button className={`btn sm grow ${mode === 'familia' ? 'on' : 'ghost'}`} onClick={() => setMode('familia')}>👥 Grupo</button>
         </div>
       )}
       {aisles.map((a) => (
