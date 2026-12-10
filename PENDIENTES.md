@@ -44,6 +44,10 @@ Lista viva de mejoras. Lo hecho se tacha y se anota la versión.
 - [ ] Elegir vídeos tutoriales concretos para los ejercicios principales (campo `video`).
 - [x] ~~Cambiar el día de inicio desde Ajustes (con aviso de lo que cambia; rehace el menú de esa semana si no tiene comidas registradas).~~ (v0.33.0)
 - [x] ~~Arreglo: la pantalla de subida de nivel salía al abrir la app o al navegar (el nivel se calculaba con datos a medio cargar).~~ (v0.33.1)
+- [x] ~~Tipo de entreno (alta y Ajustes): Gimnasio por defecto; Híbrido añade un metcon de 8-12 min (AMRAP o EMOM) al 2.º y 3.er día de fuerza, sin ejercicios que carguen articulaciones sensibles.~~ (v0.34.0)
+- [ ] Probar el modo Híbrido después de las dos semanas de prueba en modo Gimnasio.
+- [ ] Cross training, fase 2: bloque WOD completo (For Time, Tabata, chippers), escalado Rx/escalado/principiante y WODs de referencia para medir progreso.
+- [ ] Cross training, fase 3: programa completo con progresiones de habilidades (halterofilia, gimnásticos) y catálogo amplio. Antes: tests del motor.
 - [x] ~~Lotes: botón para ver solo lo que comes hoy o lo que cocinas para varios días.~~ (v0.30.1)
 - [x] ~~Ampliar catálogo: 27 ejercicios nuevos de peso libre y CrossFit, todos con nombre en inglés. Solo se usan con ＋ Añadir ejercicio; las plantillas no cambian.~~ (v0.31.0)
 - [ ] Jefes con ilustración propia: Rey Gólem, Behemot, Titán y Leviatán (ahora usan el diseño base recoloreado). Canva limita las generaciones seguidas.

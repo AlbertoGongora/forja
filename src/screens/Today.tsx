@@ -133,7 +133,7 @@ export function Today({ go }: { go: (tab: string, date?: string) => void }) {
             <div className="sub small">Semana {week} · Fase <span className="gold">{ph.name}</span> — {ph.desc}</div>
             <div className="mt small">
               {planned.blocks.filter((b) => b.kind !== 'movilidad').map((b, i) => (
-                <div key={i} className="cursor">{b.kind === 'fuerza' ? `${b.targetSets}×${b.repMin}-${b.repMax}` : `${b.targetMin} min`} · {b.exerciseId.replace(/-/g, ' ')}</div>
+                <div key={i} className="cursor">{b.kind === 'fuerza' ? `${b.targetSets}×${b.repMin}-${b.repMax}` : b.kind === 'metcon' ? `${b.format} ${b.minutes} min` : `${b.targetMin} min`} · {b.exerciseId.replace(/-/g, ' ')}</div>
               ))}
             </div>
             <button className={`btn block mt ${saved?.status === 'hecha' ? 'on' : 'gold'}`} onClick={() => go('entreno', d)}>

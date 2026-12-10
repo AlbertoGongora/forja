@@ -1,4 +1,4 @@
-import type { Block, CardioBlock, Joint, MobilityBlock, Profile, Session, StrengthBlock } from '../types'
+import type { Block, CardioBlock, Joint, MetconBlock, MobilityBlock, Profile, Session, StrengthBlock } from '../types'
 import { addDays, ageFrom, daysBetween, mondayOf, parse } from './dates'
 import { EX } from './exercises'
 import { injuryEffects, legacyInjuries } from './injuries'
@@ -144,7 +144,7 @@ const COOL: Record<string, string[]> = {
   rodilla: ['est-cuadriceps', 'est-gluteo'], cadera: ['est-isquios', 'est-gluteo', 'est-aductores'],
   'traccion-v': ['est-dorsal', 'est-lumbar'], 'traccion-h': ['est-dorsal', 'est-hombro'],
   'empuje-h': ['est-pecho', 'est-triceps'], 'empuje-v': ['est-hombro', 'est-triceps'],
-  'hombro-sano': ['est-hombro'], core: ['est-lumbar'], cardio: ['est-gemelo', 'est-cuadriceps'],
+  'hombro-sano': ['est-hombro'], core: ['est-lumbar'], cardio: ['est-gemelo', 'est-cuadriceps'], metcon: ['est-cuadriceps', 'est-gemelo'],
 }
 const COOL_ID: Record<string, string[]> = { gemelo: ['est-gemelo'], 'triceps-polea': ['est-triceps'], 'triceps-overhead': ['est-triceps'], abductor: ['est-gluteo'], 'elev-lat': ['est-hombro'] }
 
@@ -153,10 +153,40 @@ export function cooldownFor(blocks: Block[]): string[] {
   const score: Record<string, number> = {}
   for (const b of blocks) {
     if (b.kind === 'movilidad') continue
+    if (b.kind === 'metcon') { for (const it of b.items) for (const id of COOL[EX[it.exerciseId].pattern] ?? []) score[id] = (score[id] ?? 0) + 0.5; for (const id of COOL.metcon) score[id] = (score[id] ?? 0) + 1; continue }
     for (const id of COOL_ID[b.exerciseId] ?? COOL[EX[b.exerciseId].pattern] ?? []) score[id] = (score[id] ?? 0) + 1
   }
   const have = new Set(blocks.map((b) => b.exerciseId))
   return Object.entries(score).filter(([id]) => !have.has(id)).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([id]) => id)
+}
+
+// ===== Modo híbrido: metcon corto al final de algunos días de fuerza =====
+// Grupos de ejercicios; cada metcon coge uno de pierna/cadera, uno de tren superior y uno de «motor».
+const MET_POOLS: [string, string][][] = [
+  [['goblet', '12'], ['kb-swing', '12'], ['box-step-up', '10/pierna'], ['wall-ball', '10'], ['thruster', '8'], ['zancada', '8/pierna']],
+  [['flexiones-incl', '10'], ['remo-mancuerna', '10/brazo'], ['press-mancuernas-hombro', '8'], ['push-press', '8']],
+  [['assault-bike', '10 cal'], ['remo-ergometro', '10 cal'], ['burpee', '6'], ['double-unders', '30'], ['bici', '10 cal']],
+]
+
+/** Elige un ejercicio seguro del grupo: sin vetados y sin cargar articulaciones sensibles (usa su versión amable si la tiene) */
+function safeMove(p: Profile, pool: [string, string][], seed: number): [string, string] | null {
+  const fx = effective(p)
+  const ok = (id: string) => !!EX[id] && !fx.banned.includes(id) && !EX[id].stress.some((j) => fx.joints.includes(j))
+  const safe: [string, string][] = []
+  for (const [id, reps] of pool) {
+    const pick = ok(id) ? id : EX[id].alt && ok(EX[id].alt!) ? EX[id].alt! : null
+    if (pick && !safe.some(([x]) => x === pick)) safe.push([pick, reps])
+  }
+  return safe.length ? safe[seed % safe.length] : null
+}
+
+function metconFor(p: Profile, date: string, week: number): MetconBlock | null {
+  const seed = Math.floor(parse(date).getTime() / 86400000)
+  const items = MET_POOLS.map((pool, i) => safeMove(p, pool, seed + i * 3)).filter((x): x is [string, string] => !!x)
+  if (items.length < 2) return null
+  const amrap = seed % 2 === 0
+  const minutes = week <= 4 ? 8 : week <= 8 ? 10 : 12
+  return { kind: 'metcon', exerciseId: 'metcon', format: amrap ? 'AMRAP' : 'EMOM', minutes, items: items.map(([exerciseId, reps]) => ({ exerciseId, reps })), done: false }
 }
 
 /** Bloque para un ejercicio que añades a mano a una sesión: solo vive en esa sesión, pero cuenta en tu progreso */
@@ -230,6 +260,11 @@ export function planSession(p: Profile, date: string, sessions: Session[]): Sess
         note: [pick.swapped ? `Sustituye a ${EX[pick.swapped].name} (lesión o articulación sensible)` : '', sug.reason, sensitive ? 'Articulación sensible: RPE -1.' : ''].filter(Boolean).join(' · '),
       }
       blocks.push(b)
+    }
+    // Híbrido: metcon al final del 2.º y 3.er día de fuerza de la semana
+    if (p.trainingStyle === 'hibrido' && (dt.index === 1 || dt.index === 2)) {
+      const mc = metconFor(p, date, week)
+      if (mc) { blocks.push(mc); title += ' + Metcon' }
     }
   } else {
     title = 'Cardio Z2 + Movilidad'

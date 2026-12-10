@@ -2,6 +2,7 @@ import { ACTIVITY_OPTS } from './Hero'
 import { Select, DateInput } from '../Pickers'
 import { useRef, useState } from 'react'
 import { Win } from '../ui'
+import { TrainingStylePicker } from './TrainingStyle'
 import { db, importAll } from '../db'
 import { BACKUP_NAME, backupSupported, linkBackupFolder } from '../backup'
 import { InjuryList } from './Injuries'
@@ -135,6 +136,8 @@ export function Onboarding() {
             {DOW.map(([d, l]) => <button key={d} className={`btn sm grow ${p.trainingDays.includes(d) ? 'on' : 'ghost'}`} onClick={() => set({ trainingDays: toggle(p.trainingDays, d) })}>{l}</button>)}
           </div>
           <div className="sub small mt">Con 5 días: 3 de fuerza y 2 de cardio. Con 3 o menos: todos de fuerza.</div>
+          <div className="sub small mt">Tipo de entreno</div>
+          <TrainingStylePicker value={p.trainingStyle} onChange={(v) => set({ trainingStyle: v })} />
           <div className="sub small mt">Tu punto de partida</div>
           <div className="col mt">
             {([['nuevo', '🌱 Nunca he entrenado con pesas', 'Empieza en la fase Despertar'], ['reinicio', '🔄 Entrené, pero llevo meses o años parado', 'Despertar: articulaciones primero'], ['activo', '🏋️ Entreno con regularidad ahora', 'Salta directo a la fase Cimientos']] as const).map(([v, l, d]) => (

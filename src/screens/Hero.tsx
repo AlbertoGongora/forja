@@ -9,6 +9,7 @@ import { Sprite } from '../sprites'
 import { InjuryChips } from './Injuries'
 import { SportsPicker } from './Sports'
 import { CookPrefs } from './CookPrefs'
+import { TrainingStylePicker } from './TrainingStyle'
 import { Cookbook } from './Cookbook'
 import { LEVELS, STYLES } from '../engine/recipes'
 import { DEFAULT_STYLES } from '../engine/mealplan'
@@ -372,6 +373,9 @@ function Settings() {
         <div className="row mt">
           {DOW.map(([d, l]) => <button key={d} className={`btn sm grow ${p.trainingDays.includes(d) ? 'on' : 'ghost'}`} onClick={() => save({ trainingDays: toggle(p.trainingDays, d) })}>{l}</button>)}
         </div>
+        <h3 style={{ marginTop: 14 }}>Tipo de entreno</h3>
+        <TrainingStylePicker value={p.trainingStyle} onChange={(v) => save({ trainingStyle: v })} />
+        <div className="sub small">Las sesiones que ya has empezado no cambian; se aplica a las siguientes.</div>
         <h3 style={{ marginTop: 14 }}>🏅 Otros deportes</h3>
         <div className="small">{(p.sports ?? []).length ? (p.sports ?? []).map((id) => { const sp = sportById(p, id); return `${sp.icon} ${sp.name}` }).join(' · ') : <span className="sub">Ninguno. Cada deporte que añadas trae su propia clase de héroe.</span>}</div>
         <details className="mt">

@@ -18,6 +18,7 @@ export interface Profile {
   goal: 'perder' | 'mantener' | 'ganar'
   trainingDays: number[] // 0=domingo … 6=sábado
   programStart: string // lunes de la semana 1
+  trainingStyle?: 'gimnasio' | 'hibrido' | 'cross' // gimnasio = programa de fuerza tal cual; híbrido = + metcon corto 1-2 días/semana
   mealStart?: string // primer día del menú; si no es lunes, el primer menú cubre solo lo que queda de semana
   experience?: 'nuevo' | 'reinicio' | 'activo' // salta fases iniciales si ya entrena
   weekOffset?: number // semanas de programa que se saltan
@@ -88,7 +89,17 @@ export interface MobilityBlock {
   done: boolean
 }
 
-export type Block = StrengthBlock | CardioBlock | MobilityBlock
+export interface MetconBlock {
+  kind: 'metcon'
+  exerciseId: 'metcon'
+  format: 'AMRAP' | 'EMOM'
+  minutes: number
+  items: { exerciseId: string; reps: string }[]
+  result?: string // rondas + reps (AMRAP) o minutos completados (EMOM)
+  done: boolean
+}
+
+export type Block = StrengthBlock | CardioBlock | MobilityBlock | MetconBlock
 
 export interface Session {
   id?: number

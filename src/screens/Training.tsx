@@ -9,7 +9,7 @@ import { EX, EXERCISES } from '../engine/exercises'
 import { Grimoire } from './Grimoire'
 import { Countdown, Elapsed, beep, parseDuration, useWakeLock } from '../timer'
 import { db } from '../db'
-import type { Block, Joint, Session, StrengthBlock } from '../types'
+import type { Block, Joint, MetconBlock, Session, StrengthBlock } from '../types'
 
 export function Training({ initialDate }: { initialDate?: string }) {
   const { profile: p, sessions } = useApp()
@@ -76,6 +76,7 @@ function Preview({ b }: { b: Block }) {
         {b.kind === 'fuerza' && <>{b.targetSets} × {b.repMin}-{b.repMax} · RIR {b.rir ?? '–'} · tempo {b.tempo ?? '–'}{b.suggestedWeight ? ` · ${b.suggestedWeight} kg` : ''}</>}
         {b.kind === 'cardio' && <>{b.targetMin} min · FC ≤ {b.targetHr}</>}
         {b.kind === 'movilidad' && <>{b.targetSets} × {b.targetReps}</>}
+        {b.kind === 'metcon' && <>{b.format} {b.minutes} min: {b.items.map((it) => `${it.reps} ${EX[it.exerciseId].name}`).join(' · ')}</>}
       </div>
     </div>
   )
@@ -83,10 +84,35 @@ function Preview({ b }: { b: Block }) {
 
 const JOINTS: Joint[] = ['hombro', 'rodilla', 'espalda']
 
+function MetconLog({ b, onChange }: { b: MetconBlock; onChange: (b: MetconBlock) => void }) {
+  const [info, setInfo] = useState<string | null>(null)
+  return (
+    <div>
+      {info && <ExerciseSheet id={info} onClose={() => setInfo(null)} />}
+      <div className="row between">
+        <b onClick={() => setInfo('metcon')} style={{ cursor: 'pointer' }}>🔥 Metcon · {b.format} {b.minutes} min <span className="sub small">ⓘ</span></b>
+        <button className={`check ${b.done ? 'on' : ''}`} onClick={() => onChange({ ...b, done: !b.done })}>✔</button>
+      </div>
+      <div className="sub small">{b.format === 'AMRAP' ? 'Tantas rondas como puedas, a ritmo sostenible:' : 'Cada minuto, el ejercicio que toca (en orden y vuelta a empezar) y descansa lo que sobre:'}</div>
+      {b.items.map((it, k) => (
+        <div key={k} className="small" style={{ padding: '3px 0', cursor: 'pointer' }} onClick={() => setInfo(it.exerciseId)}>
+          {b.format === 'EMOM' ? `Min ${k + 1}: ` : '• '}<b>{it.reps}</b> {EX[it.exerciseId].name} <span className="sub">ⓘ</span>
+        </div>
+      ))}
+      {!b.done && <Countdown seconds={b.minutes * 60} label={b.format} />}
+      <div className="row mt">
+        <label className="f grow">{b.format === 'AMRAP' ? 'Resultado (rondas + reps)' : 'Minutos completados'}
+          <input value={b.result ?? ''} placeholder={b.format === 'AMRAP' ? 'ej. 4+6' : `de ${b.minutes}`} onChange={(e) => onChange({ ...b, result: e.target.value })} />
+        </label>
+      </div>
+    </div>
+  )
+}
+
 function AddExercise({ onClose, onPick }: { onClose: () => void; onPick: (id: string) => void }) {
   const [q, setQ] = useState('')
   const [kind, setKind] = useState<'todos' | 'fuerza' | 'cardio' | 'movilidad'>('todos')
-  const list = EXERCISES.filter((e) => e.pattern !== 'calentamiento' && (kind === 'todos' || e.kind === kind) && e.name.toLowerCase().includes(q.trim().toLowerCase()))
+  const list = EXERCISES.filter((e) => e.pattern !== 'calentamiento' && e.pattern !== 'metcon' && (kind === 'todos' || e.kind === kind) && e.name.toLowerCase().includes(q.trim().toLowerCase()))
   return (
     <div className="overlay" onClick={onClose} style={{ alignItems: 'flex-start', overflowY: 'auto' }}>
       <div className="win" onClick={(e) => e.stopPropagation()} style={{ marginTop: 20 }}>
@@ -164,6 +190,7 @@ function Logger({ s }: { s: Session }) {
               </div>
             </div>
           )}
+          {b.kind === 'metcon' && <MetconLog b={b} onChange={(nb) => setBlock(i, nb)} />}
           {b.kind === 'movilidad' && (
             <div>
               <div className="row between">

@@ -449,6 +449,13 @@ export const EXERCISES: Exercise[] = [
     steps: ['Rodilla atrás apoyada en el suelo (con algo blando) y la otra pierna delante a 90°.', 'Aprieta el glúteo de la pierna de atrás y mete la pelvis.', 'Adelanta un poco el cuerpo hasta notar el estiramiento delante de la cadera.'], breath: 'Lenta.' },
   { id: 'colgarse', name: 'Colgarse con los pies apoyados', kind: 'movilidad', pattern: 'movilidad', muscles: 'Hombro, columna', stress: [], increment: 0, cue: 'Descarga la columna. Con los pies en el suelo quitas peso.',
     steps: ['Agarra una barra alta, dobla las rodillas y deja que parte del peso cuelgue.', 'Relaja los hombros y respira.', 'Si el hombro molesta, apoya más peso en los pies.'], breath: 'Relajada.' },
+  { id: 'metcon', name: 'Metcon', kind: 'cardio', pattern: 'metcon', muscles: 'Cuerpo completo, corazón', stress: [], increment: 0,
+    cue: 'Circuito corto a ritmo alto pero sostenible: la técnica manda sobre la velocidad.',
+    steps: ['AMRAP: tantas rondas como puedas en el tiempo marcado. Apunta rondas + repeticiones sueltas (por ejemplo 4+6).', 'EMOM: al empezar cada minuto haces las repeticiones del ejercicio que toca y descansas lo que sobre. Apunta los minutos que completaste.', 'Elige pesos con los que puedas hacer cada serie sin parar.'],
+    breath: 'Que puedas decir frases cortas. Si no puedes hablar, baja el ritmo.',
+    errors: ['Salir a tope el primer minuto y quemarte.', 'Perder la técnica por ir rápido.'],
+    regress: 'Menos repeticiones o peso más ligero.', progress: 'Más rondas en el mismo tiempo.' },
+
   // ===================== ESTIRAMIENTOS (vuelta a la calma) =====================
   { id: 'est-cuadriceps', name: 'Estiramiento de cuádriceps', kind: 'movilidad', pattern: 'estiramiento', muscles: 'Cuádriceps', stress: [], increment: 0, cue: 'Talón al glúteo, rodillas juntas y pelvis metida.',
     steps: ['De pie, apóyate en algo con una mano.', 'Coge el empeine y lleva el talón hacia el glúteo.', 'Mete la pelvis hasta notar el estiramiento delante del muslo.'], breath: 'Lenta, soltando el aire para relajar.',
