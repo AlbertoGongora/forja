@@ -37,6 +37,7 @@ Lista viva de mejoras. Lo hecho se tacha y se anota la versión.
 - [x] ~~Informes semanales (Progreso): no se puede retroceder antes de la semana en la que empezaste.~~ (v0.29.2)
 - [x] ~~Entreno: no se puede retroceder antes de la semana en la que empezaste.~~ (v0.29.3)
 - [x] ~~Semanas y días: nada antes del día de inicio (Comida y Entreno: ◀ y días; no se generan menús anteriores).~~ (v0.29.4)
+- [x] ~~Entreno de la semana de inicio: el primer día de fuerza que queda usa la plantilla 1.~~ (v0.29.5)
 - [ ] Jefes con ilustración propia: Rey Gólem, Behemot, Titán y Leviatán (ahora usan el diseño base recoloreado). Canva limita las generaciones seguidas.
 
 ## Ideas RPG (por prioridad)

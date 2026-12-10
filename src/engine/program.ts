@@ -1,5 +1,5 @@
 import type { Block, CardioBlock, Joint, MobilityBlock, Profile, Session, StrengthBlock } from '../types'
-import { ageFrom, daysBetween, parse } from './dates'
+import { addDays, ageFrom, daysBetween, mondayOf, parse } from './dates'
 import { EX } from './exercises'
 import { injuryEffects, legacyInjuries } from './injuries'
 
@@ -141,8 +141,17 @@ function pickExercise(id: string, p: Profile, sessions: Session[], date: string,
 
 export function planSession(p: Profile, date: string, sessions: Session[]): Session | null {
   if (p.createdAt && date < p.createdAt) return null // antes de empezar no hay entreno
-  const dt = dayType(p, date)
-  if (dt.type === 'descanso') return null
+  const dt0 = dayType(p, date)
+  if (dt0.type === 'descanso') return null
+  // En la semana de inicio, el primer día de fuerza que queda usa la plantilla 1 (no cuenta lo anterior al inicio)
+  const start = p.createdAt ?? p.programStart
+  let idx = dt0.index
+  if (dt0.type === 'fuerza' && start > mondayOf(date) && mondayOf(date) === mondayOf(start)) {
+    let before = 0
+    for (let d = mondayOf(date); d < start; d = addDays(d, 1)) if (dayType(p, d).type === 'fuerza') before++
+    idx = Math.max(0, dt0.index - before)
+  }
+  const dt = { type: dt0.type, index: idx }
   const week = weekNumber(p, date)
   const ph = phaseFor(week, dt.type === 'fuerza' ? dt.index : 0)
   const blocks: Block[] = []
