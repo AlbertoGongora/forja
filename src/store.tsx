@@ -34,12 +34,16 @@ export function useProfile() {
 
 export function Provider({ profile, children }: { profile: Profile; children: ReactNode }) {
   setAvatarSex(profile.sex === 'm' ? 'm' : 'h')
-  const sessions = useLiveQuery(() => db.sessions.toArray(), [], [])
-  const body = useLiveQuery(() => db.body.toArray(), [], [])
-  const meals = useLiveQuery(() => db.meals.toArray(), [], [])
-  const plans = useLiveQuery(() => db.plans.toArray(), [], [])
-  const activities = useLiveQuery(() => db.activities.toArray(), [], [])
-  const metaRows = useLiveQuery(() => db.meta.toArray(), [], [])
+  const qs = useLiveQuery(() => db.sessions.toArray(), [])
+  const qb = useLiveQuery(() => db.body.toArray(), [])
+  const qm = useLiveQuery(() => db.meals.toArray(), [])
+  const qp = useLiveQuery(() => db.plans.toArray(), [])
+  const qa = useLiveQuery(() => db.activities.toArray(), [])
+  const qmeta = useLiveQuery(() => db.meta.toArray(), [])
+  // Hasta que no han cargado todas las tablas, el nivel calculado sería falso (más bajo)
+  const ready = [qs, qb, qm, qp, qa, qmeta].every((x) => x !== undefined)
+  const sessions = useMemo(() => qs ?? [], [qs]), body = useMemo(() => qb ?? [], [qb]), meals = useMemo(() => qm ?? [], [qm])
+  const plans = useMemo(() => qp ?? [], [qp]), activities = useMemo(() => qa ?? [], [qa]), metaRows = useMemo(() => qmeta ?? [], [qmeta])
   const fights = useMemo(() => Object.fromEntries(metaRows.filter((r) => r.key.startsWith('fight:')).map((r) => [r.key.slice(6), r.value])), [metaRows])
   const story: StoryState = useMemo(() => metaRows.find((r) => r.key === 'story')?.value ?? { done: [], flags: {}, log: [] }, [metaRows])
   const t = useMemo(() => targets(profile, body, meals, today(), activities), [profile, body, meals, activities])
@@ -78,13 +82,15 @@ export function Provider({ profile, children }: { profile: Profile; children: Re
   const [lvlUp, setLvlUp] = useState<number | null>(null)
   const prevXp = useRef<number | null>(null)
   useEffect(() => {
+    if (!ready) return // con datos a medio cargar el nivel sale más bajo y luego «sube» de mentira
     let seen = 0
     try { seen = Number(localStorage.getItem('forja:lvl') || 0) } catch {}
     if (seen && game.level > seen) setLvlUp(game.level)
-    try { localStorage.setItem('forja:lvl', String(game.level)) } catch {}
+    // nunca se rebaja: si el nivel baja un momento al recalcular, no vuelve a saltar la pantalla
+    try { localStorage.setItem('forja:lvl', String(Math.max(seen, game.level))) } catch {}
     if (prevXp.current !== null && game.xp > prevXp.current) toast(`+${game.xp - prevXp.current} XP`)
     prevXp.current = game.xp
-  }, [game.xp, game.level])
+  }, [ready, game.xp, game.level])
 
   return (
     <C.Provider value={{ profile, sessions, body, meals, plans, activities, t, game, toast, backup, refreshBackup, checkpoint, fights, story }}>
