@@ -50,7 +50,7 @@ Lista viva de mejoras. Lo hecho se tacha y se anota la versión.
 - [ ] Cross training, fase 3: programa completo con progresiones de habilidades (halterofilia, gimnásticos) y catálogo amplio. Antes: tests del motor.
 - [x] ~~Lotes: botón para ver solo lo que comes hoy o lo que cocinas para varios días.~~ (v0.30.1)
 - [x] ~~Ampliar catálogo: 27 ejercicios nuevos de peso libre y CrossFit, todos con nombre en inglés. Solo se usan con ＋ Añadir ejercicio; las plantillas no cambian.~~ (v0.31.0)
-- [ ] Jefes con ilustración propia: Rey Gólem, Behemot, Titán y Leviatán (ahora usan el diseño base recoloreado). Canva limita las generaciones seguidas.
+- [x] ~~Jefes con ilustración propia: Rey Gólem, Behemot, Titán y Leviatán. Los jefes usan 64 colores y contorno suave para no perder detalles finos.~~ (v0.34.1)
 
 ## Ideas RPG (por prioridad)
 - [ ] 1. Tienda con oro y premios reales: las misiones dan oro; tú pones los premios y su precio (cena fuera, carta de Magic…).

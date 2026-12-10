@@ -63,12 +63,12 @@ def shrink(img, H):
     rgb = np.where(al[..., None] > 0, a[..., :3] / np.maximum(al[..., None], 1e-6), 0).clip(0, 255)
     return rgb, al > 0.45
 
-def finish(rgb, alpha, path, colors=32):
+def finish(rgb, alpha, path, colors=32, edge_dark=0.4):
     q = Image.fromarray(np.uint8(rgb.clip(0, 255))).quantize(colors=colors, method=Image.MEDIANCUT, dither=Image.NONE).convert('RGB')
     o = np.zeros(alpha.shape + (4,), np.uint8); o[..., :3] = np.array(q); o[..., 3] = alpha * 255
     pad = np.pad(alpha, 1)
     edge = alpha & ~(pad[:-2, 1:-1] & pad[2:, 1:-1] & pad[1:-1, :-2] & pad[1:-1, 2:])
-    o[edge, :3] = (o[edge, :3] * 0.4).astype(np.uint8)
+    o[edge, :3] = (o[edge, :3] * edge_dark).astype(np.uint8)
     Image.fromarray(o).save(path, 'WEBP', lossless=True, quality=100, method=6)
     return o.shape[1], o.shape[0]
 
@@ -160,7 +160,8 @@ for name, tpl, pal in ENTRIES:
     if key not in cache: cache[key] = shrink(load(os.path.join(SRC, src + '.png'), bool(flip)), H)
     rgb, al = cache[key]
     f = slug(name) + '.webp'
-    w, hh = finish(recolor_monster(rgb, al, native, pal), al, os.path.join(OUT, f))
+    # los jefes (96 px) usan 64 colores y un contorno más suave: si no, se pierden detalles finos del borde (coronas, cuernos, capas)
+    w, hh = finish(recolor_monster(rgb, al, native, pal), al, os.path.join(OUT, f), 64 if boss else 32, 0.7 if boss else 0.4)
     manifest[name] = [f, w, hh]
 
 json.dump(manifest, open(os.path.join(ROOT, 'src', 'sprite-manifest.json'), 'w'), ensure_ascii=False, indent=0)
