@@ -41,7 +41,7 @@ Lista viva de mejoras. Lo hecho se tacha y se anota la versión.
 - [x] ~~＋ Añadir ejercicio en la sesión: solo esa sesión; cuenta en el progreso y no cambia las siguientes.~~ (v0.30.0)
 - [ ] Grupo de estiramientos (vuelta a la calma), recomendados según los ejercicios trabajados en la sesión.
 - [x] ~~Lotes: botón para ver solo lo que comes hoy o lo que cocinas para varios días.~~ (v0.30.1)
-- [x] ~~Ampliar catálogo: 26 ejercicios nuevos de peso libre y CrossFit (nombres en inglés). Solo se usan con ＋ Añadir ejercicio; las plantillas no cambian.~~ (v0.31.0)
+- [x] ~~Ampliar catálogo: 27 ejercicios nuevos de peso libre y CrossFit, todos con nombre en inglés. Solo se usan con ＋ Añadir ejercicio; las plantillas no cambian.~~ (v0.31.0)
 - [ ] Jefes con ilustración propia: Rey Gólem, Behemot, Titán y Leviatán (ahora usan el diseño base recoloreado). Canva limita las generaciones seguidas.
 
 ## Ideas RPG (por prioridad)
