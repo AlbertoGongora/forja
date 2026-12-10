@@ -139,11 +139,33 @@ function pickExercise(id: string, p: Profile, sessions: Session[], date: string,
   return cur === id ? { id } : { id: cur, swapped: id }
 }
 
+// ===== Vuelta a la calma: estiramientos según lo trabajado =====
+const COOL: Record<string, string[]> = {
+  rodilla: ['est-cuadriceps', 'est-gluteo'], cadera: ['est-isquios', 'est-gluteo', 'est-aductores'],
+  'traccion-v': ['est-dorsal', 'est-lumbar'], 'traccion-h': ['est-dorsal', 'est-hombro'],
+  'empuje-h': ['est-pecho', 'est-triceps'], 'empuje-v': ['est-hombro', 'est-triceps'],
+  'hombro-sano': ['est-hombro'], core: ['est-lumbar'], cardio: ['est-gemelo', 'est-cuadriceps'],
+}
+const COOL_ID: Record<string, string[]> = { gemelo: ['est-gemelo'], 'triceps-polea': ['est-triceps'], 'triceps-overhead': ['est-triceps'], abductor: ['est-gluteo'], 'elev-lat': ['est-hombro'] }
+
+/** Hasta 5 estiramientos recomendados para los bloques de la sesión (los más repetidos primero) */
+export function cooldownFor(blocks: Block[]): string[] {
+  const score: Record<string, number> = {}
+  for (const b of blocks) {
+    if (b.kind === 'movilidad') continue
+    for (const id of COOL_ID[b.exerciseId] ?? COOL[EX[b.exerciseId].pattern] ?? []) score[id] = (score[id] ?? 0) + 1
+  }
+  const have = new Set(blocks.map((b) => b.exerciseId))
+  return Object.entries(score).filter(([id]) => !have.has(id)).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([id]) => id)
+}
+
 /** Bloque para un ejercicio que añades a mano a una sesión: solo vive en esa sesión, pero cuenta en tu progreso */
 export function extraBlock(p: Profile, exId: string, sessions: Session[], date: string): Block {
   const ex = EX[exId]
   if (ex.kind === 'cardio') return { kind: 'cardio', exerciseId: exId, targetMin: 15, targetHr: 180 - ageFrom(p.birthDate), minutes: 0, done: false }
-  if (ex.kind === 'movilidad') return { kind: 'movilidad', exerciseId: exId, targetSets: 2, targetReps: '30 s/lado', done: false }
+  if (ex.kind === 'movilidad') return ex.pattern === 'estiramiento'
+    ? { kind: 'movilidad', exerciseId: exId, targetSets: 1, targetReps: exId === 'est-lumbar' || exId === 'est-aductores' ? '45 s' : '30 s/lado', done: false }
+    : { kind: 'movilidad', exerciseId: exId, targetSets: 2, targetReps: '30 s/lado', done: false }
   const ph = phaseFor(weekNumber(p, date))
   const iso = !!ex.tempo?.startsWith('iso')
   const sug = suggestWeight(sessions, exId, date, ph)

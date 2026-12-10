@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import { useApp } from '../store'
 import { Win, ensureSession, KIND_ICON } from '../ui'
 import { addDays, dayShort, fmt, mondayOf, today, parse } from '../engine/dates'
-import { dayType, effective, extraBlock, isBlockDone, phaseFor, planSession, weekNumber } from '../engine/program'
+import { cooldownFor, dayType, effective, extraBlock, isBlockDone, phaseFor, planSession, weekNumber } from '../engine/program'
 import { EX, EXERCISES } from '../engine/exercises'
 import { Grimoire } from './Grimoire'
 import { Countdown, Elapsed, beep, parseDuration, useWakeLock } from '../timer'
@@ -142,7 +142,6 @@ function Logger({ s }: { s: Session }) {
   return (
     <Win title={s.title} right={done ? <span className="pill ok">COMPLETADA{s.durationMin ? ` · ${s.durationMin} min` : ''}</span> : <span className="pill">{s.phase}</span>}>
       {!done && s.startedAt && <div className="small center" style={{ marginBottom: 6 }}>Sesión en curso <b className="gold"><Elapsed since={s.startedAt} /></b> · pantalla siempre encendida</div>}
-      {!done && <button className="btn ghost block mt" onClick={() => setAdding(true)}>＋ Añadir ejercicio</button>}
       {adding && <AddExercise onClose={() => setAdding(false)} onPick={async (id) => {
         await db.sessions.update(s.id!, { blocks: [...s.blocks, extraBlock(p, id, sessions, s.date)] })
         toast(`＋ ${EX[id].name} añadido a esta sesión`)
@@ -176,6 +175,20 @@ function Logger({ s }: { s: Session }) {
           )}
         </div>
       ))}
+      {!done && (() => {
+        const cool = s.blocks.some((b) => EX[b.exerciseId].pattern === 'estiramiento') ? [] : cooldownFor(s.blocks)
+        return cool.length > 0 && (
+          <div className="item">
+            <b className="small">🧘 Vuelta a la calma</b>
+            <div className="sub small">Según lo que has trabajado hoy: {cool.map((id) => EX[id].name.replace('Estiramiento de ', '').replace('Estiramiento ', '')).join(', ')}. Unos 30 s por lado, sin rebotes.</div>
+            <button className="btn sm ghost mt" onClick={async () => {
+              await db.sessions.update(s.id!, { blocks: [...s.blocks, ...cool.map((id) => extraBlock(p, id, sessions, s.date))] })
+              toast('🧘 Estiramientos añadidos al final')
+            }}>＋ Añadir estiramientos a la sesión</button>
+          </div>
+        )
+      })()}
+      {!done && <button className="btn ghost block mt" onClick={() => setAdding(true)}>＋ Añadir ejercicio</button>}
       {rest && (
         <div className="toast" style={{ top: 'auto', bottom: 'calc(80px + env(safe-area-inset-bottom))' }}>
           <div className="win row" style={{ gap: 12 }}>

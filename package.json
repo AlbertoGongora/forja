@@ -2,7 +2,7 @@
   "name": "forja",
   "description": "PWA de entreno, keto y progreso con mecánicas de JRPG",
   "private": true,
-  "version": "0.31.1",
+  "version": "0.32.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
