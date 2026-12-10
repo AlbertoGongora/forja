@@ -140,6 +140,7 @@ function pickExercise(id: string, p: Profile, sessions: Session[], date: string,
 }
 
 export function planSession(p: Profile, date: string, sessions: Session[]): Session | null {
+  if (p.createdAt && date < p.createdAt) return null // antes de empezar no hay entreno
   const dt = dayType(p, date)
   if (dt.type === 'descanso') return null
   const week = weekNumber(p, date)

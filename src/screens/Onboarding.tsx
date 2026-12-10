@@ -56,7 +56,8 @@ export function Onboarding() {
 
   const finish = async () => {
     const start = p.mealStart ?? today()
-    const final: Profile = { ...p, mealStart: start, programStart: mondayOf(start), household: group === 'si' ? p.household : [], menuMode: group === 'si' ? p.menuMode : 'solo', name: p.name.trim(), dislikedFoods: dislikes.split(',').map((x) => x.trim()).filter(Boolean), weekOffset: OFFSET[p.experience ?? 'reinicio'] }
+    // El día elegido es el inicio de todo: menú, entreno, jefe semanal y XP
+    const final: Profile = { ...p, mealStart: start, createdAt: start, programStart: mondayOf(start), household: group === 'si' ? p.household : [], menuMode: group === 'si' ? p.menuMode : 'solo', name: p.name.trim(), dislikedFoods: dislikes.split(',').map((x) => x.trim()).filter(Boolean), weekOffset: OFFSET[p.experience ?? 'reinicio'] }
     await db.profile.put(final)
     try { localStorage.setItem('forja:lvl', '1') } catch {}
   }

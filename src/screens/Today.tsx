@@ -102,6 +102,8 @@ export function Today({ go }: { go: (tab: string, date?: string) => void }) {
         </div>
         <div style={{ fontWeight: 700, textAlign: 'center' }}>{game.boss.name}</div>
         <Bar kind="boss" value={game.boss.maxHp - game.boss.dmg} max={game.boss.maxHp} label="HP del jefe" right={`${game.boss.maxHp - game.boss.dmg}/${game.boss.maxHp}`} />
+        {game.boss.days.length === 0 && <div className="sub small mt">Todavía no cuenta ninguna semana: tu primer jefe llega la próxima semana.</div>}
+        {game.boss.days.length > 0 && game.boss.days.length < 5 && <div className="sub small mt">Esta semana cuentan solo los {game.boss.days.length} días desde tu inicio, así que el reto es proporcional.</div>}
         <div className="row mt small mono">
           {game.boss.days.map((d) => (
             <div key={d.date} className="grow center" style={{ border: '1px solid #5d66a8', borderRadius: 5, padding: '3px 0', background: d.cleared ? '#0f3b2a' : 'transparent' }}>
