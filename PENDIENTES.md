@@ -40,6 +40,7 @@ Lista viva de mejoras. Lo hecho se tacha y se anota la versión.
 - [x] ~~Entreno de la semana de inicio: el primer día de fuerza que queda usa la plantilla 1.~~ (v0.29.5)
 - [x] ~~＋ Añadir ejercicio en la sesión: solo esa sesión; cuenta en el progreso y no cambia las siguientes.~~ (v0.30.0)
 - [ ] Grupo de estiramientos (vuelta a la calma), recomendados según los ejercicios trabajados en la sesión.
+- [x] ~~Lotes: botón para ver solo lo que comes hoy o lo que cocinas para varios días.~~ (v0.30.1)
 - [ ] Ampliar catálogo: peso libre y estilo CrossFit (nombres en inglés).
 - [ ] Jefes con ilustración propia: Rey Gólem, Behemot, Titán y Leviatán (ahora usan el diseño base recoloreado). Canva limita las generaciones seguidas.
 

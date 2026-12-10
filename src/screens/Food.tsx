@@ -169,11 +169,13 @@ function MealCard({ m, pors, you, disliked, onSwap, onEdit, onReplace, fav, onFa
   const mac = mealMacros(m)
   const batchDays = m.batchDays ?? (m.batchLabel?.includes('lun-mié') || m.batchLabel?.includes('jue-sáb') ? 3 : m.batchLabel ? 2 : 1)
   const cookMult = m.cookToday && m.batchLabel ? batchDays : 1
+  const [todayOnly, setTodayOnly] = useState(false) // ver solo lo que comes hoy en vez de lo que cocinas para el lote
+  const showMult = todayOnly ? 1 : cookMult
   const [swap, setSwap] = useState<{ orig: string; cur: string; grams: number } | null>(null)
   const subs = Object.entries(m.subs ?? {}).filter(([o, [n]]) => o !== n) // solo sustituciones, no cambios de cantidad
   const removed = Object.entries(m.subs ?? {}).filter(([o, [n, g]]) => o === n && g === 0).map(([o]) => o) // ingredientes quitados
   const fam = pors ? familyMeal(m, pors) : null
-  const divisor = m.factor * cookMult * (fam ? fam.plateTotal : 1) // convierte los gramos que ves en gramos por ración base
+  const divisor = m.factor * showMult * (fam ? fam.plateTotal : 1) // convierte los gramos que ves en gramos por ración base
   const [sharing, setSharing] = useState(false)
   return (
     <section className="win">
@@ -223,12 +225,17 @@ function MealCard({ m, pors, you, disliked, onSwap, onEdit, onReplace, fav, onFa
           </div>
         )}
         <div className="row between" style={{ alignItems: 'center', gap: 8 }}>
-          <h3 style={{ margin: 0 }}>Ingredientes {fam ? `(grupo${cookMult > 1 ? `, ${cookMult} días` : ''})` : cookMult > 1 ? `(para ${cookMult} raciones)` : '(1 ración)'}</h3>
+          <h3 style={{ margin: 0 }}>Ingredientes {fam ? `(grupo${showMult > 1 ? `, ${showMult} días` : ''})` : showMult > 1 ? `(para ${showMult} raciones)` : '(1 ración)'}</h3>
           <button className="iconbtn" aria-label="Compartir este plato" title="Compartir este plato" onClick={() => setSharing(true)}><ShareIcon /></button>
         </div>
         <div className="sub small" style={{ marginBottom: 4 }}>¿Usaste más o menos? Toca los gramos para cambiarlos (con 0 se quita). ¿Te falta algo? Toca ➕ para añadirlo o 🔁 para sustituirlo.{m.batchLabel ? ' Los cambios se aplican a todo el lote.' : ''}</div>
+        {m.batchLabel && m.cookToday && cookMult > 1 && (
+          <button className="btn sm ghost" style={{ marginBottom: 4 }} onClick={(e) => { e.preventDefault(); setTodayOnly(!todayOnly) }}>
+            {todayOnly ? '🔪 Ver lo que cocinas para varios días' : '🍽️ Ver solo lo que comes hoy'}
+          </button>
+        )}
         {(fam ? fam.ing.map((x) => [x.food, x.grams / m.factor, x.was] as [string, number, string?]) : mealIng(m)).map(([f, g, was]) => {
-          const grams = Math.round(g * m.factor * cookMult)
+          const grams = Math.round(g * m.factor * showMult)
           const hh = household(f, grams)
           const key = was ?? f
           const isExtra = !was && (m.extras ?? []).some(([x]) => x === f)
@@ -283,7 +290,7 @@ function MealCard({ m, pors, you, disliked, onSwap, onEdit, onReplace, fav, onFa
         {fam && Object.entries(fam.sides).map(([f, g]) => (
           <div key={f} className="row between small" style={{ padding: '4px 0' }}>
             <span className="grow">➕ {FOODS[f].name} <span className="sub">(guarnición, aparte)</span></span>
-            <span className="mono" style={{ textAlign: 'right' }}>{Math.round(g * cookMult)} g{household(f, g * cookMult) ? <><br /><span className="gold" style={{ fontSize: 11 }}>≈ {household(f, g * cookMult)}</span></> : ''}</span>
+            <span className="mono" style={{ textAlign: 'right' }}>{Math.round(g * showMult)} g{household(f, g * showMult) ? <><br /><span className="gold" style={{ fontSize: 11 }}>≈ {household(f, g * showMult)}</span></> : ''}</span>
           </div>
         ))}
         <h3 style={{ marginTop: 14 }}>Cómo se hace</h3>
