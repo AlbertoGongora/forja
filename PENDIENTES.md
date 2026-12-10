@@ -40,6 +40,9 @@ Lista viva de mejoras. Lo hecho se tacha y se anota la versión.
 - [x] ~~Entreno de la semana de inicio: el primer día de fuerza que queda usa la plantilla 1.~~ (v0.29.5)
 - [x] ~~＋ Añadir ejercicio en la sesión: solo esa sesión; cuenta en el progreso y no cambia las siguientes.~~ (v0.30.0)
 - [x] ~~Vuelta a la calma: 10 estiramientos nuevos; la sesión recomienda hasta 5 según los ejercicios trabajados y se añaden con un toque.~~ (v0.32.0)
+- [x] ~~Ficha de ejercicio: botón 🔎 Buscar en YouTube (y ▶ Vídeo tutorial si el ejercicio tiene uno elegido).~~ (v0.32.1)
+- [ ] Elegir vídeos tutoriales concretos para los ejercicios principales (campo `video`).
+- [ ] Cambiar el día de inicio desde Ajustes.
 - [x] ~~Lotes: botón para ver solo lo que comes hoy o lo que cocinas para varios días.~~ (v0.30.1)
 - [x] ~~Ampliar catálogo: 27 ejercicios nuevos de peso libre y CrossFit, todos con nombre en inglés. Solo se usan con ＋ Añadir ejercicio; las plantillas no cambian.~~ (v0.31.0)
 - [ ] Jefes con ilustración propia: Rey Gólem, Behemot, Titán y Leviatán (ahora usan el diseño base recoloreado). Canva limita las generaciones seguidas.

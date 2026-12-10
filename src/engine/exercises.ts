@@ -22,6 +22,7 @@ export interface Exercise {
   regress?: string // si cuesta o molesta
   progress?: string // cuando domines
   joints?: string // nota para articulaciones sensibles
+  video?: string // enlace a un vídeo tutorial elegido a mano (si falta, solo hay búsqueda)
 }
 
 export const EXERCISES: Exercise[] = [

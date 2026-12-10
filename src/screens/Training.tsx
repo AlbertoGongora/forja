@@ -313,6 +313,10 @@ export function ExerciseSheet({ id, onClose }: { id: string; onClose: () => void
         <div className="win-head"><h2>{ex.name}</h2><button className="btn sm ghost" onClick={onClose}>✕</button></div>
         <div className="sub small">{ex.muscles}</div>
         <div className="pill gold mt">{ex.cue}</div>
+        <div className="row mt" style={{ gap: 8, flexWrap: 'wrap' }}>
+          {ex.video && <a className="btn sm on" href={ex.video} target="_blank" rel="noopener noreferrer">▶ Vídeo tutorial</a>}
+          <a className="btn sm ghost" href={`https://www.youtube.com/results?search_query=${encodeURIComponent(`${ex.name} técnica`)}`} target="_blank" rel="noopener noreferrer">🔎 Buscar en YouTube</a>
+        </div>
         {ex.tempo && ex.tempo !== '—' && <div className="small mt"><b>Tempo:</b> <span className="mono gold">{ex.tempo}</span> <span className="sub">(bajada · pausa abajo · subida · pausa arriba, en segundos)</span></div>}
         <Sec t="Colocación" items={ex.setup} />
         <Sec t="Ejecución" items={ex.steps} />
