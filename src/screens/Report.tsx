@@ -78,11 +78,13 @@ export function LastWeekCard() {
 
 // Historial en Progreso
 export function ReportHistory() {
+  const { profile: p } = useApp()
   const [ws, setWs] = useState(mondayOf(today()))
   const r = useReport(ws)
   const isCurrent = ws === mondayOf(today())
+  const firstWs = mondayOf(p.createdAt ?? p.programStart) // no se puede ir antes de la semana en la que empezaste
   return (
-    <Win title="📜 Informes semanales" right={<div className="row"><button className="btn sm ghost" onClick={() => setWs(addDays(ws, -7))}>◀</button><button className="btn sm ghost" disabled={isCurrent} onClick={() => setWs(addDays(ws, 7))}>▶</button></div>}>
+    <Win title="📜 Informes semanales" right={<div className="row"><button className="btn sm ghost" disabled={ws <= firstWs} onClick={() => setWs(addDays(ws, -7))}>◀</button><button className="btn sm ghost" disabled={isCurrent} onClick={() => setWs(addDays(ws, 7))}>▶</button></div>}>
       {isCurrent && <div className="sub small" style={{ marginBottom: 6 }}>Semana en curso (provisional hasta el domingo).</div>}
       {r.hasData ? <ReportView r={r} /> : <div className="sub">Sin datos esa semana.</div>}
     </Win>

@@ -34,6 +34,7 @@ Lista viva de mejoras. Lo hecho se tacha y se anota la versión.
 - [x] ~~Quitar y añadir alimentos en cada comida: ✕ al editar (con confirmación: quitar y reajustar el resto, quitar sin reajustar, o sustituir si es la fuente principal de proteína), botón ➕ Añadir alimento y «volver a añadirlo».~~ (v0.27)
 - [x] ~~Empezar el menú en cualquier día: se pregunta en el alta (por defecto hoy); la primera semana cubre solo los días que quedan y los lotes se cocinan el primer día disponible. Los ciclos siguen siendo de lunes a lunes.~~ (v0.28)
 - [x] ~~El día de inicio vale para todo: entreno, jefe semanal (solo cuenta desde ese día) y XP. Aviso en el jefe cuando la semana es parcial.~~ (v0.29)
+- [x] ~~Informes semanales (Progreso): no se puede retroceder antes de la semana en la que empezaste.~~ (v0.29.2)
 - [ ] Jefes con ilustración propia: Rey Gólem, Behemot, Titán y Leviatán (ahora usan el diseño base recoloreado). Canva limita las generaciones seguidas.
 
 ## Ideas RPG (por prioridad)
