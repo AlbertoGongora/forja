@@ -85,17 +85,23 @@ const JOINTS: Joint[] = ['hombro', 'rodilla', 'espalda']
 
 function AddExercise({ onClose, onPick }: { onClose: () => void; onPick: (id: string) => void }) {
   const [q, setQ] = useState('')
-  const list = EXERCISES.filter((e) => e.name.toLowerCase().includes(q.trim().toLowerCase()))
+  const [kind, setKind] = useState<'todos' | 'fuerza' | 'cardio' | 'movilidad'>('todos')
+  const list = EXERCISES.filter((e) => e.pattern !== 'calentamiento' && (kind === 'todos' || e.kind === kind) && e.name.toLowerCase().includes(q.trim().toLowerCase()))
   return (
     <div className="overlay" onClick={onClose} style={{ alignItems: 'flex-start', overflowY: 'auto' }}>
       <div className="win" onClick={(e) => e.stopPropagation()} style={{ marginTop: 20 }}>
         <div className="win-head"><h2>＋ Añadir ejercicio</h2><button className="btn sm ghost" onClick={onClose}>✕</button></div>
         <div className="sub small">Solo se añade a esta sesión. Tu progreso lo tiene en cuenta; las siguientes sesiones no cambian.</div>
         <input placeholder="Buscar ejercicio…" value={q} onChange={(e) => setQ(e.target.value)} style={{ width: '100%', marginTop: 8 }} />
+        <div className="chips mt">
+          {([['todos', 'Todos'], ['fuerza', 'Fuerza'], ['cardio', 'Cardio'], ['movilidad', 'Movilidad']] as const).map(([k, l]) => (
+            <button key={k} className={`btn sm ${kind === k ? 'on' : 'ghost'}`} onClick={() => setKind(k)}>{l}</button>
+          ))}
+        </div>
         <div className="col mt" style={{ maxHeight: 320, overflowY: 'auto' }}>
           {list.map((e) => (
             <button key={e.id} className="btn ghost" style={{ textAlign: 'left', fontWeight: 400 }} onClick={() => onPick(e.id)}>
-              <b>{e.name}</b> <span className="sub small">· {e.kind}</span>
+              <b>{e.name}</b> <span className="sub small">· {e.muscles}</span>
             </button>
           ))}
           {list.length === 0 && <div className="sub small">Ningún ejercicio con ese nombre.</div>}

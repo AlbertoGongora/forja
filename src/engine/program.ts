@@ -151,7 +151,7 @@ export function extraBlock(p: Profile, exId: string, sessions: Session[], date: 
     kind: 'fuerza', exerciseId: exId, targetSets: ph.sets,
     repMin: iso ? 30 : ph.repMin, repMax: iso ? 45 : ph.repMax,
     targetRpe: ph.rpe, suggestedWeight: sug.weight, restSec: ph.restSec,
-    tempo: iso ? ex.tempo : ph.tempo, rir: ph.rir, method: ph.method,
+    tempo: iso || ex.tempo === 'explosivo' ? ex.tempo : ph.tempo, rir: ph.rir, method: ph.method,
     sets: Array.from({ length: ph.sets }, () => ({ reps: 0, weight: sug.weight ?? 0, done: false })),
     note: ['Añadido a mano', sug.reason].filter(Boolean).join(' · '),
   }
