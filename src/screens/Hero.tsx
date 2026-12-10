@@ -1,8 +1,8 @@
-import { today } from '../engine/dates'
+import { addDays, mondayOf, today } from '../engine/dates'
 import { Select, DateInput, type Opt } from '../Pickers'
 import { useRef, useState } from 'react'
 import { useApp } from '../store'
-import { Bar, Win } from '../ui'
+import { Bar, Win, ensurePlan } from '../ui'
 import { RARITY_ICON, BESTIARY_TIERS, WEEK_BOSSES } from '../engine/encounters'
 import { EPIC_UNLOCKS, TITLES } from '../engine/game'
 import { Sprite } from '../sprites'
@@ -282,6 +282,46 @@ export const ACTIVITY_OPTS: Opt<number>[] = [
   { value: 1.725, label: 'Alta', desc: 'Trabajo físico duro' },
 ]
 
+// Día de inicio: vale para menú, entreno, jefe semanal y XP
+function StartDay() {
+  const { profile: p, t, plans, meals, toast } = useApp()
+  const cur = p.mealStart ?? p.createdAt ?? p.programStart
+  const [pick, setPick] = useState<string | null>(null)
+  const apply = async (v: string) => {
+    const np: Profile = { ...p, mealStart: v, createdAt: v, programStart: mondayOf(v) }
+    await db.profile.update('me', { mealStart: v, createdAt: v, programStart: mondayOf(v) })
+    // El menú de la semana de inicio se rehace solo si aún no has registrado comidas en ella
+    const ws = mondayOf(v)
+    const logged = meals.some((m) => m.date >= ws && m.date <= addDays(ws, 6))
+    if (!logged) await ensurePlan(np, t, plans, v, true)
+    setPick(null)
+    toast(logged ? '📅 Inicio cambiado. El menú de esa semana se mantiene porque ya tiene comidas registradas.' : '📅 Inicio cambiado y menú de esa semana rehecho')
+  }
+  return (
+    <>
+      <label className="f mt">Día de inicio<DateInput title="Día de inicio" value={cur} min={addDays(today(), -30)} max={addDays(today(), 14)} onChange={(v) => v !== cur && setPick(v)} /></label>
+      <div className="sub small">Desde este día cuentan el menú, el entreno, el jefe semanal y la XP. Los ciclos siguen siendo de lunes a lunes.</div>
+      {pick && (
+        <div className="overlay" onClick={() => setPick(null)}>
+          <div className="win" onClick={(e) => e.stopPropagation()}>
+            <div className="win-head"><h2>📅 ¿Cambiar el inicio?</h2><button className="btn sm ghost" onClick={() => setPick(null)}>✕</button></div>
+            <div className="small">Del <b>{fmt(cur)}</b> al <b>{fmt(pick)}</b>.</div>
+            <ul className="small" style={{ paddingLeft: 18 }}>
+              {pick > cur
+                ? <li>Lo que registraste antes del {fmt(pick)} deja de contar para el jefe semanal y la XP de días completos.</li>
+                : <li>Los días entre el {fmt(pick)} y el {fmt(cur)} sin registros contarán como no hechos.</li>}
+              {mondayOf(pick) !== mondayOf(cur) && <li>Cambia el número de semana del programa (la fase de entreno).</li>}
+              <li>El menú de esa semana se rehace si aún no tiene comidas registradas.</li>
+            </ul>
+            <button className="btn on block mt" onClick={() => apply(pick)}>Cambiar inicio</button>
+            <button className="btn ghost block mt" onClick={() => setPick(null)}>Cancelar</button>
+          </div>
+        </div>
+      )}
+    </>
+  )
+}
+
 function Settings() {
   const { profile: p } = useApp()
   const [reset, setReset] = useState(false)
@@ -340,7 +380,7 @@ function Settings() {
         </details>
         <h3 style={{ marginTop: 14 }}>🩹 Lesiones</h3>
         <InjuryChips selected={p.injuries ?? legacyInjuries(p.sensitiveJoints)} onChange={(ids) => save({ injuries: ids, sensitiveJoints: [] })} />
-        <label className="f mt">Inicio del programa (lunes de la semana 1)<DateInput title="Inicio del programa" mondaysOnly value={p.programStart} onChange={(v) => save({ programStart: v })} /></label>
+        <StartDay />
         <details className="mt">
           <summary className="sub small">🚫 Ejercicios vetados ({p.bannedExercises.length}) — toca para editar</summary>
           <div className="col mt">
