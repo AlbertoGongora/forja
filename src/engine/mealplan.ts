@@ -145,10 +145,10 @@ export function applyReplace(plan: MealPlan, date: string, target: PlannedMeal, 
   const days = plan.days.map((d) => ({
     ...d,
     meals: d.meals.map((m) => {
-      if (wholeBatch && inLot(m)) return { ...next, batchLabel: m.batchLabel, cookToday: m.cookToday, subs: undefined }
+      if (wholeBatch && inLot(m)) return { ...next, batchLabel: m.batchLabel, cookToday: m.cookToday, subs: undefined, extras: undefined }
       if (d.date === date && m.slot === target.slot) {
         if (m.cookToday && m.batchLabel) passCook = true
-        return { ...next, batchLabel: undefined, cookToday: undefined, subs: undefined }
+        return { ...next, batchLabel: undefined, cookToday: undefined, subs: undefined, extras: undefined }
       }
       if (passCook && inLot(m)) { passCook = false; return { ...m, cookToday: true } }
       return m

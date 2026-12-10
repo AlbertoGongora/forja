@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import { useApp } from '../store'
 import { Win, ensurePlan, SLOT_ICON } from '../ui'
 import { addDays, dayShort, fmt, mondayOf, today } from '../engine/dates'
-import { REC, mealIng, mealMacros } from '../engine/recipes'
+import { REC, mealIng, mealMacros, removalCheck, removeIng, restoreIng, addIng } from '../engine/recipes'
 import { FOODS, household, substitutes } from '../engine/foods'
 import { db } from '../db'
 import { Countdown, stepMinutes } from '../timer'
@@ -105,7 +105,11 @@ export function Food() {
               }}>📌 {day.pinned ? 'Fijado' : 'Fijar día'}</button>
             </div>
           )}
-          {day.meals.map((m) => <MealCard key={m.slot + m.recipeId} m={m} onReplace={() => setReplace(m)} fav={(p.favRecipes ?? []).includes(m.recipeId)} onFav={() => toggleFav(m.recipeId)} pors={mode === 'familia' ? pors : null} you={p.name} disliked={p.dislikedFoods} onSwap={async (orig, sub, batch, msg) => {
+          {day.meals.map((m) => <MealCard key={m.slot + m.recipeId} m={m} onEdit={async (mut, batch, msg) => {
+            await changeMeal(plan!, day.date, m, mut, batch)
+            toast(msg ?? 'Comida actualizada')
+            checkpoint()
+          }} onReplace={() => setReplace(m)} fav={(p.favRecipes ?? []).includes(m.recipeId)} onFav={() => toggleFav(m.recipeId)} pors={mode === 'familia' ? pors : null} you={p.name} disliked={p.dislikedFoods} onSwap={async (orig, sub, batch, msg) => {
             await swapIngredient(plan!, day.date, m, orig, sub, batch)
             toast(msg ?? (sub ? '🔁 Ingrediente cambiado' : 'Ingrediente original restaurado'))
             checkpoint()
@@ -123,16 +127,12 @@ export function Food() {
   )
 }
 
-async function swapIngredient(plan: MealPlan, date: string, target: PlannedMeal, orig: string, sub: [string, number] | null, batch: boolean) {
+async function changeMeal(plan: MealPlan, date: string, target: PlannedMeal, mut: (m: PlannedMeal) => PlannedMeal, batch: boolean) {
   const days = plan.days.map((d) => ({
     ...d,
     meals: d.meals.map((m) => {
       const hit = (d.date === date && m.slot === target.slot) || (batch && !!target.batchLabel && m.batchLabel === target.batchLabel && m.recipeId === target.recipeId)
-      if (!hit) return m
-      const subs = { ...(m.subs ?? {}) }
-      if (sub) subs[orig] = sub
-      else delete subs[orig]
-      return { ...m, subs }
+      return hit ? mut(m) : m
     }),
   }))
   const updated = { ...plan, days }
@@ -148,23 +148,42 @@ async function swapIngredient(plan: MealPlan, date: string, target: PlannedMeal,
     }
 }
 
-function MealCard({ m, pors, you, disliked, onSwap, onReplace, fav, onFav }: { m: PlannedMeal; pors: Portion[] | null; you: string; disliked: string[]; onReplace: () => void; fav: boolean; onFav: () => void; onSwap: (orig: string, sub: [string, number] | null, batch: boolean, msg?: string) => void }) {
+async function swapIngredient(plan: MealPlan, date: string, target: PlannedMeal, orig: string, sub: [string, number] | null, batch: boolean) {
+  await changeMeal(plan, date, target, (m) => {
+    const subs = { ...(m.subs ?? {}) }
+    if (sub) subs[orig] = sub
+    else delete subs[orig]
+    return { ...m, subs }
+  }, batch)
+}
+
+function MealCard({ m, pors, you, disliked, onSwap, onEdit, onReplace, fav, onFav }: { m: PlannedMeal; pors: Portion[] | null; you: string; disliked: string[]; onReplace: () => void; fav: boolean; onFav: () => void; onSwap: (orig: string, sub: [string, number] | null, batch: boolean, msg?: string) => void; onEdit: (mut: (m: PlannedMeal) => PlannedMeal, batch: boolean, msg?: string) => void }) {
   const r = REC[m.recipeId]
   const [open, setOpen] = useState(true)
   const [editing, setEditing] = useState<string | null>(null)
   const [val, setVal] = useState('')
+  const [removing, setRemoving] = useState<{ key: string; f: string; grams: number } | null>(null)
+  const [adding, setAdding] = useState(false)
   const mac = mealMacros(m)
   const batchDays = m.batchLabel?.includes('lun-mié') || m.batchLabel?.includes('jue-sáb') ? 3 : m.batchLabel ? 2 : 1
   const cookMult = m.cookToday && m.batchLabel ? batchDays : 1
   const [swap, setSwap] = useState<{ orig: string; cur: string; grams: number } | null>(null)
   const subs = Object.entries(m.subs ?? {}).filter(([o, [n]]) => o !== n) // solo sustituciones, no cambios de cantidad
+  const removed = Object.entries(m.subs ?? {}).filter(([o, [n, g]]) => o === n && g === 0).map(([o]) => o) // ingredientes quitados
   const fam = pors ? familyMeal(m, pors) : null
+  const divisor = m.factor * cookMult * (fam ? fam.plateTotal : 1) // convierte los gramos que ves en gramos por ración base
   const [sharing, setSharing] = useState(false)
   return (
     <section className="win">
       {sharing && <ShareSheet title={`Compartir ${m.slot}`} build={(l) => mealShareText(m, pors, you, l) + '\n\n_Hecho con Forja_'} onClose={() => setSharing(false)} />}
       {swap && <SwapModal orig={swap.orig} cur={swap.cur} baseGrams={REC[m.recipeId].ing.find(([f]) => f === swap.orig)![1]} factor={m.factor} disliked={disliked} batch={!!m.batchLabel}
         onClose={() => setSwap(null)} onPick={(sub, batch) => { onSwap(swap.orig, sub, batch); setSwap(null) }} />}
+      {removing && <RemoveConfirm m={m} itemKey={removing.key} food={removing.f} grams={removing.grams}
+        onClose={() => setRemoving(null)}
+        onConfirm={(reajustar) => { onEdit((mm) => removeIng(mm, removing.key, reajustar), !!m.batchLabel, `🗑 ${FOODS[removing.f].name} quitado${reajustar ? ' · resto reajustado' : ''}`); setRemoving(null) }}
+        onSubstitute={() => { setSwap({ orig: removing.key, cur: removing.f, grams: removing.grams }); setRemoving(null) }} />}
+      {adding && <AddFoodModal m={m} divisor={divisor} onClose={() => setAdding(false)}
+        onAdd={(f, perServing) => { onEdit((mm) => addIng(mm, f, perServing), !!m.batchLabel, `➕ ${FOODS[f].name} añadido`); setAdding(false) }} />}
       <details open={open} onToggle={(e) => setOpen((e.currentTarget as HTMLDetailsElement).open)}>
         <summary>
           <div className="sub small">{SLOT_ICON[m.slot]} {m.slot.toUpperCase()} · {r.cuisine} · {r.minutes} min {m.batchLabel && <span className="pill gold">{m.batchLabel}</span>}</div>
@@ -205,29 +224,32 @@ function MealCard({ m, pors, you, disliked, onSwap, onReplace, fav, onFav }: { m
           <h3 style={{ margin: 0 }}>Ingredientes {fam ? `(grupo${cookMult > 1 ? `, ${cookMult} días` : ''})` : cookMult > 1 ? `(para ${cookMult} raciones)` : '(1 ración)'}</h3>
           <button className="iconbtn" aria-label="Compartir este plato" title="Compartir este plato" onClick={() => setSharing(true)}><ShareIcon /></button>
         </div>
-        <div className="sub small" style={{ marginBottom: 4 }}>¿Usaste más o menos? Toca los gramos para cambiarlos. ¿Te falta algo? Toca 🔁 para sustituirlo.{m.batchLabel ? ' Los cambios se aplican a todo el lote.' : ''}</div>
+        <div className="sub small" style={{ marginBottom: 4 }}>¿Usaste más o menos? Toca los gramos para cambiarlos (con 0 se quita). ¿Te falta algo? Toca ➕ para añadirlo o 🔁 para sustituirlo.{m.batchLabel ? ' Los cambios se aplican a todo el lote.' : ''}</div>
         {(fam ? fam.ing.map((x) => [x.food, x.grams / m.factor, x.was] as [string, number, string?]) : mealIng(m)).map(([f, g, was]) => {
           const grams = Math.round(g * m.factor * cookMult)
           const hh = household(f, grams)
           const key = was ?? f
+          const isExtra = !was && (m.extras ?? []).some(([x]) => x === f)
           const baseG = REC[m.recipeId].ing.find(([x]) => x === key)?.[1] ?? 0
           const edited = !!m.subs?.[key] && m.subs[key][0] === f && m.subs[key][1] !== baseG
-          const divisor = m.factor * cookMult * (fam ? fam.plateTotal : 1)
           const save = () => {
             const n = Number(val.replace(',', '.'))
             setEditing(null)
             if (!val || isNaN(n) || n < 0) return
+            if (n === 0) return setRemoving({ key, f, grams })
             const perServing = Math.round((n / divisor) * 10) / 10
+            if (isExtra) return onEdit((mm) => ({ ...mm, extras: (mm.extras ?? []).map(([x, gg]) => (x === f ? [x, perServing] as [string, number] : [x, gg] as [string, number])) }), !!m.batchLabel, `✎ ${FOODS[f].name}: ${Math.round(n)} g`)
             onSwap(key, perServing === baseG && f === key ? null : [f, perServing], !!m.batchLabel, `✎ ${FOODS[f].name}: ${Math.round(n)} g · macros recalculadas`)
           }
           return (
             <div key={key} className="row between small" style={{ padding: '4px 0', gap: 8 }}>
-              <span className="grow">{FOODS[f].name}{was && <span className="gold small"> (en vez de {FOODS[was].name.toLowerCase()})</span>}</span>
+              <span className="grow">{FOODS[f].name}{was && <span className="gold small"> (en vez de {FOODS[was].name.toLowerCase()})</span>}{isExtra && <span className="gold small"> (añadido)</span>}</span>
               {editing === key ? (
                 <span className="row" style={{ gap: 4 }} onClick={(e) => e.preventDefault()}>
                   <input type="number" inputMode="decimal" autoFocus value={val} onChange={(e) => setVal(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && save()} style={{ width: 72, padding: '4px 6px' }} />
                   <span className="mono">g</span>
                   <button className="btn sm on" aria-label="Guardar cantidad" onClick={save}>✔</button>
+                  <button className="btn sm ghost" style={{ padding: '6px 9px' }} aria-label="Quitar alimento" title="Quitar alimento" onClick={(e) => { e.preventDefault(); setEditing(null); setRemoving({ key, f, grams }) }}>✕</button>
                 </span>
               ) : (
                 <button className="qty" style={{ color: edited ? 'var(--mp)' : 'inherit' }}
@@ -240,6 +262,15 @@ function MealCard({ m, pors, you, disliked, onSwap, onReplace, fav, onFav }: { m
             </div>
           )
         })}
+        {removed.map((k) => (
+          <div key={k} className="row between small" style={{ padding: '4px 0', gap: 8 }}>
+            <span className="grow sub" style={{ textDecoration: 'line-through' }}>{FOODS[k].name} <span style={{ textDecoration: 'none' }}>(quitado)</span></span>
+            <button className="btn sm ghost" style={{ padding: '6px 9px' }} onClick={(e) => { e.preventDefault(); onEdit((mm) => restoreIng(mm, k), !!m.batchLabel, `${FOODS[k].name} vuelve al menú`) }}>↩ Volver a añadirlo</button>
+          </div>
+        ))}
+        <div style={{ margin: '6px 0' }}>
+          <button className="btn sm ghost" onClick={(e) => { e.preventDefault(); setAdding(true) }}>➕ Añadir alimento</button>
+        </div>
         {m.side && (
           <div className="row between small" style={{ padding: '4px 0' }}>
             <span className="grow">➕ {FOODS[m.side[0]].name} <span className="sub">(tu guarnición de hidratos, aparte)</span></span>
@@ -254,6 +285,7 @@ function MealCard({ m, pors, you, disliked, onSwap, onReplace, fav, onFav }: { m
           </div>
         ))}
         <h3 style={{ marginTop: 14 }}>Cómo se hace</h3>
+        {removed.length > 0 && <div className="sub small" style={{ marginBottom: 6 }}>ℹ️ Los pasos son los de la receta original: si quitaste algo, sáltate ese paso.</div>}
         {(() => { const sides = [...new Set([...(fam ? Object.keys(fam.sides) : []), ...(m.side ? [m.side[0]] : [])])]; return sides.length > 0 && <div className="small gold" style={{ marginBottom: 6 }}>➕ Guarnición: {sides.map((f) => SIDE_HOW[f]).join(' ')}</div> })()}
         {subs.length > 0 && <div className="small gold" style={{ marginBottom: 6 }}>🔁 En los pasos, usa {subs.map(([o, [n]]) => `${FOODS[n].name.toLowerCase()} donde ponga ${FOODS[o].name.toLowerCase()}`).join('; ')}.</div>}
         <ol className="small" style={{ paddingLeft: 20, margin: 0 }}>{r.steps.map((s, i) => {
@@ -263,6 +295,74 @@ function MealCard({ m, pors, you, disliked, onSwap, onReplace, fav, onFav }: { m
         {r.batch && <div className="small ok mt">📦 Conservación: táper hermético en la nevera hasta 3 días. Recalienta 2-3 min en el micro, tapado.</div>}
       </details>
     </section>
+  )
+}
+
+function RemoveConfirm({ m, itemKey, food, grams, onClose, onConfirm, onSubstitute }: { m: PlannedMeal; itemKey: string; food: string; grams: number; onClose: () => void; onConfirm: (reajustar: boolean) => void; onSubstitute: () => void }) {
+  const check = removalCheck(m, itemKey)
+  const before = mealMacros(m)
+  const after = mealMacros(removeIng(m, itemKey, false))
+  const reaj = mealMacros(removeIng(m, itemKey, true))
+  const isBase = REC[m.recipeId].ing.some(([x]) => x === itemKey)
+  const name = FOODS[food].name.toLowerCase()
+  return (
+    <div className="overlay" onClick={onClose} style={{ alignItems: 'flex-start', overflowY: 'auto' }}>
+      <div className="win" onClick={(e) => e.stopPropagation()} style={{ marginTop: 20 }}>
+        <div className="win-head"><h2>🗑 ¿Quitar {name}?</h2><button className="btn sm ghost" onClick={onClose}>✕</button></div>
+        <div className="small">Ahora mismo: <b>{grams} g</b> en este plato. El plato queda en {before.kcal} kcal · P{before.protein}.</div>
+        {check === 'ok' && (
+          <>
+            <div className="sub small mt">Reajustar sube un poco el resto de cantidades para cubrir lo que aporta {name}: quedaría en {reaj.kcal} kcal · P{reaj.protein}.</div>
+            <button className="btn on block mt" onClick={() => onConfirm(true)}>Quitar y reajustar el resto</button>
+          </>
+        )}
+        {check === 'protein' && <div className="sub small mt">Es la fuente principal de proteína de este plato. Si la quitas, reajustar daría cantidades raras: lo mejor es sustituirla por otra.</div>}
+        {check === 'big' && <div className="sub small mt">Reajustar subiría demasiado las demás cantidades.</div>}
+        {check !== 'ok' && isBase && <button className="btn on block mt" onClick={onSubstitute}>🔁 Sustituir por otro alimento</button>}
+        <button className="btn ghost block mt" onClick={() => onConfirm(false)}>Quitar sin reajustar <span className="sub small">· quedaría en {after.kcal} kcal · P{after.protein}</span></button>
+        <button className="btn ghost block mt" onClick={onClose}>Cancelar</button>
+      </div>
+    </div>
+  )
+}
+
+function AddFoodModal({ m, divisor, onClose, onAdd }: { m: PlannedMeal; divisor: number; onClose: () => void; onAdd: (food: string, perServing: number) => void }) {
+  const [q, setQ] = useState('')
+  const [food, setFood] = useState<string | null>(null)
+  const [val, setVal] = useState('50')
+  // no se puede añadir lo que ya está en la comida ni lo que has quitado (para volverlo a poner usa ↩)
+  const taken = new Set([...mealIng(m).map(([f]) => f), ...Object.entries(m.subs ?? {}).filter(([o, [n, g]]) => o === n && g === 0).map(([o]) => o)])
+  const term = q.trim().toLowerCase()
+  const names = Object.keys(FOODS).filter((k) => !taken.has(k) && FOODS[k].name.toLowerCase().includes(term)).slice(0, 40)
+  const n = Number(val.replace(',', '.'))
+  const ok = !!food && n > 0
+  const perRacion = ok ? (n / divisor) * m.factor : 0 // gramos que suma a una ración
+  return (
+    <div className="overlay" onClick={onClose} style={{ alignItems: 'flex-start', overflowY: 'auto' }}>
+      <div className="win" onClick={(e) => e.stopPropagation()} style={{ marginTop: 20 }}>
+        <div className="win-head"><h2>➕ Añadir alimento</h2><button className="btn sm ghost" onClick={onClose}>✕</button></div>
+        <div className="sub small">Se añade a esta comida. Después puedes ajustar las demás cantidades a mano.</div>
+        <input placeholder="Buscar alimento…" value={q} onChange={(e) => setQ(e.target.value)} style={{ width: '100%', marginTop: 8 }} />
+        <div className="col mt" style={{ maxHeight: 260, overflowY: 'auto' }}>
+          {names.map((k) => (
+            <button key={k} className={`btn ghost ${food === k ? 'on' : ''}`} style={{ textAlign: 'left', fontWeight: 400 }}
+              onClick={() => { setFood(k); setVal(FOODS[k].unit ? String(FOODS[k].unit!.g) : '50') }}>{FOODS[k].name}</button>
+          ))}
+          {names.length === 0 && <div className="sub small">Ningún alimento con ese nombre.</div>}
+        </div>
+        {food && (
+          <>
+            <div className="row mt" style={{ gap: 8, alignItems: 'center' }}>
+              <span className="grow"><b>{FOODS[food].name}</b></span>
+              <input type="number" inputMode="decimal" aria-label="Gramos" value={val} onChange={(e) => setVal(e.target.value)} style={{ width: 80 }} />
+              <span className="mono">g</span>
+            </div>
+            {ok && <div className="small mono sub">+{Math.round((FOODS[food].kcal * perRacion) / 100)} kcal · +{Math.round((FOODS[food].p * perRacion) / 100)} g de proteína por ración</div>}
+            <button className="btn on block mt" disabled={!ok} onClick={() => onAdd(food, Math.round((n / divisor) * 10) / 10)}>Añadir</button>
+          </>
+        )}
+      </div>
+    </div>
   )
 }
 

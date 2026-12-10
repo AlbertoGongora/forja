@@ -132,7 +132,8 @@ export interface PlannedMeal {
   factor: number // multiplicador de la ración base
   batchLabel?: string // "Lote A (lun-mié)"
   cookToday?: boolean
-  subs?: Record<string, [string, number]> // ingrediente original → [sustituto, gramos por ración]
+  subs?: Record<string, [string, number]> // ingrediente original → [sustituto, gramos por ración]; gramos 0 = quitado
+  extras?: [string, number][] // alimentos añadidos a mano: [alimento, gramos por ración base]
   side?: [string, number] // guarnición de hidratos para ti si no haces keto: [alimento, gramos]
   fatTrim?: number // fracción de grasa añadida (aceite, mantequilla, nata) que se quita en low-carb/normal
 }

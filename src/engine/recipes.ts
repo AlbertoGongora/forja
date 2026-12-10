@@ -275,7 +275,65 @@ export const ADDED_FATS = ['aceite', 'mantequilla', 'nata']
 export function mealIng(m: PlannedMeal): [string, number, string?][] {
   // subs[f] = [alimento, gramos]: si el alimento es otro, es una sustitución; si es el mismo, solo cambia la cantidad
   const trim = (f: string, g: number) => (m.fatTrim && ADDED_FATS.includes(f) ? Math.round(g * (1 - m.fatTrim) * 10) / 10 : g)
-  return REC[m.recipeId].ing.map(([f, g]) => (m.subs?.[f] ? (m.subs[f][0] === f ? [f, m.subs[f][1]] : [m.subs[f][0], m.subs[f][1], f]) : [f, trim(f, g)]))
+  const base = REC[m.recipeId].ing.map(([f, g]): [string, number, string?] => (m.subs?.[f] ? (m.subs[f][0] === f ? [f, m.subs[f][1]] : [m.subs[f][0], m.subs[f][1], f]) : [f, trim(f, g)]))
+  const added = (m.extras ?? []).map(([f, g]): [string, number, string?] => [f, g])
+  return [...base, ...added].filter(([, g]) => g > 0) // 0 g = quitado: no aparece en la lista
+}
+
+// ===== Quitar, añadir y reajustar ingredientes de una comida =====
+const kcalOf = (f: string, g: number) => (FOODS[f].kcal * g) / 100
+const protOf = (f: string, g: number) => (FOODS[f].p * g) / 100
+const roundG = (x: number) => (x >= 20 ? Math.round(x / 5) * 5 : Math.round(x * 10) / 10)
+
+function ingRows(m: PlannedMeal) {
+  return mealIng(m).map(([f, g, was]) => ({ f, g, key: was ?? f, extra: !was && (m.extras ?? []).some(([x]) => x === f) }))
+}
+
+/** Si se puede reajustar el resto al quitar un ingrediente: 'ok', 'protein' (es la fuente principal de proteína) o 'big' (habría que subir demasiado las demás cantidades) */
+export function removalCheck(m: PlannedMeal, key: string): 'ok' | 'protein' | 'big' {
+  const rows = ingRows(m)
+  const target = rows.find((r) => r.key === key)
+  if (!target) return 'ok'
+  const totP = rows.reduce((a, r) => a + protOf(r.f, r.g), 0)
+  if (totP > 0 && protOf(target.f, target.g) >= 0.4 * totP) return 'protein'
+  const restK = rows.filter((r) => r !== target).reduce((a, r) => a + kcalOf(r.f, r.g), 0)
+  if (restK <= 0) return 'big'
+  if ((restK + kcalOf(target.f, target.g)) / restK > 1.6) return 'big'
+  return 'ok'
+}
+
+/** Quita un ingrediente. Con reajustar, sube proporcionalmente el resto para no perder las kcal del ingrediente quitado. */
+export function removeIng(m: PlannedMeal, key: string, reajustar: boolean): PlannedMeal {
+  const rows = ingRows(m)
+  const target = rows.find((r) => r.key === key)
+  if (!target) return m
+  const subs = { ...(m.subs ?? {}) }
+  let extras = [...(m.extras ?? [])]
+  if (target.extra) extras = extras.filter(([x]) => x !== target.f)
+  else subs[key] = [key, 0]
+  if (reajustar && removalCheck(m, key) === 'ok') {
+    const rest = rows.filter((r) => r !== target)
+    const restK = rest.reduce((a, r) => a + kcalOf(r.f, r.g), 0)
+    const scale = (restK + kcalOf(target.f, target.g)) / restK
+    for (const r of rest) {
+      const ng = roundG(r.g * scale)
+      if (r.extra) extras = extras.map(([x, g]) => (x === r.f ? [x, ng] as [string, number] : [x, g] as [string, number]))
+      else subs[r.key] = [r.f, ng]
+    }
+  }
+  return { ...m, subs, extras: extras.length ? extras : undefined }
+}
+
+/** Vuelve a poner un ingrediente quitado en su cantidad original */
+export function restoreIng(m: PlannedMeal, key: string): PlannedMeal {
+  const subs = { ...(m.subs ?? {}) }
+  delete subs[key]
+  return { ...m, subs }
+}
+
+/** Añade un alimento a la comida (gramos por ración base) */
+export function addIng(m: PlannedMeal, food: string, grams: number): PlannedMeal {
+  return { ...m, extras: [...(m.extras ?? []), [food, grams] as [string, number]] }
 }
 export function mealMacros(m: PlannedMeal): Macros {
   const plate = ingMacros(mealIng(m), m.factor)

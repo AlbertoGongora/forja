@@ -31,6 +31,7 @@ Lista viva de mejoras. Lo hecho se tacha y se anota la versión.
 - [x] ~~Compartir menú del día, un plato o una receta (simplificada o con explicación, con calorías y macros; cantidades según Solo yo / Grupo). «Familia» pasa a llamarse «Grupo».~~ (v0.24)
 - [x] ~~Desplegables y calendario propios con el estilo de la app (Ajustes, crear personaje, Hogar, Progreso, Deportes, RIR); sin flechitas en los números.~~ (v0.25)
 - [x] ~~Sprites HD estilo JRPG moderno: 12 héroes (clase × sexo, 6 variantes de color), 31 monstruos base con recoloreado y jefes a 96 px, mismo tamaño en pantalla.~~ (v0.26)
+- [x] ~~Quitar y añadir alimentos en cada comida: ✕ al editar (con confirmación: quitar y reajustar el resto, quitar sin reajustar, o sustituir si es la fuente principal de proteína), botón ➕ Añadir alimento y «volver a añadirlo».~~ (v0.27)
 - [ ] Jefes con ilustración propia: Rey Gólem, Behemot, Titán y Leviatán (ahora usan el diseño base recoloreado). Canva limita las generaciones seguidas.
 
 ## Ideas RPG (por prioridad)
