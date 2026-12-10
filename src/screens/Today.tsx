@@ -144,7 +144,7 @@ export function Today({ go }: { go: (tab: string, date?: string) => void }) {
       <ActivityPanel date={d} compact />
 
       <Win title="🍖 Raciones de hoy" right={<span className="sub small mono">{Math.round(diet?.kcal ?? 0)}/{t.kcal + bonusKcal} kcal · {Math.round(diet?.carbs ?? 0)}/{t.carbLimit} g HC</span>}>
-        {!menu && <div className="sub">Preparando el menú…</div>}
+        {!menu && <div className="sub">{p.mealStart && d < p.mealStart ? `Tu menú empieza el ${p.mealStart.split('-').reverse().join('/')}.` : 'Preparando el menú…'}</div>}
         {menu?.meals.map((m) => {
           const r = REC[m.recipeId]
           const mac = mealMacros(m)

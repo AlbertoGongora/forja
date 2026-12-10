@@ -122,7 +122,7 @@ export function replaceOptions(p: Profile, t: Targets, day: DayMenu, target: Pla
     const sideK = side ? (FOODS[side[0]].kcal * side[1]) / 100 : 0
     const unit = mealMacros({ slot: target.slot, recipeId: rec.id, factor: 1, fatTrim: target.fatTrim }).kcal
     const factor = round(clamp((cur.kcal - sideK) / unit, 0.5, 2))
-    const meal: PlannedMeal = { slot: target.slot, recipeId: rec.id, factor, side, fatTrim: target.fatTrim, batchLabel: wholeBatch ? target.batchLabel : undefined, cookToday: wholeBatch ? target.cookToday : undefined }
+    const meal: PlannedMeal = { slot: target.slot, recipeId: rec.id, factor, side, fatTrim: target.fatTrim, batchLabel: wholeBatch ? target.batchLabel : undefined, cookToday: wholeBatch ? target.cookToday : undefined, batchDays: wholeBatch ? target.batchDays : undefined }
     const mac = mealMacros(meal)
     const dayCarbs = round(restMac.netCarbs + mac.netCarbs)
     const dayProtein = Math.round(restMac.protein + mac.protein)
@@ -145,7 +145,7 @@ export function applyReplace(plan: MealPlan, date: string, target: PlannedMeal, 
   const days = plan.days.map((d) => ({
     ...d,
     meals: d.meals.map((m) => {
-      if (wholeBatch && inLot(m)) return { ...next, batchLabel: m.batchLabel, cookToday: m.cookToday, subs: undefined, extras: undefined }
+      if (wholeBatch && inLot(m)) return { ...next, batchLabel: m.batchLabel, cookToday: m.cookToday, batchDays: m.batchDays, subs: undefined, extras: undefined }
       if (d.date === date && m.slot === target.slot) {
         if (m.cookToday && m.batchLabel) passCook = true
         return { ...next, batchLabel: undefined, cookToday: undefined, subs: undefined, extras: undefined }
@@ -312,7 +312,7 @@ const ORDER: MealSlot[] = ['desayuno', 'comida', 'snack', 'cena']
 const sortMeals = (ms: PlannedMeal[]) => [...ms].sort((a, b) => ORDER.indexOf(a.slot) - ORDER.indexOf(b.slot))
 const LOT_A = 'Lote A (lun-mié)', LOT_B = 'Lote B (jue-sáb)', LOT_C = 'Lote C (mié-jue)'
 
-export function generatePlan(p: Profile, t: Targets, weekStart: string, seed = Date.now(), o: MenuOpts = {}): MealPlan {
+export function generatePlan(p: Profile, t: Targets, weekStart: string, seed = Date.now(), o: MenuOpts = {}, from = weekStart): MealPlan {
   const r = rng(seed)
   const pools = buildPools(p, r, o)
   const { batchLunch, U, fav } = pools
@@ -323,14 +323,21 @@ export function generatePlan(p: Profile, t: Targets, weekStart: string, seed = D
   const oneFav = favCap(pools) === 1 && (fav.has(lotA.id) || fav.has(lotB.id))
   const lotDinner = batchLunch.find((x) => x !== lotA && x !== lotB && !(oneFav && fav.has(x.id))) ?? batchLunch.find((x) => x !== lotA && x !== lotB) ?? lotA
 
+  // Si empiezas a mitad de semana, solo se planifican los días desde 'from'. Cada lote se cocina el primer día que queda y cubre los días que quedan de él.
+  const inRange = (i: number) => addDays(weekStart, i) >= from
+  const lotDays = (idx: number[]) => idx.filter(inRange)
+  const cookA = lotDays([0, 1, 2])[0], nA = lotDays([0, 1, 2]).length
+  const cookB = lotDays([3, 4, 5])[0], nB = lotDays([3, 4, 5]).length
+  const cookC = lotDays([2, 3])[0], nC = lotDays([2, 3]).length
   const plan: { date: string; fixed: PlannedMeal[] }[] = []
   for (let i = 0; i < 7; i++) {
+    if (!inRange(i)) continue
     const fixed: PlannedMeal[] = []
     if (p.batchCooking && i < 6) {
       const lunch = i < 3 ? lotA : lotB
-      fixed.push({ slot: 'comida', recipeId: lunch.id, factor: factorFor(lunch, 'comida', t.kcal), batchLabel: i < 3 ? LOT_A : LOT_B, cookToday: i === 0 || i === 3 })
+      fixed.push({ slot: 'comida', recipeId: lunch.id, factor: factorFor(lunch, 'comida', t.kcal), batchLabel: i < 3 ? LOT_A : LOT_B, cookToday: i === (i < 3 ? cookA : cookB), batchDays: i < 3 ? nA : nB })
     }
-    if (p.batchCooking && (i === 2 || i === 3)) fixed.push({ slot: 'cena', recipeId: lotDinner.id, factor: factorFor(lotDinner, 'cena', t.kcal), batchLabel: LOT_C, cookToday: i === 2 })
+    if (p.batchCooking && (i === 2 || i === 3)) fixed.push({ slot: 'cena', recipeId: lotDinner.id, factor: factorFor(lotDinner, 'cena', t.kcal), batchLabel: LOT_C, cookToday: i === cookC, batchDays: nC })
     plan.push({ date: addDays(weekStart, i), fixed })
   }
   const usedFavs = new Set(plan.flatMap((d) => d.fixed.map((m) => m.recipeId)).filter((id) => fav.has(id)))
@@ -422,7 +429,7 @@ export function rebuildPlan(p: Profile, t: Targets, plan: MealPlan, logs: MealLo
       }
       if (m.batchLabel && newLotRecipe[m.batchLabel]) {
         const rec = newLotRecipe[m.batchLabel]
-        const nm: PlannedMeal = { slot: m.slot, recipeId: rec.id, factor: factorFor(rec, m.slot, t.kcal), batchLabel: m.batchLabel, cookToday: m.cookToday }
+        const nm: PlannedMeal = { slot: m.slot, recipeId: rec.id, factor: factorFor(rec, m.slot, t.kcal), batchLabel: m.batchLabel, cookToday: m.cookToday, batchDays: m.batchDays }
         fixed.push(nm); rebuilt++
         const mm = macrosOf(U, [nm]); fixedMac = { kcal: fixedMac.kcal + mm.kcal, protein: fixedMac.protein + mm.protein, netCarbs: fixedMac.netCarbs + mm.netCarbs, fat: fixedMac.fat + mm.fat }
       }

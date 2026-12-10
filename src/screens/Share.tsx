@@ -34,7 +34,7 @@ function stepsText(r: Recipe, extra: string[]): string[] {
 export function mealShareText(m: PlannedMeal, pors: Portion[] | null, you: string, level: ShareLevel, withSlot = true): string {
   const r = REC[m.recipeId]
   const mac = mealMacros(m)
-  const batchDays = m.batchLabel?.includes('lun-mié') || m.batchLabel?.includes('jue-sáb') ? 3 : m.batchLabel ? 2 : 1
+  const batchDays = m.batchDays ?? (m.batchLabel?.includes('lun-mié') || m.batchLabel?.includes('jue-sáb') ? 3 : m.batchLabel ? 2 : 1)
   const cookMult = m.cookToday && m.batchLabel ? batchDays : 1
   const fam = pors ? familyMeal(m, pors) : null
   const L: string[] = []

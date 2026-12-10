@@ -18,6 +18,7 @@ export interface Profile {
   goal: 'perder' | 'mantener' | 'ganar'
   trainingDays: number[] // 0=domingo … 6=sábado
   programStart: string // lunes de la semana 1
+  mealStart?: string // primer día del menú; si no es lunes, el primer menú cubre solo lo que queda de semana
   experience?: 'nuevo' | 'reinicio' | 'activo' // salta fases iniciales si ya entrena
   weekOffset?: number // semanas de programa que se saltan
   sensitiveJoints: Joint[] // (heredado) ahora se deriva de injuries
@@ -132,6 +133,7 @@ export interface PlannedMeal {
   factor: number // multiplicador de la ración base
   batchLabel?: string // "Lote A (lun-mié)"
   cookToday?: boolean
+  batchDays?: number // días que cubre el lote (si falta, se deduce de la etiqueta)
   subs?: Record<string, [string, number]> // ingrediente original → [sustituto, gramos por ración]; gramos 0 = quitado
   extras?: [string, number][] // alimentos añadidos a mano: [alimento, gramos por ración base]
   side?: [string, number] // guarnición de hidratos para ti si no haces keto: [alimento, gramos]

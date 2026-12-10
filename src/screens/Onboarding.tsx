@@ -13,7 +13,7 @@ import { MemberForm } from './Household'
 import { memberDiet, memberKcal } from '../engine/household'
 import { Sprite } from '../sprites'
 import type { Member } from '../types'
-import { ageFrom, mondayOf, today } from '../engine/dates'
+import { addDays, ageFrom, mondayOf, today } from '../engine/dates'
 import { targets } from '../engine/nutrition'
 import type { Profile } from '../types'
 
@@ -55,7 +55,8 @@ export function Onboarding() {
   ]
 
   const finish = async () => {
-    const final: Profile = { ...p, household: group === 'si' ? p.household : [], menuMode: group === 'si' ? p.menuMode : 'solo', name: p.name.trim(), dislikedFoods: dislikes.split(',').map((x) => x.trim()).filter(Boolean), weekOffset: OFFSET[p.experience ?? 'reinicio'] }
+    const start = p.mealStart ?? today()
+    const final: Profile = { ...p, mealStart: start, programStart: mondayOf(start), household: group === 'si' ? p.household : [], menuMode: group === 'si' ? p.menuMode : 'solo', name: p.name.trim(), dislikedFoods: dislikes.split(',').map((x) => x.trim()).filter(Boolean), weekOffset: OFFSET[p.experience ?? 'reinicio'] }
     await db.profile.put(final)
     try { localStorage.setItem('forja:lvl', '1') } catch {}
   }
@@ -94,6 +95,8 @@ export function Onboarding() {
           </div>
           <div className="mt" />
           <AvatarPicker sex={p.sex} value={p.avatar} onChange={(a) => set({ avatar: a })} />
+          <label className="f mt">¿Qué día empiezas a seguir el menú?<DateInput title="Día de inicio del menú" value={p.mealStart ?? today()} min={today()} max={addDays(today(), 14)} onChange={(v) => set({ mealStart: v })} /></label>
+          <div className="sub small">Si empiezas entre semana, el primer menú cubre solo los días que quedan. Después, los ciclos son de lunes a lunes.</div>
           <label className="f mt">Nombre<input value={p.name} placeholder="¿Cómo te llamas?" onChange={(e) => set({ name: e.target.value })} /></label>
           <div className="grid3 mt">
             <label className="f">Nacimiento<DateInput title="Fecha de nacimiento" value={p.birthDate} max={today()} startYear={1990} onChange={(v) => set({ birthDate: v })} /></label>

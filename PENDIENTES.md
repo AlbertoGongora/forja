@@ -32,6 +32,7 @@ Lista viva de mejoras. Lo hecho se tacha y se anota la versión.
 - [x] ~~Desplegables y calendario propios con el estilo de la app (Ajustes, crear personaje, Hogar, Progreso, Deportes, RIR); sin flechitas en los números.~~ (v0.25)
 - [x] ~~Sprites HD estilo JRPG moderno: 12 héroes (clase × sexo, 6 variantes de color), 31 monstruos base con recoloreado y jefes a 96 px, mismo tamaño en pantalla.~~ (v0.26)
 - [x] ~~Quitar y añadir alimentos en cada comida: ✕ al editar (con confirmación: quitar y reajustar el resto, quitar sin reajustar, o sustituir si es la fuente principal de proteína), botón ➕ Añadir alimento y «volver a añadirlo».~~ (v0.27)
+- [x] ~~Empezar el menú en cualquier día: se pregunta en el alta (por defecto hoy); la primera semana cubre solo los días que quedan y los lotes se cocinan el primer día disponible. Los ciclos siguen siendo de lunes a lunes.~~ (v0.28)
 - [ ] Jefes con ilustración propia: Rey Gólem, Behemot, Titán y Leviatán (ahora usan el diseño base recoloreado). Canva limita las generaciones seguidas.
 
 ## Ideas RPG (por prioridad)

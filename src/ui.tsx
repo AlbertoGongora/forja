@@ -4,7 +4,7 @@ import type { MealLog, MealPlan, MealSlot, PlannedMeal, Profile, Session } from 
 import { planSession } from './engine/program'
 import { generatePlan } from './engine/mealplan'
 import { mealMacros } from './engine/recipes'
-import { mondayOf } from './engine/dates'
+import { addDays, mondayOf } from './engine/dates'
 import type { Targets } from './engine/nutrition'
 
 export function Bar({ kind, value, max, label, right }: { kind: 'hp' | 'mp' | 'xp' | 'boss'; value: number; max: number; label?: ReactNode; right?: ReactNode }) {
@@ -39,7 +39,9 @@ export async function ensurePlan(p: Profile, t: Targets, plans: MealPlan[], date
   const ws = mondayOf(date)
   const ex = plans.find((x) => x.weekStart === ws)
   if (ex && !force) return ex
-  const plan = generatePlan(p, t, ws)
+  // Si el menú empieza un día que no es lunes, la semana de inicio solo cubre desde ese día
+  const from = p.mealStart && p.mealStart > ws && p.mealStart <= addDays(ws, 6) ? p.mealStart : ws
+  const plan = generatePlan(p, t, ws, Date.now(), {}, from)
   if (ex?.id) plan.id = ex.id
   await db.plans.put(plan)
   return plan

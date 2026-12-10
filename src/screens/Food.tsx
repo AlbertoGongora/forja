@@ -78,7 +78,7 @@ export function Food() {
       <Win title={`Semana del ${fmt(ws)}`} right={<div className="row"><button className="btn sm ghost" onClick={() => { setWs(addDays(ws, -7)); setSel(addDays(ws, -7)) }}>◀</button><button className="btn sm ghost" onClick={() => { setWs(addDays(ws, 7)); setSel(addDays(ws, 7)) }}>▶</button></div>}>
         {view === 'menu' && (
           <div className="week">
-            {[0, 1, 2, 3, 4, 5, 6].map((i) => {
+            {[0, 1, 2, 3, 4, 5, 6].filter((i) => !p.mealStart || addDays(ws, i) >= p.mealStart).map((i) => {
               const d = addDays(ws, i)
               return <button key={d} className={d === sel ? 'sel' : ''} onClick={() => setSel(d)}><span className="sub">{dayShort(d)}</span><b className="small">{fmt(d)}</b></button>
             })}
@@ -165,7 +165,7 @@ function MealCard({ m, pors, you, disliked, onSwap, onEdit, onReplace, fav, onFa
   const [removing, setRemoving] = useState<{ key: string; f: string; grams: number } | null>(null)
   const [adding, setAdding] = useState(false)
   const mac = mealMacros(m)
-  const batchDays = m.batchLabel?.includes('lun-mié') || m.batchLabel?.includes('jue-sáb') ? 3 : m.batchLabel ? 2 : 1
+  const batchDays = m.batchDays ?? (m.batchLabel?.includes('lun-mié') || m.batchLabel?.includes('jue-sáb') ? 3 : m.batchLabel ? 2 : 1)
   const cookMult = m.cookToday && m.batchLabel ? batchDays : 1
   const [swap, setSwap] = useState<{ orig: string; cur: string; grams: number } | null>(null)
   const subs = Object.entries(m.subs ?? {}).filter(([o, [n]]) => o !== n) // solo sustituciones, no cambios de cantidad
