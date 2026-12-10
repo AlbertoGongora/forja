@@ -15,6 +15,7 @@ export function Training({ initialDate }: { initialDate?: string }) {
   const { profile: p, sessions } = useApp()
   const [sel, setSel] = useState(initialDate ?? today())
   const ws = mondayOf(sel)
+  const firstWs = mondayOf(p.createdAt ?? p.programStart) // no se puede ir antes de la semana en la que empezaste
   const week = weekNumber(p, sel)
   const ph = phaseFor(week)
   const saved = sessions.find((s) => s.date === sel)
@@ -24,7 +25,7 @@ export function Training({ initialDate }: { initialDate?: string }) {
   return (
     <>
       {book && <Grimoire onClose={() => setBook(false)} />}
-      <Win title={`Semana ${week}`} right={<div className="row"><button className="btn sm ghost" onClick={() => setSel(addDays(sel, -7))}>◀</button><button className="btn sm ghost" onClick={() => setSel(today())}>Hoy</button><button className="btn sm ghost" onClick={() => setSel(addDays(sel, 7))}>▶</button></div>}>
+      <Win title={`Semana ${week}`} right={<div className="row"><button className="btn sm ghost" disabled={ws <= firstWs} onClick={() => setSel(addDays(sel, -7))}>◀</button><button className="btn sm ghost" onClick={() => setSel(today())}>Hoy</button><button className="btn sm ghost" onClick={() => setSel(addDays(sel, 7))}>▶</button></div>}>
         <div className="sub small">Fase <span className="gold">{ph.name}</span> · {ph.desc}</div>
         {effective(p).injuries.length > 0 && (
           <details className="mt">
