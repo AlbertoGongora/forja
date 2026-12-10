@@ -150,14 +150,21 @@ const COOL_ID: Record<string, string[]> = { gemelo: ['est-gemelo'], 'triceps-pol
 
 /** Hasta 5 estiramientos recomendados para los bloques de la sesión (los más repetidos primero) */
 export function cooldownFor(blocks: Block[]): string[] {
+  return cooldownDetail(blocks).map((x) => x.id)
+}
+
+/** Igual que cooldownFor, pero con los ejercicios de la sesión que justifican cada estiramiento */
+export function cooldownDetail(blocks: Block[]): { id: string; from: string[] }[] {
   const score: Record<string, number> = {}
+  const from: Record<string, Set<string>> = {}
+  const add = (id: string, pts: number, src: string) => { score[id] = (score[id] ?? 0) + pts; (from[id] ??= new Set()).add(src) }
   for (const b of blocks) {
     if (b.kind === 'movilidad') continue
-    if (b.kind === 'metcon') { for (const it of b.items) for (const id of COOL[EX[it.exerciseId].pattern] ?? []) score[id] = (score[id] ?? 0) + 0.5; for (const id of COOL.metcon) score[id] = (score[id] ?? 0) + 1; continue }
-    for (const id of COOL_ID[b.exerciseId] ?? COOL[EX[b.exerciseId].pattern] ?? []) score[id] = (score[id] ?? 0) + 1
+    if (b.kind === 'metcon') { for (const it of b.items) for (const id of COOL[EX[it.exerciseId].pattern] ?? []) add(id, 0.5, it.exerciseId); for (const id of COOL.metcon) add(id, 1, 'metcon'); continue }
+    for (const id of COOL_ID[b.exerciseId] ?? COOL[EX[b.exerciseId].pattern] ?? []) add(id, 1, b.exerciseId)
   }
   const have = new Set(blocks.map((b) => b.exerciseId))
-  return Object.entries(score).filter(([id]) => !have.has(id)).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([id]) => id)
+  return Object.entries(score).filter(([id]) => !have.has(id)).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([id]) => ({ id, from: [...from[id]] }))
 }
 
 // ===== Modo híbrido: metcon corto al final de algunos días de fuerza =====

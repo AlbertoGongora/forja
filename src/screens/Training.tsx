@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import { useApp } from '../store'
 import { Win, ensureSession, KIND_ICON } from '../ui'
 import { addDays, dayShort, fmt, mondayOf, today, parse } from '../engine/dates'
-import { cooldownFor, dayType, effective, extraBlock, isBlockDone, phaseFor, planSession, weekNumber } from '../engine/program'
+import { cooldownDetail, dayType, effective, extraBlock, isBlockDone, phaseFor, planSession, weekNumber } from '../engine/program'
 import { EX, EXERCISES } from '../engine/exercises'
 import { Grimoire } from './Grimoire'
 import { Countdown, Elapsed, beep, parseDuration, useWakeLock } from '../timer'
@@ -83,6 +83,40 @@ function Preview({ b }: { b: Block }) {
 }
 
 const JOINTS: Joint[] = ['hombro', 'rodilla', 'espalda']
+
+function Cooldown({ s, onAdd }: { s: Session; onAdd: (ids: string[]) => void }) {
+  // se calcula con lo entrenado (sin los estiramientos ya añadidos), para que la lista no cambie al ir añadiendo
+  const recs = cooldownDetail(s.blocks.filter((b) => EX[b.exerciseId].pattern !== 'estiramiento'))
+  const [info, setInfo] = useState<string | null>(null)
+  const added = recs.filter((r) => s.blocks.some((b) => b.exerciseId === r.id)).map((r) => r.id)
+  const left = recs.filter((r) => !added.includes(r.id))
+  if (!left.length) return null
+  const time = (id: string) => (id === 'est-lumbar' || id === 'est-aductores' ? '45 s' : '30 s/lado')
+  const short = (id: string) => { const n = EX[id].name.replace(/^Estiramiento de /, '').replace(/^Estiramiento /, ''); return n[0].toUpperCase() + n.slice(1) }
+  return (
+    <details className="item">
+      {info && <ExerciseSheet id={info} onClose={() => setInfo(null)} />}
+      <summary>
+        <b className="small">🧘 Vuelta a la calma</b>
+        <div className="sub small">{recs.length} estiramientos para lo que has trabajado hoy · toca para verlos</div>
+      </summary>
+      <div className="sub small mt">Al terminar, con el cuerpo caliente. Sin rebotes: estira hasta notar tensión, nunca dolor, y respira lento.</div>
+      {recs.map((r) => (
+        <div key={r.id} className="row between small" style={{ padding: '6px 0', gap: 8, borderBottom: '1px dashed #5d66a8' }}>
+          <div className="grow" onClick={() => setInfo(r.id)} style={{ cursor: 'pointer' }}>
+            <b>{short(r.id)}</b> <span className="sub">ⓘ</span> <span className="mono gold">{time(r.id)}</span>
+            <div className="sub">{EX[r.id].cue}</div>
+            <div className="sub" style={{ fontSize: 11 }}>Por: {r.from.map((x) => (x === 'metcon' ? 'el metcon' : EX[x].name)).join(', ')}</div>
+          </div>
+          {added.includes(r.id)
+            ? <span className="pill ok">añadido</span>
+            : <button className="btn sm ghost" aria-label={`Añadir ${EX[r.id].name}`} onClick={() => onAdd([r.id])}>＋</button>}
+        </div>
+      ))}
+      {left.length > 1 && <button className="btn sm ghost mt" onClick={() => onAdd(left.map((r) => r.id))}>＋ Añadir {added.length ? 'los que quedan' : 'todos'} a la sesión</button>}
+    </details>
+  )
+}
 
 function MetconLog({ b, onChange }: { b: MetconBlock; onChange: (b: MetconBlock) => void }) {
   const [info, setInfo] = useState<string | null>(null)
@@ -202,19 +236,10 @@ function Logger({ s }: { s: Session }) {
           )}
         </div>
       ))}
-      {!done && (() => {
-        const cool = s.blocks.some((b) => EX[b.exerciseId].pattern === 'estiramiento') ? [] : cooldownFor(s.blocks)
-        return cool.length > 0 && (
-          <div className="item">
-            <b className="small">🧘 Vuelta a la calma</b>
-            <div className="sub small">Según lo que has trabajado hoy: {cool.map((id) => EX[id].name.replace('Estiramiento de ', '').replace('Estiramiento ', '')).join(', ')}. Unos 30 s por lado, sin rebotes.</div>
-            <button className="btn sm ghost mt" onClick={async () => {
-              await db.sessions.update(s.id!, { blocks: [...s.blocks, ...cool.map((id) => extraBlock(p, id, sessions, s.date))] })
-              toast('🧘 Estiramientos añadidos al final')
-            }}>＋ Añadir estiramientos a la sesión</button>
-          </div>
-        )
-      })()}
+      {!done && <Cooldown s={s} onAdd={async (ids) => {
+        await db.sessions.update(s.id!, { blocks: [...s.blocks, ...ids.map((id) => extraBlock(p, id, sessions, s.date))] })
+        toast(ids.length > 1 ? '🧘 Estiramientos añadidos al final' : `🧘 ${EX[ids[0]].name} añadido`)
+      }} />}
       {!done && <button className="btn ghost block mt" onClick={() => setAdding(true)}>＋ Añadir ejercicio</button>}
       {rest && (
         <div className="toast" style={{ top: 'auto', bottom: 'calc(80px + env(safe-area-inset-bottom))' }}>
