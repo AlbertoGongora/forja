@@ -4,7 +4,8 @@ Lista viva de mejoras. Lo hecho se tacha y se anota la versión.
 
 ## Tras las dos semanas de prueba
 - [ ] Ajustes según el uso real: fallos, cosas molestas, pesos o menús raros.
-- [ ] Tests automáticos del motor (`src/engine/`) antes de tocar la lógica.
+- [x] ~~Tests automáticos del motor (`src/engine/__tests__`, 46 tests con Vitest): nutrición, menús, entreno, híbrido y juego. GitHub no publica si alguno falla.~~ (v0.35.0)
+- [ ] Revisar la proteína en dieta normal: algún día queda al 89 % del objetivo (keto y low-carb ≥ 94 %).
 - [ ] Botón "📤 Enviar copia" para mandar la copia de seguridad por email o compartirla.
 
 ## Funcionalidades
