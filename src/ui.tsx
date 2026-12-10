@@ -39,8 +39,11 @@ export async function ensurePlan(p: Profile, t: Targets, plans: MealPlan[], date
   const ws = mondayOf(date)
   const ex = plans.find((x) => x.weekStart === ws)
   if (ex && !force) return ex
+  // Nada de menús antes del día de inicio: si la semana entera es anterior, no se crea
+  const start = p.mealStart ?? p.createdAt ?? p.programStart
+  if (addDays(ws, 6) < start) return null
   // Si el menú empieza un día que no es lunes, la semana de inicio solo cubre desde ese día
-  const from = p.mealStart && p.mealStart > ws && p.mealStart <= addDays(ws, 6) ? p.mealStart : ws
+  const from = start > ws && start <= addDays(ws, 6) ? start : ws
   const plan = generatePlan(p, t, ws, Date.now(), {}, from)
   if (ex?.id) plan.id = ex.id
   await db.plans.put(plan)

@@ -35,7 +35,7 @@ export function Training({ initialDate }: { initialDate?: string }) {
         )}
         <button className="btn ghost sm block mt" onClick={() => setBook(true)}>📖 Grimorio: los métodos que usa tu programa</button>
         <div className="week mt">
-          {[0, 1, 2, 3, 4, 5, 6].map((i) => {
+          {[0, 1, 2, 3, 4, 5, 6].filter((i) => addDays(ws, i) >= (p.createdAt ?? p.programStart)).map((i) => {
             const d = addDays(ws, i)
             const t = dayType(p, d).type
             const s = sessions.find((x) => x.date === d)

@@ -18,7 +18,9 @@ import { SIDE_HOW, mealShareText, dayShareText, ShareSheet, ShareIcon } from './
 
 export function Food() {
   const { profile: p, t, plans, toast, checkpoint, activities } = useApp()
-  const [ws, setWs] = useState(mondayOf(today()))
+  const menuStart = p.mealStart ?? p.createdAt ?? p.programStart
+  const [ws, setWs] = useState(() => mondayOf(today() < menuStart ? menuStart : today()))
+  const firstWs = mondayOf(menuStart) // no se puede ir antes de la semana en la que empezaste
   const [sel, setSel] = useState(today())
   const [view, setView] = useState<'menu' | 'compra'>('menu')
   const [book, setBook] = useState(false)
@@ -75,10 +77,10 @@ export function Food() {
         <button className={`btn grow ${view === 'compra' ? 'gold' : 'ghost'}`} onClick={() => setView('compra')}>🛒 Compra</button>
       </div>
 
-      <Win title={`Semana del ${fmt(ws)}`} right={<div className="row"><button className="btn sm ghost" onClick={() => { setWs(addDays(ws, -7)); setSel(addDays(ws, -7)) }}>◀</button><button className="btn sm ghost" onClick={() => { setWs(addDays(ws, 7)); setSel(addDays(ws, 7)) }}>▶</button></div>}>
+      <Win title={`Semana del ${fmt(ws)}`} right={<div className="row"><button className="btn sm ghost" disabled={ws <= firstWs} onClick={() => { setWs(addDays(ws, -7)); setSel(addDays(ws, -7)) }}>◀</button><button className="btn sm ghost" onClick={() => { setWs(addDays(ws, 7)); setSel(addDays(ws, 7)) }}>▶</button></div>}>
         {view === 'menu' && (
           <div className="week">
-            {[0, 1, 2, 3, 4, 5, 6].filter((i) => !p.mealStart || addDays(ws, i) >= p.mealStart).map((i) => {
+            {[0, 1, 2, 3, 4, 5, 6].filter((i) => addDays(ws, i) >= menuStart).map((i) => {
               const d = addDays(ws, i)
               return <button key={d} className={d === sel ? 'sel' : ''} onClick={() => setSel(d)}><span className="sub">{dayShort(d)}</span><b className="small">{fmt(d)}</b></button>
             })}
