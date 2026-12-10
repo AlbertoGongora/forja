@@ -4,8 +4,8 @@ import { useEffect, useState } from 'react'
 import { useApp } from '../store'
 import { Win, ensureSession, KIND_ICON } from '../ui'
 import { addDays, dayShort, fmt, mondayOf, today, parse } from '../engine/dates'
-import { dayType, effective, isBlockDone, phaseFor, planSession, weekNumber } from '../engine/program'
-import { EX } from '../engine/exercises'
+import { dayType, effective, extraBlock, isBlockDone, phaseFor, planSession, weekNumber } from '../engine/program'
+import { EX, EXERCISES } from '../engine/exercises'
 import { Grimoire } from './Grimoire'
 import { Countdown, Elapsed, beep, parseDuration, useWakeLock } from '../timer'
 import { db } from '../db'
@@ -83,8 +83,31 @@ function Preview({ b }: { b: Block }) {
 
 const JOINTS: Joint[] = ['hombro', 'rodilla', 'espalda']
 
+function AddExercise({ onClose, onPick }: { onClose: () => void; onPick: (id: string) => void }) {
+  const [q, setQ] = useState('')
+  const list = EXERCISES.filter((e) => e.name.toLowerCase().includes(q.trim().toLowerCase()))
+  return (
+    <div className="overlay" onClick={onClose} style={{ alignItems: 'flex-start', overflowY: 'auto' }}>
+      <div className="win" onClick={(e) => e.stopPropagation()} style={{ marginTop: 20 }}>
+        <div className="win-head"><h2>＋ Añadir ejercicio</h2><button className="btn sm ghost" onClick={onClose}>✕</button></div>
+        <div className="sub small">Solo se añade a esta sesión. Tu progreso lo tiene en cuenta; las siguientes sesiones no cambian.</div>
+        <input placeholder="Buscar ejercicio…" value={q} onChange={(e) => setQ(e.target.value)} style={{ width: '100%', marginTop: 8 }} />
+        <div className="col mt" style={{ maxHeight: 320, overflowY: 'auto' }}>
+          {list.map((e) => (
+            <button key={e.id} className="btn ghost" style={{ textAlign: 'left', fontWeight: 400 }} onClick={() => onPick(e.id)}>
+              <b>{e.name}</b> <span className="sub small">· {e.kind}</span>
+            </button>
+          ))}
+          {list.length === 0 && <div className="sub small">Ningún ejercicio con ese nombre.</div>}
+        </div>
+      </div>
+    </div>
+  )
+}
+
 function Logger({ s }: { s: Session }) {
-  const { toast, checkpoint } = useApp()
+  const { toast, checkpoint, profile: p, sessions } = useApp()
+  const [adding, setAdding] = useState(false)
   const [rest, setRest] = useState<{ end: number; total: number } | null>(null)
   const [, tick] = useState(0)
   useEffect(() => {
@@ -113,6 +136,12 @@ function Logger({ s }: { s: Session }) {
   return (
     <Win title={s.title} right={done ? <span className="pill ok">COMPLETADA{s.durationMin ? ` · ${s.durationMin} min` : ''}</span> : <span className="pill">{s.phase}</span>}>
       {!done && s.startedAt && <div className="small center" style={{ marginBottom: 6 }}>Sesión en curso <b className="gold"><Elapsed since={s.startedAt} /></b> · pantalla siempre encendida</div>}
+      {!done && <button className="btn ghost block mt" onClick={() => setAdding(true)}>＋ Añadir ejercicio</button>}
+      {adding && <AddExercise onClose={() => setAdding(false)} onPick={async (id) => {
+        await db.sessions.update(s.id!, { blocks: [...s.blocks, extraBlock(p, id, sessions, s.date)] })
+        toast(`＋ ${EX[id].name} añadido a esta sesión`)
+        setAdding(false)
+      }} />}
       {s.blocks.map((b, i) => (
         <div className="item" key={i}>
           {b.kind === 'fuerza' && <StrengthLog b={b} onChange={(nb) => setBlock(i, nb)} onSet={() => { toast('¡Golpe certero!'); setRest({ end: Date.now() + b.restSec * 1000, total: b.restSec }) }} />}

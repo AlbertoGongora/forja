@@ -139,6 +139,24 @@ function pickExercise(id: string, p: Profile, sessions: Session[], date: string,
   return cur === id ? { id } : { id: cur, swapped: id }
 }
 
+/** Bloque para un ejercicio que añades a mano a una sesión: solo vive en esa sesión, pero cuenta en tu progreso */
+export function extraBlock(p: Profile, exId: string, sessions: Session[], date: string): Block {
+  const ex = EX[exId]
+  if (ex.kind === 'cardio') return { kind: 'cardio', exerciseId: exId, targetMin: 15, targetHr: 180 - ageFrom(p.birthDate), minutes: 0, done: false }
+  if (ex.kind === 'movilidad') return { kind: 'movilidad', exerciseId: exId, targetSets: 2, targetReps: '30 s/lado', done: false }
+  const ph = phaseFor(weekNumber(p, date))
+  const iso = !!ex.tempo?.startsWith('iso')
+  const sug = suggestWeight(sessions, exId, date, ph)
+  return {
+    kind: 'fuerza', exerciseId: exId, targetSets: ph.sets,
+    repMin: iso ? 30 : ph.repMin, repMax: iso ? 45 : ph.repMax,
+    targetRpe: ph.rpe, suggestedWeight: sug.weight, restSec: ph.restSec,
+    tempo: iso ? ex.tempo : ph.tempo, rir: ph.rir, method: ph.method,
+    sets: Array.from({ length: ph.sets }, () => ({ reps: 0, weight: sug.weight ?? 0, done: false })),
+    note: ['Añadido a mano', sug.reason].filter(Boolean).join(' · '),
+  }
+}
+
 export function planSession(p: Profile, date: string, sessions: Session[]): Session | null {
   if (p.createdAt && date < p.createdAt) return null // antes de empezar no hay entreno
   const dt0 = dayType(p, date)
